@@ -1,0 +1,543 @@
+account: ${ACCOUNT}
+account_operation_log:
+  apis:
+    AddDbSource: add
+    BatchDownloadDoc: download
+    BatchModifyDoc: modify
+    BatchModifyQaDoc: modify
+    BatchModifyQaExpire: modify
+    CopyWorkflow: add
+    CreateApp: add
+    CreateAppByExperienceApp: add
+    CreateDocParsingIntervention: modify
+    CreateQA: add
+    CreateRelease: release
+    CreateSharedKnowledge: add
+    CreateWorkflow: add
+    CreateWorkflowExample: add
+    DeleteApp: delete
+    DeleteDbSource: delete
+    DeleteDbTable: delete
+    DeleteDoc: delete
+    DeleteQA: delete
+    DeleteSharedKnowledge: delete
+    DeleteWorkflow: delete
+    DeleteWorkflowExample: delete
+    ExportQAList: download
+    ExportWorkflow: download
+    GetDocPreview: preview
+    ImportWorkflow: add
+    ImportWorkflowExample: add
+    ModifyApp: modify
+    ModifyDoc: modify
+    ModifyDocAttrRange: modify
+    ModifyDocSegment: modify
+    ModifyDocStatus: modify
+    ModifyQA: modify
+    ModifyQAAttrRange: modify
+    ModifyQAStatus: modify
+    RenameDoc: modify
+    ResumeDoc: modify
+    ResumeQA: modify
+    RetryDocAudit: modify
+    RetryDocParse: modify
+    SaveAgentWorkflow: modify
+    SaveAppDebugCustomVariables: modify
+    SaveAppDebugMode: modify
+    SaveDoc: add
+    SaveWorkflow: modify
+    SwitchWorkflowState: modify
+    UpdateDbSource: modify
+    UpdateDbTableAndColumns: modify
+    UpdateDbTableEnabled: modify
+    UpdateWorkflowExample: modify
+    VerifyQA: modify
+  log_cleanup_interval: 8760h
+  white_list_uin:
+    700000306554: true
+admin_bypass: ${ADMIN_BYPASS}
+agent_background: ${AGENT_BACKGROUND}
+approval: ${APPROVAL}
+audit_log_es: ${AUDIT_LOG_ES}
+audit_log_limit:
+  app_name_limit: 128
+  content_limit: 4096
+  delete_days_db: 365
+  delete_days_es: 180
+  delete_interval_db: 5
+  delete_interval_es: 2
+  delete_limit_db: 200
+  delete_limit_es: 500
+  search_limit: 100
+  space_id_limit: 60
+  space_name_limit: 100
+  staff_name_limit: 128
+audit_switch: false
+cache_limit:
+  app_expire: 120h
+  corp_expire: 720h
+  intent_expire: 120h
+  model_expire: 120h
+  staff_expire: 120h
+coroutine_limit: 100
+coroutine_sleep: 5
+corp_max_char_size: 5000000
+corp_max_token_usage: 5000000
+cos_black_corp_list: ${COS_BLACK_CORP_LIST}
+count_category_limit: 10000
+default_model_name: cs-normal-70b
+demo_mode:
+  enable: false
+  white_list_telephone: ${WHITE_LIST_TELEPHONE}
+  white_list_user_id: ${WHITE_LIST_USER_ID}
+embedding:
+  content_prefix: '问题:'
+  dimension: 1024
+  max_len: ${EMBEDDING_MAX_LEN}
+  max_retry: 1
+  model_name: sn-large-multi-language-v0.2.5
+  prefix: '问题:'
+es_config: ${ES_CONFIG}
+finance:
+  disabled: ${FINANCE_DISABLED}
+  search_disabled: ${FINANCE_SEARCH_DISABLED}
+function_permission: ${FUNCTION_PERMISSION}
+hun_yuan_api_key: ${HUN_YUAN_API_KEY}
+img_captcha_cfg:
+  app_id: 197595422
+  app_secret_key: xxxx
+  assume_role:
+    duration_seconds: 43200
+    refresh_ahead_seconds: 300
+    role_arn: ${ASSUME_ROLE_ROLE_ARN}
+  captcha_type: 9
+  host: captcha.internal.tencentcloudapi.com
+  secret_id: ${COS_SECRET_ID}
+  secret_key: ${COS_SECRET_KEY}
+infosec_biz_type_default: ${INFOSEC_BIZ_TYPE_DEFAULT}
+instance_id: ${INSTANCE_ID}
+ioa_login: ${IOA_LOGIN}
+is_intl: ${IS_INTL}
+is_intl_tke: ${IS_INTL_TKE}
+is_private: ${IS_PRIVATE}
+is_tke: ${IS_TKE}
+license: ${LICENSE}
+license_config: ${LICENSE_CONFIG}
+license_host: ${LICENSE_HOST}
+limit_config_info:
+  concurrency_key_expire: 1800
+  ds_qpm: 50
+  ds_tpm: ${LIMIT_CONFIG_INFO_DS_TPM}
+  expire: 4m
+  max_unlock_retry: 3
+  model_config:
+    TCADP/claude-opus-4.6:
+      qpm: 200
+      tpm: 2000000
+    TCADP/claude-opus-4.7:
+      qpm: 200
+      tpm: 2000000
+    TCADP/claude-opus-4.7-1m:
+      qpm: 200
+      tpm: 2000000
+    TCADP/claude-opus-4.8:
+      qpm: 200
+      tpm: 2000000
+    TCADP/claude-opus-4.8-1m:
+      qpm: 200
+      tpm: 2000000
+    TCADP/claude-sonnet-4.6:
+      qpm: 200
+      tpm: 2000000
+    TCADP/glm-5.1:
+      qpm: 50
+      tpm: 2000000
+  qpm: 50
+  tpm: 1000000
+  try_lock_interval: 50ms
+login_default:
+  ahead_renew_time: ${AHEAD_RENEW_TIME}
+  cookie_domain: ${CLB}
+  cqq_kf_uin: 2854099021
+  exp_cookie_domain: ${EXP_COOKIE_DOMAIN}
+  exp_cookie_path: /cgi/apex
+  secure: true
+  session_expr: ${SESSION_EXPR}
+  type: ${LOGIN_TYPE}
+  verify_code:
+    day_send_limit: 10
+    expire: 5m
+    max_try: 5
+    max_try_expire: 3600s
+    max_try_half_hour: 3
+    max_try_half_hour_expire: 1800s
+max_export_batch_size: 2000
+max_export_count: 100000
+mongo_database: lke-data-statistics
+msg_log_category:
+  embedding_chunk: 100
+  max: 2000
+  min_cluster_size: 2
+  min_unmatched: 3
+  name_max_len: 50
+  smart_max_msg_cnt: 3000
+  threshold: 0.7
+  unknown_cate_mark: ${UNKNOWN_CATE_MARK}
+msg_log_es_white_all_open: ${MSG_LOG_ES_WHITE_ALL_OPEN}
+msg_log_es_white_list: ${MSG_LOG_ES_WHITE_LIST}
+msg_record_fail_reason:
+  '460011': '4'
+  '460032': '5'
+  '460049': '1'
+  '460301': '2'
+  '460701': '4'
+  '460702': '5'
+  '460711': '3'
+  '460712': '2'
+  '460713': '3'
+  '460721': '3'
+  '460722': '2'
+  '460723': '3'
+  '500': '5'
+normal:
+  app_max_char_size: 1000000
+  ban_permission_list:
+  - lkeRepository.config.output.questionClarify
+  - lkeClassify
+  - lkeClassify.config.tag
+  - lkeClassify.config.chat
+  - lkeClassify.config.basic
+  - lkeClassify.config.model.version
+  - lkeClassify.release.call.secret
+  - lkeClassify.release.call.reception
+  - lkeClassify.release.do
+  - lkeSummary
+  - lkeSummary.config.chat
+  - lkeSummary.config.basic
+  - lkeSummary.config.model.version
+  - lkeSummary.config.output.requirement
+  - lkeSummary.config.output.method
+  - lkeSummary.release.call.secret
+  - lkeSummary.release.call.reception
+  - lkeSummary.release.do
+  corp_app_quota: 1000
+  corp_max_char_size: 3000000
+  corp_max_token_usage: 500000
+notice_config:
+  announcement_delete_limit: 100
+  announcement_list_limit: 20
+  announcement_summary_len: 500
+  announcement_title_len: 200
+  max_all_update_num: 10000
+  max_create_num: 500
+  max_update_num: 100
+notify_config: ${NOTIFY_CONFIG}
+object_storage: ${OBJECT_STORAGE}
+only_check_data_perm_action:
+- ListSpace
+- DescribeSpaceList
+- DescribeAccount
+- DescribeCorp
+- ListNotify
+- ListHistoryNotify
+- ReadNotify
+- CloseNotify
+- CheckWhitelist
+- ListModel
+- ListNonRoleModel
+- ListVoice
+- ListDigitalHuman
+- GetCharacterUsage
+- ImageRetrieval
+- ImageExpand
+- DescribeStorageCredential
+- SetUserGuideViewInfo
+- GetUserGuideViewInfos
+- ModifyConcurrencyRule
+- DescribeConcurrencyRule
+- CheckTool
+- GetAppInfoByWeChat
+- DescribeWxAuthorizeUrl
+- DescribeWxAuthorizeUrlResult
+- GetWxKFIdList
+- CheckWeComSecret
+- ListAccount
+- TestDbSourceConnection
+- ListSourceTableNames
+- ListFeedback
+- DescribeFeedback
+- DeleteFeedback
+- DescribeAgentFeedback
+- DeleteAgentFeedback
+- ListAgentFeedback
+- GetAgentFeedback
+- AddWorkflowFeedback
+- UpdateWorkflowFeedback
+- DescribeWorkflowFeedback
+- DeleteWorkflowFeedback
+- ListWorkflowFeedback
+- DescribeCountTrendList
+- DescribeCountList
+- DescribeStaticStats
+- CreatePromptVersion
+- DeletePromptVersion
+- DescribePromptVersionList
+- DescribePromptVersion
+- DescribePromptTplCategoryList
+- DescribePluginCategoryList
+- DescribeToolFinanceStatus
+- DescribeAuditLogMeta
+- DescribeStaffsList
+- CreateUnsatisfiedLabel
+- DescribeUnsatisfiedLabelList
+- ModifyUnsatisfiedLabel
+- DeleteUnsatisfiedLabel
+- CreateQaSimilarFromUnsatisfiedReply
+- CreateSamlResponse
+- DescribeDefaultModelList
+- DescribeModelStatus
+- DescribeAccountPackageVersion
+- DescribePackageQuota
+- PickUpFreePackage
+- DescribeModelTagList
+- DescribeAppReplyMethodList
+- DescribeRefer
+- DescribeAlarmServiceRole
+- DescribeAlarmTemplateList
+- DescribeResourceRule
+- ModifyResourceRule
+- DescribeSpaceResourceList
+- DescribeResourceReference
+- CreateCheckToolOAuthUrl
+- CreateApprovalRule
+- ModifyApprovalRule
+- DeleteApprovalRule
+- DescribeApprovalRuleList
+- ProcessApproval
+- CancelApproval
+- DescribeApprovalList
+- DescribeApprovalDetail
+- DescribeApprovalFlow
+- CheckResourceApproving
+- CheckResourceNeedApproval
+- DescribeExperienceCenterCategoryList
+- PromptTemplateLabelList
+- DescribeAppBaseList
+- ListGraphSchemaTemplate
+- DescribeSkillTemplateList
+- SaveOpenClawSession
+- DescribeOpenClawSession
+- DescribeSkillCategoryList
+- DescribeLoginUserInfo
+- DescribeSmartMsgLogPrompt
+- GetKBDefaultConfig
+- GetAnswerTypeDataCount
+- GetLikeDataCount
+- CreateOpenClawSkill
+- CheckSearchWhiteList
+- GetAuthEndpoint
+- CheckAuthStatus
+- CallBackMicrosoft
+- RevokeAuth
+- DescribeUserCorpPermissions
+- DescribeESInstanceList
+- DescribePublicKey
+- ModifyPrepaidResource
+- DescribeVisitorIdList
+- DescribeAnnouncementList
+- DescribeAnnouncementInfoList
+- DescribeApprovalSkillDetail
+- DescribePromptSuggestionList
+- FavoriteSkill
+- UnfavoriteSkill
+- DescribeSkillDetail
+- ReportFrontEvent
+- DescribeCorpPermissionUserList
+- DescribeSubjectCorpPermissionList
+- DescribeModelList
+- DescribeDocSourceList
+- DescribeCorpShareAppTagList
+- DescribeSkillSummaryList
+- RetrieveKnowledge
+- DescribeUnsatisfiedReplyLabelList
+- DescribeAppIdentityList
+- DescribeAppDialog
+- DescribeAppIdByAppKey
+- DescribeVoiceList
+- DescribeDigitalHumanList
+- DescribeAvatarList
+- CreateEventList
+- DescribeHistoryNotice
+- DescribePuRuleList
+- DescribeSpaceAdminUserList
+- DescribeResourceConsumeDetailsList
+- ExportResourceConsumeDetails
+- DescribeWorkBuddySkillSyncOverview
+- DescribeWorkBuddySkillSyncConfig
+- SaveWorkBuddySkillSyncConfig
+- CreateWorkBuddySkillSyncRound
+- DescribeWorkBuddySkillSyncRoundList
+- DescribeModelMappingList
+- DescribeAppA2AURL
+- RefreshAppA2AURL
+- DescribeSurvey
+- CreateSurvey
+- ModifyNoticeList
+- SearchKnowledge
+- DeleteMsgRecordFeedbackList
+- DescribeMsgRecordFeedback
+- DescribeMsgRecordFeedbackSummaryList
+- CheckKBSharedToSpace
+- DescribeKBSpaceShareApproval
+- OpenPortal
+- DescribePortal
+- DescribeModelBannerList
+- DescribeModel
+- DescribeInboundKBShareList
+- ReportClientEventList
+- ImportFile
+- ConfirmImport
+- DescribeFile
+- DescribeImportTask
+- DeleteFile
+- CreateKBConnectorAuth
+- DescribeKBConnectorAuthStatus
+- DescribeCorpSeat
+- DescribeAccountPackageVersion
+- DescribeUsageSummaryList
+- DescribeConsumedModelList
+- DescribeMetricOverviewList
+- DescribeConcurrencyLimitDetailList
+- DescribeConsumptionDetailList
+- DescribeUsageDetailList
+- DescribeAccountPermissionList
+- DescribeAccountStatus
+- CreateToken
+- DescribeLicense
+- GetDocPreview
+portal: ${PORTAL_CONFIG}
+public_key: ${PUBLIC_KEY}
+reply_method_map: ${REPLY_METHOD}
+sec_api:
+  allow_outer: true
+  enable: ${GLOBAL_SEC_API_ENABLE}
+  unsafe_domains: ${UNSAFE_DOMAINS}
+ses: ${SES}
+skip_corp_app_equal:
+- GetDisplayDocs
+- AddEventReport
+- GetDocPreview
+- DescribeUnsatisfiedLabelList
+- DescribeStorageCredential
+- CanCreateWorkflowRun
+- DescribeRefer
+- BatchDownloadDoc
+- CreateFavoriteAppReference
+- DescribeUnsatisfiedReplyLabelList
+- DescribeAppDialog
+- DescribeAppIdByAppKey
+- DescribeAppDebugConfig
+skip_perm_action: ${SKIP_PERM_ACTION}
+smart_cate_msg_prompt: '下面的聚类中包含了多个含义相似的问题，请为这个聚类生成一个简洁、准确的聚类名称。输出要求：1.聚类名称长度不超过50个字。2.仅返回结果，不包含解释。
+  问题: {{.Questions}}'
+smart_existed_cate_prompt: |-
+  你是一个专业分类助手，负责将用户的咨询问题准确归类到指定的业务分类中。
+  Task: 请阅读提供的【分类】，根据用户输入的【咨询问题】，输出对应的【分类】。
+  # 分类:
+  {{.Categories}}
+  # 输出要求:
+  请直接输出问题所属分类，不要输出多余文字。输出示例：{{.Category}}
+  # 咨询问题: {{.Question}}
+  # 分类输出:
+sms:
+  cloud:
+    biz_name: ''
+    end_point: sms.internal.tencentcloudapi.com
+    sdk_appid: '1400912600'
+    secret_id: xxxx
+    secret_key: xxxx
+    sign: 腾讯云
+    template_id: '2163664'
+    validity: '5'
+  qidian:
+    is_verify: 1
+    message: 手机验证码 %s，请尽快完成操作。验证码将于5分钟后失效，若非本人操作，请忽略。
+    record_flag: 1
+    signature: 28
+    type: 1
+    uin: 2355017619
+space_config:
+  corp_limit: ${CORP_LIMIT}
+  is_check_space_valid: true
+  limit: 500
+  space_desc_length: 150
+  space_name_length: 30
+survey_config: ${SURVEY_CONFIG}
+table_field_conf:
+- column_map: '{"Question":"问题","Answer":"回复","Intent":"意图","ChannelType":"调用方式","ReplyMethod":"回复类型","CallResult":"调用结果","FailReason":"失败原因","Score":"消息评价","CategoryBizId":"分类方式","UserBizNickname":"用户","SessionId":"sessionID","FirstTokenLatency":"首次token耗时","TotalTokenLatency":"总token耗时","TotalToken":"token消耗","InputToken":"输入token数","OutputToken":"输出token数","TraceId":"traceID","CustomerVariable":"customer_variable","CreateTime":"创建时间"}'
+  sort_filed: '["Question","Answer","Intent","ChannelType","ReplyMethod","CallResult","FailReason","Score","CategoryBizId","UserBizNickname","SessionId","FirstTokenLatency","TotalTokenLatency","TotalToken","InputToken","OutputToken","TraceId","CustomerVariable","CreateTime"]'
+  source_type: MsgRecordFileds
+task_config:
+  export:
+    delete_space:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 1m
+      runners: 3
+      stopped_resume_time: 720h
+      timeout: 180m
+    export:
+      batch: 3
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 1m
+      runners: 2
+      stopped_resume_time: 720h
+      timeout: 10m
+    msg_smart_cate:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 1m
+      runners: 3
+      stopped_resume_time: 720h
+      timeout: 180m
+  task_fetch_num: 400
+  task_fetch_period: 2s
+  task_fetch_timeout: 2s
+  task_prefix: platform:task
+third_party: ${THIRD_PARTY}
+tianyu: ${TIAN_YU}
+trial: ${TRIAL}
+user_avatar:
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_swan01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_tiger01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_tiger02.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_cat01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_cattle01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_dolphin01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_dragon01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_dragon02.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_flamingo01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_koala01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_monkey01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_owl01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_owl02.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_panda01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_penguin01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_rabbit01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_rabbit02.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_seal01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_sheep01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/qbot/public/avatar_squirrel01.png
+user_token:
+  secret: aGXYPxuVMyXlxyGCfSLqF8Jml1PJExmx
+  ttl: 3600
+whitelist_full_enable_map: ${WHITELIST_FULL_ENABLE_MAP}

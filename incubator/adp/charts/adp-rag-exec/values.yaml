@@ -1,6 +1,6 @@
 images:
   adp-rag-exec:
-    url: "{{ .Values.global.imageRegistry }}/tke-market/rag-exec:10_2607272306_stable_iaas_v4.0.3.0_14a8516a_private"
+    url: "{{ .Values.global.imageRegistry }}/tke-market/rag-exec:41_2612031949_stable_v4.2.2.0_iaas_9fb6b078_iaas"
 resources:
   limits:
     cpu: 1
@@ -9,3 +9,6 @@ resources:
     cpu: 1
     memory: 1Gi
 replicas: 1
+# 专有云新链路 ${service.X} 默认值（《01》§3.6.1 C1，取现网 global 同名项的值；旧链路仍读 global.*）
+RagServer:
+  workflow_config_model_name: ''

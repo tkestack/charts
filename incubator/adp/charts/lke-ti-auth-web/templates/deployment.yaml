@@ -4,7 +4,7 @@ metadata:
   name: ti-auth-web
   namespace: {{ .Release.Namespace }}
   annotations:
-    configmap.reloader.stakater.com/reload: "ti-auth-web-config,ti-web-nginx-config,ti-web-platform-title-logo,ti-web-tab-title-logo"
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -61,6 +61,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: pathprefix
               value: {{.Values.global.rsa.publicKey}}
             - name: RsaPublicKey
@@ -104,6 +108,11 @@ spec:
           terminationMessagePolicy: File
 
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /web/config/config.js
               name: ti-auth-web-config
               subPath: config.js
@@ -129,20 +138,24 @@ spec:
               name: infrastructure
               subPath: infrastructure.yaml
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /is_healthy/
               port: 12000
-            initialDelaySeconds: 15
-            periodSeconds: 10
-            timeoutSeconds: 5
-            successThreshold: 1
+            periodSeconds: 5
+            timeoutSeconds: 2
             failureThreshold: 3
-          livenessProbe:
+          startupProbe:
             tcpSocket:
               port: 12000
-            initialDelaySeconds: 30
-            periodSeconds: 30
-            timeoutSeconds: 10
-            successThreshold: 1
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /is_healthy/
+              port: 12000
+            periodSeconds: 10
+            timeoutSeconds: 2
             failureThreshold: 3
       dnsPolicy: ClusterFirst
       restartPolicy: Always
@@ -151,6 +164,12 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - configMap:
             defaultMode: 420
             name: {{ .Release.Name }}-ti-auth-web-config

@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-platform-permission-config
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -84,6 +84,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: ADP-CHANNEL-ID
               value: "1"
             - name: POD_NAME
@@ -137,23 +141,32 @@ spec:
               cpu: "500m"
               memory: "512Mi"
           {{- end }}
+          startupProbe:
+            tcpSocket:
+              port: 9090
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
           livenessProbe:
-            failureThreshold: 3
-            initialDelaySeconds: 10
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 9090
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 10
             timeoutSeconds: 2
+            failureThreshold: 3
           readinessProbe:
-            failureThreshold: 3
-            initialDelaySeconds: 10
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 9090
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
             timeoutSeconds: 2
+            failureThreshold: 3
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/logs
@@ -168,24 +181,6 @@ spec:
             - mountPath: /app/conf/placeholder.yaml
               name: config
               subPath: placeholder.yaml
-            - mountPath: /app/conf/biz_en-US.json
-              name: config
-              subPath: biz_en-US.json
-            - mountPath: /app/conf/biz_zh-CN.json
-              name: config
-              subPath: biz_zh-CN.json
-            - mountPath: /app/conf/error_en-US.json
-              name: config
-              subPath: error_en-US.json
-            - mountPath: /app/conf/error_zh-CN.json
-              name: config
-              subPath: error_zh-CN.json
-            - mountPath: /app/conf/permission_en-US.json
-              name: config
-              subPath: permission_en-US.json
-            - mountPath: /app/conf/permission_zh-CN.json
-              name: config
-              subPath: permission_zh-CN.json
             - mountPath: /app/conf/infrastructure.yaml
               name: infrastructure
               subPath: infrastructure.yaml
@@ -193,6 +188,12 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime
@@ -202,7 +203,7 @@ spec:
           name: logdata
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-platform-permission-config
+            name: {{ .Release.Name }}-platform-permission-config-cm
           name: config
         - configMap:
             defaultMode: 420

@@ -1,0 +1,82 @@
+# ti-qta 运行时配置 ConfigMap。
+#
+# 内容由构建期 scripts/inject-configmap.py 从 servers/ti-qta/config/<edition>/
+# 注入：脚本会用配置文件内容整体替换下面的空 data 块，所以 data 必须保持为空占位。
+# 注意：本注释不能出现 data 加空花括号的字面写法，否则会被注入脚本的正则误匹配。
+#
+# 消费方式：Deployment 通过 envFrom.configMapRef 引入，
+# servers 下的 config_json 会被注入成同名环境变量（QTA 按环境变量读配置），
+# 不是文件挂载，因此没有 volumeMounts。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ti-qta-cm
+  namespace: {{ .Release.Namespace }}
+data:
+  config_json: |
+    {
+      "CaseConf": {
+        "private_default_admin_aksk": {
+          "secret_id": "MOCK_PRIVATE_DEFAULT_ADMIN_SECRET_ID",
+          "secret_key": "MOCK_PRIVATE_DEFAULT_ADMIN_SECRET_KEY"
+        },
+        "env_common_config": {
+            "REGION": "ap-guangzhou",
+            "ChatSSEExperienceUri": "/v1/qbot/chat/experienceSse",
+            "ChatSSEUri": "/v1/qbot/chat/sse",
+            "DocParseUri": "/v1/qbot/chat/docParse",
+            "ChatWSUri": "/v1/qbot/chat/conn",
+            "ChatSSEExperienceUriV2": "/adp/v2/chat/experience",
+            "ChatSSEUriV2": "/adp/v2/chat",
+            "ChatWSUriV2": "/adp/v2/chat/conn",
+            "ChatRoleSSEUri": "/v1/qbot/chat/role/sse",
+            "ChatOpenClawWSUriV2": "/adp/v2/chat/openclaw/conn",
+            "ChatCorpAssistantWSUriV2": "/adp/v2/chat/corp-assistant/conn",
+            "TaskStartupClean": {
+                "Enable": false
+            },
+            "ReportFlag": false,
+            "DOChatConf": {
+                "ChatSSEV1": true,
+                "ChatSSEV2": true,
+                "ChatWSV1": false,
+                "ChatWSV2": true
+            }
+        }
+      },
+      "lke_env_config": {
+        "iaas_inner": {
+          "ENV_NAME": "",
+          "ENV_TYPE": "iaas",
+          "concurrency": 5,
+          "verify": false,
+          "HTTP_SCHEME": "{{ .Values.global.scheme | default "https" | lower | trim }}",
+          "HOST": "",
+          "WSHOST": "",
+          "QBotHOST": "",
+          "WS_SCHEME": "{{ ternary "wss" "ws" (eq (.Values.global.scheme | default "https" | lower | trim) "https") }}",
+          "COS_PORT": null,
+          "DeleteCaseData": true,
+          "ACCOUNT": {
+            "Default": {
+              "Atom_SecretId": "MOCK_CAPI_SECRET_ID_VALUE",
+              "Atom_SecretKey": "MOCK_CAPI_SECRET_KEY_VALUE",
+              "Atom_api_key": "MOCK_CAPI_API_KEY_VALUE"
+            }
+          },
+          "case_setting": {
+            "四化出包用例": true,
+            "原子能力用例": true
+          },
+          "atom_setting": {
+            "model_embedding": "Youtu/youtu-embedding",
+            "model_rerank": "Youtu/youtu-reranker",
+            "model_chat": "Youtu/youtu-mrc-standard",
+            "model_rewrite": "Youtu/youtu-rewrite"
+          }
+        }
+      }
+    }
+
+  test_env: |-
+    iaas_inner

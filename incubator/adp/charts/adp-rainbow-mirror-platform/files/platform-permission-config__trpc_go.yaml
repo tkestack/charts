@@ -1,0 +1,248 @@
+client:
+  filter:
+  - cle-route-propagator
+  - opentelemetry
+  namespace: ${NAMESPACE}
+  service:
+  - name: mysql.adp.permission
+    target: dsn://${PERMISSION_DB_USER}:${PERMISSION_DB_PASSWORD}@tcp(${PERMISSION_DB_HOST}:${PERMISSION_DB_PORT})/openplatform_permission_data?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.adp.conf
+    target: dsn://${PERMISSION_DB_USER}:${PERMISSION_DB_PASSWORD}@tcp(${PERMISSION_DB_HOST}:${PERMISSION_DB_PORT})/openplatform_conf_data?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - callee: trpc.adp.app_admin_proxy.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${KB_ADMIN_CONFIG_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_admin_proxy.Login
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${KB_ADMIN_CONFIG_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_charger.Finance
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${KB_PLATFORM_CHARGER_FINANCE_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_account.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${KB_PLATFORM_ACCOUNT_API_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${NAMESPACE}
+    target: ${KB_PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 30000
+  - callee: tencent-account-http
+    network: tcp
+    protocol: http
+    target: ${TENCENT_ACCOUNT_TARGET}
+    timeout: 10000
+  - callee: tencent-sts-http
+    network: tcp
+    protocol: http
+    target: ${TENCENT_STS_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.platform_authenticator.Authenticator
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${AUTHENTICATOR_TARGET}
+    timeout: 5000
+  - name: trpc.http.cos.Access
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET}
+    timeout: 10000
+  - name: redis.permission.config
+    target: redis://:${REDIS_PASSWORD}@${REDIS_HOST}:${REDIS_PORT}
+    timeout: 800
+  - callee: tencent-account-polaris
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${TENCENT_ACCOUNT_POLARIS_TARGET}
+    timeout: 10000
+  - callee: tencent-sts-polaris
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${TENCENT_STS_POLARIS_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_V2_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_permission_config.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_PERMISSION_CONFIG_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${SERVICE_RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    network: tcp
+    protocol: trpc
+    target: ${BOT_ADMIN_CONFIG_SERVER_API_TARGET}
+    timeout: 4000
+  - callee: trpc.adp.platform_account.v2.Internal
+    network: tcp
+    protocol: trpc
+    target: ${PLATFORM_ACCOUNT_V2_INTERNAL_TARGET}
+    timeout: 10000
+  - callee: redis.permission.config
+    name: redis.permission.config
+    target: redis://:${REDIS_PASSWORD}@${REDIS_HOST}:${REDIS_PORT}
+    timeout: 3000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET}
+    timeout: 5000
+  timeout: 10000
+global:
+  container_name: ${POD_NAME}
+  enable_set: ${ENABLE_SET}
+  env_name: ${GLOBAL_ENV_NAME}
+  full_set_name: ${FULL_SET_NAME}
+  local_ip: ${POD_IP}
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: permission
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: permission
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      enable_servicerouter: true
+      enable_trans_meta: true
+      protocol: grpc
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  filter:
+  - recovery
+  - i18n-adp
+  - accesslog
+  - cle-route-propagator
+  - opentelemetry
+  - cos_rewrite
+  server: platform-permission-config
+  service:
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.platform_permission_config.Admin
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_permission_config.SuperAdmin
+    network: tcp
+    port: 9091
+    protocol: trpc
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_permission_config.Api
+    network: tcp
+    port: 9092
+    protocol: trpc
+    timeout: 25000
+  stream_filter:
+  - opentelemetry

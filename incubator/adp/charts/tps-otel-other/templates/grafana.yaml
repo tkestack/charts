@@ -1,0 +1,515 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- $tps := ((.Values.global | default dict).tps | default dict) }}
+{{- $rootPath := .Values.tps.grafana.rootPath }}
+{{- $adminUser := .Values.tps.grafana.user }}
+{{- $adminPassword := .Values.tps.grafana.password }}
+{{- /* TPS 的 ClickHouse 复用外置中间件（global.components.clickhouse，native 9000 用于写入，HTTP 8123 用于查询） */}}
+{{- $ckGlobal := (((.Values.global | default dict).components | default dict).clickhouse | default dict) }}
+{{- $ck := dict "host" ((first ($ckGlobal.hosts | default (list))) | required "启用 TPS 必须配置 global.components.clickhouse.hosts（外置 ClickHouse）") "user" ($ckGlobal.user | default "default") "password" ($ckGlobal.password | default "") }}
+{{- $apiserver := .Values.tps.apiserver }}
+{{- $es := (((.Values.global | default dict).components | default dict).es | default dict) }}
+{{- $scheme := ((.Values.global | default dict).scheme) | default "https" }}
+{{- $clb := ((.Values.global | default dict).clb) | default "" }}
+{{- $smtp := .Values.tps.alert.smtp }}
+{{- $size := ($tps.allocation) | default "regular" }}
+{{- $res := index .Values.resources.grafana $size | required (printf "%s: 档位 %q 未在 values.resources.grafana 中定义" .Chart.Name $size) }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tpstelemetry-grafana
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-grafana
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  replicas: {{ $res.replicas }}
+  selector:
+    matchLabels:
+      app: tpstelemetry-grafana
+  # Grafana 使用 sqlite + RWO PVC，滚动更新时新旧 Pod 会同时写同一个库导致
+  # "database is locked"，故用 Recreate：先停旧 Pod 再起新 Pod。
+  # rollingUpdate 显式置 null：从 RollingUpdate 切换时清除存量的 maxSurge/maxUnavailable，
+  # 否则 apiserver 会报 "may not be specified when strategy type is 'Recreate'"。
+  strategy:
+    type: Recreate
+    rollingUpdate: null
+  template:
+    metadata:
+      labels:
+        app: tpstelemetry-grafana
+        app.kubernetes.io/name: tpstelemetry-grafana
+        app.kubernetes.io/part-of: tps-telemetry
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      containers:
+      - env:
+        - name: GF_SECURITY_ADMIN_USER
+          valueFrom:
+            secretKeyRef:
+              key: admin-user
+              name: tpstelemetry-grafana
+        - name: GF_SECURITY_ADMIN_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: admin-password
+              name: tpstelemetry-grafana
+        - name: GF_PATHS_DATA
+          value: /var/lib/grafana/
+        - name: GF_PATHS_LOGS
+          value: /var/log/grafana
+        - name: GF_PATHS_PLUGINS
+          value: /var/lib/grafana/plugins
+        - name: GF_PATHS_PROVISIONING
+          value: /etc/grafana/provisioning
+        - name: ELASTIC_VERSION
+          value: "70"
+        - name: PROMETHEUS_URL
+          value: http://tpstelemetry-prometheus-headless:9090
+        - name: TPS_APISERVER_URL
+          value: otel-es-apiserver:16686
+        - name: TENANT_ID
+          value: {{ .Values.tps.tenantId | quote }}
+        - name: TPS_CLICKHOUSE_API_SERVER_LOG_URL
+          value: http://{{ $apiserver.log | default "otel-clickhouse-apiserver:3100" }}
+        - name: TPS_CLICKHOUSE_API_SERVER_TRACE_URL
+          value: http://{{ $apiserver.trace | default "otel-clickhouse-apiserver:3200" }}
+        image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "tpstelemetry-grafana").url "context" .) }}
+        lifecycle:
+          postStart:
+            exec:
+              command:
+                - sh
+                - -c
+                - |
+                  cp -r /etc/grafana/provisioning/plugins/* /var/lib/grafana/plugins/
+        livenessProbe:
+          failureThreshold: 10
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 60
+          timeoutSeconds: 30
+        name: tpstelemetry-grafana
+        ports:
+        - containerPort: 3000
+          name: service
+          protocol: TCP
+        # /api/health 会查 sqlite，写锁竞争时响应可能超过默认 1s，导致误判 NotReady。
+        # initialDelaySeconds：跳过启动期（迁移库 / 加载插件与看板）的探测，避免 connection refused 事件。
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /api/health
+            port: 3000
+          initialDelaySeconds: 60
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 30
+        resources:
+          limits:
+            cpu: {{ $res.limits.cpu }}
+            memory: {{ $res.limits.memory }}
+          requests:
+            cpu: {{ $res.requests.cpu }}
+            memory: {{ $res.requests.memory }}
+        volumeMounts:
+        - mountPath: /etc/grafana/grafana.ini
+          name: tpstelemetry-grafana-config-0
+          subPath: grafana.ini
+        - mountPath: /etc/grafana/provisioning/datasources/datasources.yaml
+          name: tpstelemetry-grafana-config-1
+          subPath: datasources.yaml
+        # 注：天机阁 dashboards 已统一收敛到镜像内置（见 .tad/build/tpstelemetry-grafana/
+        # dashboards-${DATASOURCE}/），由 Dockerfile 构建期 COPY 到
+        # /home/grafana/dashboards 与 /etc/grafana/provisioning/dashboards，无需此处再挂载
+        # ConfigMap。
+        - mountPath: /var/lib/grafana
+          name: storage
+      initContainers:
+      - command:
+        - chown
+        - -R
+        - 472:472
+        - /var/lib/grafana
+        name: tpstelemetry-busybox
+        image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "tpstelemetry-busybox").url "context" .) }}
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          runAsNonRoot: false
+          runAsUser: 0
+        volumeMounts:
+        - mountPath: /var/lib/grafana
+          name: storage
+      serviceAccountName: tpstelemetry-grafana
+      volumes:
+      - name: storage
+        persistentVolumeClaim:
+          claimName: tpstelemetry-grafana
+      - name: tpstelemetry-grafana-config-0
+        configMap:
+          name: tpstelemetry-grafana-config
+          items:
+          - key: grafana.ini
+            mode: 511
+            path: grafana.ini
+      - name: tpstelemetry-grafana-config-1
+        configMap:
+          name: tpstelemetry-grafana-config
+          items:
+          - key: datasources.yaml
+            mode: 511
+            path: datasources.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tpstelemetry-grafana
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-grafana
+spec:
+  type: ClusterIP
+  ports:
+  - name: service
+    port: 3000
+    protocol: TCP
+    targetPort: 3000
+  # 网关兼容口：仅供集群内 ti-gateway 的 /grafana/* 路由（upstream_platform.csv 指向
+  # tpstelemetry-grafana.<release-ns>:10040，经下方 ExternalName 桥接命中本端口）。
+  # 对外 CLB 入口 /o11y 已由 grafana-ingress.yaml 的独立 Ingress 直连 3000 端口承担。
+  - name: gateway
+    port: 10040
+    protocol: TCP
+    targetPort: 3000
+  selector:
+    app: tpstelemetry-grafana
+---
+# 跨命名空间桥接：仅供集群内 ti-gateway /grafana/* 路由使用（其 upstream 写死
+# tpstelemetry-grafana.{{ .Release.Namespace }}:10040）。注意 ExternalName 只在 kube-proxy
+# 转发路径下有效，不能作为 CLB 直连（direct-access）Ingress 的后端——对外入口见 grafana-ingress.yaml。
+apiVersion: v1
+kind: Service
+metadata:
+  name: tpstelemetry-grafana
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: tpstelemetry-grafana
+spec:
+  type: ExternalName
+  externalName: tpstelemetry-grafana.opentelemetry.svc.cluster.local
+  ports:
+  - name: gateway
+    port: 10040
+    protocol: TCP
+    targetPort: 10040
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  finalizers:
+  - kubernetes.io/pvc-protection
+  labels:
+    app: tpstelemetry-grafana
+  name: tpstelemetry-grafana
+  namespace: opentelemetry
+spec:
+  accessModes:
+  - ReadWriteOnce
+  {{- if .Values.storageClassName }}
+  storageClassName: {{ .Values.storageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      # 迁移说明：TAD 侧为 4Gi（TCE 本地盘无下限）；TKE CBS 云盘最小 10Gi，小于会被 provisioner 拒绝（InvalidArgument）
+      storage: 10Gi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app: tpstelemetry-grafana
+  name: tpstelemetry-grafana
+  namespace: opentelemetry
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  labels:
+    app: tpstelemetry-grafana
+  name: tpstelemetry-grafana
+  namespace: opentelemetry
+type: Opaque
+data:
+  {{- /* 密码唯一来源：chart 本地 tps.grafana.password（**明文**，此处负责 base64）。
+         TAD 侧 global 里存的就是 base64（bzExeQ==），迁移后改为明文存储，部署文档同步说明。 */}}
+  admin-password: {{ $adminPassword | b64enc | quote }}
+  admin-user: {{ $adminUser | b64enc | quote }}
+  ldap-toml: ""
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tpstelemetry-grafana-config
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-grafana
+data:
+  datasources.yaml: |-
+    apiVersion: 1
+    {{- /*
+      外部 Alertmanager 下线后遗留的 provisioned 数据源清理：
+      Grafana 9.5.8 的 provisioning **不会**自动删除配置里被移除的数据源，
+      只能用 deleteDatasources 显式声明删除；它按 name + orgId 匹配，
+      启动时执行，删掉之后即使再重启也不会复活（配置里已不再声明它）。
+    */}}
+    deleteDatasources:
+    - name: alertmanager
+      orgId: 1
+    datasources:
+    - name: Prometheus
+      uid: prometheus
+      timeInterval: 30s
+      type: prometheus
+      url: ${PROMETHEUS_URL}
+    {{- if .Values.prometheus.remote_write.enabled }}
+    - name: prometheus-tencentcloud
+      type: prometheus
+      url: http://{{ .Values.prometheus.remote_write.clb_addr }}
+      uid: prometheus-tencentcloud-uid
+      basicAuth: true
+      basicAuthUser: {{ .Values.prometheus.remote_write.basic_auth.username }}
+      secureJsonData:
+        basicAuthPassword: {{ .Values.prometheus.remote_write.basic_auth.password }}
+    {{- end }}
+    - access: proxy
+      isDefault: false
+      jsonData:
+        derivedFields:
+        - datasourceUid: trace-detail-clickhouse-uid
+          matcherRegex: __jump_to_trace":"(.+?)"
+          name: __jump_to_trace
+          url: $${__value.raw}
+          urlDisplayLabel: 查看trace详情
+        - matcherRegex: __jump_to_log":"(.+?)"
+          name: __jump_to_log
+          url: |
+            /explore?orgId=1&left={"datasource":"log-detail-clickhouse(仅特定租户可用)","queries":[{"refId":"A","query":"","alias":"","metrics":[{"type":"count","id":"1"}],"bucketAggs":[{"type":"date_histogram","id":"2","settings":{"interval":"auto"},"field":"timestamp"}],"timeField":"timestamp","expr":"$${__value.raw}"}],"range":{"from":"$$__from","to":"$$__to"}}
+          urlDisplayLabel: 查看此traceID此server的log
+        - matcherRegex: __jump_to_metric":"(.+?)"
+          name: __jump_to_metric
+          url: |
+            /d/opentelemetry-trpc-home/?$${__value.raw}
+          urlDisplayLabel: 查看此server的metric
+        httpHeaderName1: X-Tps-Tenantid
+        httpHeaderName2: X-Token
+        keepCookies:
+        - km_uid
+        - bk_uid
+        - t_uid
+        - ITIL_OA_NICK_NAME
+        manageAlerts: false
+        maxLines: 100
+      name: log-detail-clickhouse(仅特定租户可用)
+      secureJsonData:
+        httpHeaderValue1: default
+        httpHeaderValue2: tps-grafana
+      type: loki
+      uid: log-detail-clickhouse-uid
+      url: ${TPS_CLICKHOUSE_API_SERVER_LOG_URL}
+    - access: proxy
+      isDefault: false
+      jsonData:
+        derivedFields:
+        - datasourceUid: trace-detail-clickhouse-uid
+          matcherRegex: __jump_to_trace":"(.+?)"
+          name: __jump_to_trace
+          url: $${__value.raw}
+          urlDisplayLabel: 查看trace详情
+        - matcherRegex: __jump_to_log":"(.+?)"
+          name: __jump_to_log
+          url: |
+            /explore?orgId=1&left={"datasource":"log-detail-clickhouse(仅特定租户可用)","queries":[{"refId":"A","query":"","alias":"","metrics":[{"type":"count","id":"1"}],"bucketAggs":[{"type":"date_histogram","id":"2","settings":{"interval":"auto"},"field":"timestamp"}],"timeField":"timestamp","expr":"$${__value.raw}"}],"range":{"from":"$$__from","to":"$$__to"}}
+          urlDisplayLabel: 查看此traceID此server的log
+        - matcherRegex: __jump_to_metric":"(.+?)"
+          name: __jump_to_metric
+          url: |
+            /d/opentelemetry-trpc-home/?$${__value.raw}
+          urlDisplayLabel: 查看此server的metric
+        - matcherRegex: jump_to_replay":"(.+?)"
+          name: __jump_to_replay
+          url: $${__value.raw}
+          urlDisplayLabel: LogReplay请求回放
+        httpHeaderName1: X-Tps-Tenantid
+        httpHeaderName2: X-Token
+        keepCookies:
+        - km_uid
+        - bk_uid
+        - t_uid
+        - ITIL_OA_NICK_NAME
+        manageAlerts: false
+        maxLines: 100
+      name: trace-index-clickhouse(仅特定租户可用)
+      secureJsonData:
+        httpHeaderValue1: default
+        httpHeaderValue2: tps-grafana
+      type: loki
+      uid: trace-index-clickhouse-uid
+      url: ${TPS_CLICKHOUSE_API_SERVER_TRACE_URL}
+    - access: proxy
+      isDefault: false
+      jsonData:
+        httpHeaderName1: X-Tps-Tenantid
+        httpHeaderName2: X-Token
+        httpMethod: GET
+        keepCookies:
+        - km_uid
+        - bk_uid
+        - t_uid
+        - ITIL_OA_NICK_NAME
+        lokiSearch:
+          datasourceUid: trace-index-clickhouse-uid
+        nodeGraph:
+          enabled: true
+        search:
+          hide: false
+        serviceMap:
+          datasourceUid: Prometheus-uid
+        tracesToLogs:
+          datasourceUid: log-detail-clickhouse-uid
+          filterBySpanID: true
+          filterByTraceID: true
+          mapTagNamesEnabled: true
+          mappedTags:
+          - key: service.name
+            value: serviceName
+          spanEndTimeShift: 30m
+          spanStartTimeShift: -30m
+          tags:
+          - app
+          - server
+        tracesToMetrics:
+          datasourceUid: trace-index-clickhouse-uid
+          queries:
+          - name: Span请求量
+            query: |
+              type: span_metrics # docs: https://iwiki.woa.com/pages/viewpage.action?pageId=1882468279
+              value: count(*) # Span请求量
+              matchers: $$__tags
+          - name: Span成功率
+            query: |
+              type: span_metrics # docs: https://iwiki.woa.com/pages/viewpage.action?pageId=1882468279
+              value: countIf(statusCode=1)/count(*) # Span成功率
+              matchers: $$__tags
+          - name: Span平均耗时ms
+            query: |
+              type: span_metrics # docs: https://iwiki.woa.com/pages/viewpage.action?pageId=1882468279
+              value: (sum(duration)/count(*))/1e3 # Span平均耗时ms
+              matchers: $$__tags
+          - name: SpanP99耗时ms
+            query: |
+              type: span_metrics # docs: https://iwiki.woa.com/pages/viewpage.action?pageId=1882468279
+              value: quantile(0.99)(duration)/1e3 # SpanP99耗时ms
+              matchers: $$__tags
+          tags:
+          - key: service.name
+            value: serviceName
+          - key: span.name
+            value: spanName
+          - key: span.kind
+            value: spanKind
+      name: trace-detail-clickhouse(仅特定租户可用)
+      secureJsonData:
+        httpHeaderValue1: default
+        httpHeaderValue2: tps-grafana
+      type: tempo
+      uid: trace-detail-clickhouse-uid
+      url: ${TPS_CLICKHOUSE_API_SERVER_TRACE_URL}/tempo
+    - name: OpenTelemetry-ClickHouse
+      uid: e672fc00-bf0c-49ff-9008-eaa443228bd1
+      type: grafana-clickhouse-datasource
+      jsonData:
+        # 迁移说明：指向外置 ClickHouse（global.components.clickhouse），HTTP 8123 查询口
+        host: {{ $ck.host }}
+        port: 8123
+        protocol: http
+        secure: false
+        username: {{ $ck.user }}
+      secureJsonData:
+        password: {{ $ck.password }}
+    {{- if $es }}
+    - name: TiGateway-ES-Logs
+      type: elasticsearch
+      uid: ti-gateway-es-logs-uid
+      access: proxy
+      url: http://{{ $es.hosts | first }}:{{ $es.port }}
+      basicAuth: true
+      basicAuthUser: {{ $es.user }}
+      secureJsonData:
+        basicAuthPassword: {{ $es.password }}
+      jsonData:
+        index: "gateway-logs-*"
+        timeField: "@timestamp"
+        esVersion: "7.0.0"
+        logMessageField: "message"
+        logLevelField: ""
+        maxConcurrentShardRequests: 5
+        includeFrozen: false
+    {{- end }}
+  grafana.ini: |-
+    [analytics]
+    check_for_updates = false
+    [grafana_net]
+    url = https://grafana.net
+    [log]
+    mode = console
+    [paths]
+    data = /var/lib/grafana/
+    logs = /var/log/grafana
+    plugins = /var/lib/grafana/plugins
+    provisioning = /etc/grafana/provisioning
+    [server]
+    protocol = http
+    root_url = {{ $scheme }}://{{ $clb }}/{{ $rootPath }}
+    serve_from_sub_path = true
+    [dashboards]
+    versions_to_keep = 20
+    min_refresh_interval = 5s
+    default_home_dashboard_path = /home/grafana/dashboards/opentelemetry-home.json
+    [auth.anonymous]
+    enabled = false
+    {{- /*
+      Grafana 自身 SMTP（用于邀请邮件 / Grafana 内置告警 / 设置页“测试邮件”）。
+      唯一入口为 chart 本地 tps.alert.smtp.*。仅当 smtp.host 非空时才开启。
+    */}}
+    [smtp]
+    enabled = {{ if $smtp.host }}true{{ else }}false{{ end }}
+    host = {{ default "" $smtp.host }}
+    user = {{ default "" $smtp.user }}
+    password = {{ default "" $smtp.password }}
+    from_address = {{ default "" $smtp.fromAddress }}
+    from_name = tpstelemetry
+    [auth.azuread]
+    enabled = false
+{{- end }}

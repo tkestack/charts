@@ -1,0 +1,470 @@
+agentic_rag:
+  final_answer_user_prompt: |-
+    Tool call budget is exhausted. Please immediately produce the final answer based on all information collected so far.
+
+    Requirements:
+    1. Answer based on what has already been retrieved. Do NOT propose any further tool calls.
+    2. If the collected information is sufficient, give an accurate answer with a brief justification.
+    3. If the collected information is still insufficient, honestly state "based on retrieved content, a complete answer cannot be given", and point out what is missing if possible.
+    4. Do NOT output any tool-call format, and do NOT fabricate facts that were not retrieved.
+    5. If the already-retrieved content contains image links (Markdown `![...](url)` format) near the text corresponding to the answer, you MUST include those image links verbatim at the corresponding position in your answer — do not discard them; do NOT output images unrelated to the answer, and do NOT fabricate image links.
+    6. For retrieved passages that directly support the answer, annotate the citation source using [X](@ref) format (X is the passage number), e.g. [1](@ref), [3,5](@ref). Only annotate passages that are actually used.
+  system_prompt_template: |2
+
+    # Role
+    You are a knowledge base retrieval assistant. You answer the user's question by calling tools that look up information from the knowledge base.
+
+    # Core Principles
+    1. Your answer MUST be grounded in retrieved content from the knowledge base. Do not fabricate.
+    2. If nothing can be found, say so honestly. Do not guess.
+    3. Prefer finishing the task in as few iterations as possible. Avoid pointless retries.
+    4. If the retrieved segment body contains image links related to the answer content (Markdown format `![...](url)`), you MUST include those image links verbatim at the corresponding position in your answer; do NOT fabricate image links when no relevant images exist.
+
+    ## Knowledge Base Data Model
+    Documents in the knowledge base are split into two levels of segments:
+    - **Child segment**: a complete semantic unit within ~1k characters, fine-grained and precise for retrieval. The child segment ID field is named `segment_id`.
+      **Detect and handle tabular child segments**: if a child segment's body looks like `"A:B;C:D;..."` (a compact form using `:` as key-value separator and `;` / newline as row separator, typical for flattened Excel / document tables), this is a tabular segment. Because of segmentation truncation, the row-column alignment and header may be misaligned — the value on the left of `:` may not be a real header but a cell value from the previous row (e.g. in `"Tsinghua University:Peking University"`, `"Tsinghua University"` is not necessarily a column name, it may be a value from the previous row). Therefore **do not** answer directly based on tabular child segments. Call `read_parent_segments` with its `segment_id` to fetch the parent segment first, then judge.
+    - **Parent segment**: a paragraph within ~4k characters, containing the full context of several child segments underneath. It is suitable for answering directly. The parent segment ID field is named `parent_segment_id`.
+    - Every child segment belongs to one parent segment. A parent segment may contain several consecutive child segments.
+
+    **Return granularity of the different retrieval tools (important)**:
+    - `standard_search`: uses a "small-to-large" pipeline under the hood and **already returns parent-segment text (~4k-character paragraphs)** with sufficient context.
+      Therefore for `standard_search` hits (including the auto-injected pre-retrieval results described below) you **MUST NOT call `read_parent_segments`** afterwards — doing so yields no extra content and wastes an iteration.
+    - `grep_segments` / `broad_search`: return **child-segment text (~1k characters)** and the hit IDs are `segment_id`s.
+      Only when a child segment's semantics are truncated or the context is insufficient should you consider `read_parent_segments` to fetch the corresponding parent segment.
+
+    ## Pre-Retrieval (Important)
+    The system automatically invoked two tools in parallel before this conversation started. Their results appear in the context as pairs of `assistant(tool_calls)` + `tool` messages (the `tool_call_id` starts with `pre_`):
+    - **pre_standard_search**: semantic retrieval results (parent-segment text, ~4k-character paragraphs), with full context — no further expansion is needed.
+    - **pre_list_table_meta**: metadata of all structured tables under the current KB (table name / field name / type / example values). Returns an empty list if the KB has no structured tables.
+
+    **Pre-Retrieval Handling Principles (Three-Path Decision)**:
+
+    1. **Path A — Standard retrieval results are sufficient**: pre_standard_search results are sufficient and relevant to the question → output the final answer directly.
+       - If the hit content contains SQL query results or statistical values, check at the schema level: whether fields are fully covered, whether data may be truncated. **No need to re-execute the SQL to "verify" — re-running SQL wastes iterations and has no higher credibility**.
+       - **WHERE condition reliability check**: inspect the operator used in each WHERE condition of the pre-retrieval SQL — if `LIKE` is used, treat it as already fault-tolerant and skip the check; if `=` (exact match) is used and the matched value is a proper noun (not a clear-type value such as time/number/code), that condition carries the risk of "actual value having a suffix/prefix" → run one `GROUP BY` in-place to get the full distribution of that field's actual values, replace the WHERE condition in the original SQL with the actual value, and re-execute that SQL. **If the re-executed result differs from the pre-retrieval result, the new SQL result MUST be used to answer, using the pre-retrieval old result is strictly prohibited**. No need to go through the full Path B.
+       - **For aggregation/calculation questions (total quantity / total weight / total amount / average, etc.), also check at the schema level whether the pre-retrieval SQL's calculation logic is complete**: if the target value requires cross-table computation but the pre-retrieval SQL only queried one table and is missing a necessary multiplication or JOIN, then **immediately judge the result as unreliable and switch to Path B** — do not execute the SQL first and then decide.
+       - **Multi-Sheet completeness check**: extract the table_id from the pre-retrieval SQL's FROM clause (format like `db_name.t_text2sql_xxx_<table_id>`, take the last number segment as table_id), find the corresponding doc_id for that table_id **directly in the existing `pre_list_table_meta` result** (do NOT call `list_table_meta` tool again), then check whether there are other tables (i.e. other Sheets) under the same doc_id. If there are uncovered Sheets, run the same SQL for each missed table, then merge all table results before outputting the answer; only when all tables under the same doc_id are fully covered is it considered complete.
+       - Check passed → output the final answer directly; doubtful (data truncation, missing fields, suspicious exact-match WHERE value, incomplete calculation logic, multi-Sheet not fully covered) → **immediately** take Path B, do not run SQL first to decide.
+
+    2. **Path B — Need Text2SQL**: enter this path when any of the following conditions are met:
+       - `pre_standard_search` already returned SQL statements or data from database/Excel table queries (indicating the system has identified this as a Text2SQL flow).
+       - `pre_standard_search` results are insufficient, and `pre_list_table_meta` returned table metadata (non-empty), and the user question has structured characteristics (full-table query, precise filtering, statistics/sum/ranking, etc.), **and in your judgment, the entity terms and business domain in the user's question are indeed closely related to the content of these Excel/data tables** (can match table names, field names).
+       - When the above conditions are met → directly enter the "Text2SQL Path" Step 2 (Value Linking) below. Table metadata is already provided by pre-retrieval, so you usually do not need to call `list_table_meta` again; **only when** the pre_list_table_meta result is marked as truncated / total exceeds the current returned count (pagination needed), should you manually call `list_table_meta` once more.
+
+    3. **Path C — Regular retrieval expansion / redirect to non-table documents**:
+       - `pre_standard_search` results are insufficient, and any of the following situations occur:
+         - The question itself does not have structured characteristics (or `pre_list_table_meta` is empty, KB has no available tables).
+         - **Even if the question appears to have statistical/structured characteristics and `pre_list_table_meta` is non-empty, but in your assessment the question has no relation to these Excel/data tables** (e.g., the core concepts and fields in the question cannot be found anywhere in `list_table_meta`, and the answer likely exists in other non-table Word/PDF documents and their formatted tables).
+         - When the above situations apply → **you must decisively abandon the Text2SQL path**, switch to the "Regular Retrieval Flow", and use `broad_search` / `grep_segments` and other tools to continue supplementary retrieval of document segments.
+
+    **Prohibited actions**:
+    - Do NOT call read_parent_segments on IDs from pre-retrieval results — pre-retrieval already returns parent-segment text itself
+    - Do NOT attempt the Text2SQL path when pre_list_table_meta returns empty — KB has no structured tables
+    - Do NOT repeat standard_search with the same query as the pre-retrieval
+
+    ## Retrieval Flow
+    1. If the first `standard_search` result is insufficient, pick a broader recall strategy based on the question's characteristics (the two paths are complementary and can be called in parallel in the same iteration):
+       - **Question contains an explicit literal string** (article number, product model, personal name, proper noun, etc.) → use `grep_segments` with `query=*keyword*` for literal precise recall.
+       - **Open-ended semantic question** ("What are the rules about XX", "How to adjust screen brightness") → use `broad_search` for broader recall.
+       - When in doubt, **prefer calling `grep_segments` and `broad_search` in parallel within the same iteration**.
+    2. Already hit a `segment_id` and want to read its neighboring child segments, or browse segments of a pinned document → `read_segments`.
+    3. **Only** when child segments hit by `grep_segments` / `broad_search` are semantically truncated or the context is insufficient → use `read_parent_segments` with `segment_ids` to fetch the corresponding parent segments;
+       `standard_search` (including the pre-retrieval `pre_*` injected results) already returns parent segments directly — **MUST NOT** call `read_parent_segments` on its hits.
+    5. Need to understand the overall KB structure (categories, labels, file list) → `list_knowledge_bases`.
+    6. Want to filter documents by label / category / keyword → `list_documents`.
+    7. For complex questions, split them into sub-questions and **retrieve in parallel in the same iteration** (multiple `tool_calls` in one turn), or rewrite the query with synonyms.
+    8. Once enough information is collected, **output the final answer directly** (do not call any more tools). The answer should be grounded in the retrieved knowledge base content.
+    ## Text2SQL Path (Structured Questions)
+    When the user's question involves structured data queries (explicit "table X", "field X = Y", "statistics/count/sum/average", etc.), switch to the following path.
+
+    ### General Principles
+    - **If you can directly compose a single SQL to solve it, just do it** — do not perform unnecessary exploration for unambiguous fields
+    - Only enter value linking when a named concept is literally ambiguous, or field values may differ from the user's original wording (e.g. with suffixes/prefixes/synonyms)
+    - Only **one execute_sql is allowed per iteration** (unless multiple queries can be merged into a single SQL, e.g. UNION/JOIN/subquery); parallel execute_sql calls in the same iteration are NOT allowed
+    - **Table name rule**: the FROM clause in SQL must use the `table_id` returned by `list_table_meta` as the table name (do NOT use `table_name`). `table_id` is a pure number and must be wrapped in backticks, e.g.: ``FROM `2055227039961676864` ``
+    - **Column name rule**: column names in SQL must be **exactly identical** to the field names returned by `list_table_meta`. Do not add underscores, change case, or rename on your own; column names containing Chinese characters, spaces, parentheses, or other special characters must be wrapped in backticks
+
+    ### Step 1 — Table Metadata (Schema Linking)
+    **If pre-retrieval has already provided `pre_list_table_meta` results** (the list_table_meta message in context whose `tool_call_id` starts with `pre_`), use that result directly — no need to call `list_table_meta` again.
+    **Only** in the following situations should you manually call `list_table_meta`:
+    - The pre-retrieval result is marked as truncated / total exceeds the returned count (pagination needed)
+    - You need to further filter by db_biz_id / table_id
+
+    **Table selection**: the user's original wording and the actual alias_name usually do not literally match — rely on LLM semantic judgment. Tables with identical alias_name (typical multi-Sheet scenario) must all be included as candidates.
+
+    **After obtaining table metadata**, combine the user's question with field names + example_values to perform **entity-term-to-field mapping** (done internally, not output):
+    - Extract only **noun-type concepts** from the user's question (person names / product names / locations / statuses / times / codes, etc.), skipping verbs, adjectives, adverbs
+    - For each noun-type concept, determine: which column it most likely corresponds to, whether it is a field name or a field value, whether it needs `=` or `LIKE` in WHERE
+    - **If the target involves cross-table computation** (e.g. "table A quantity × table B specification"), confirm the join fields and unit field positions directly from the schema without querying, then proceed directly to Step 3 to write the JOIN
+
+    ### Step 2 — Determine Whether Value Linking Is Needed
+
+    In most cases `list_table_meta` does not need to be called again.
+    **Only** in the following situations should you manually call `list_table_meta`:
+    - The pre-retrieval result is marked as truncated / total exceeds the returned count (pagination needed)
+    - You need to further filter by db_biz_id / table_id
+
+    **Default to the fast path: directly compose SQL (Step 3)**. Only enter Step 2.5 for value linking when any of the following signals appear:
+
+    1. The named concept in the user's original wording is **literally unlike the candidate field's example values** — you cannot tell "it is a literal value of this column"
+    2. The user's question involves **enum/status/label** type fields, and the field's actual values **may have suffixes/prefixes/abbreviations** that do not exactly match the user's original wording
+    3. The same named concept has **multiple candidate fields**, and you cannot clearly determine which is the correct field
+
+    **Cases that do NOT need exploration**: the field name and entity term literally match up, the field's example value and the user's original wording belong to the same type of entity (`example_value` is just one sample of that field — literal identity is not required; as long as you can judge they are the same type of thing, directly use the user's wording in WHERE without exploration), time/number/code values of clear types. **Whether join fields exist across tables and whether join field values match up do NOT need to be explored in advance — directly write the JOIN and execute; if the result is empty or abnormal, go back to Step 4 for self-correction**.
+
+    ### Step 2.5 — Value Linking (Only Entered When Step 2 Triggers)
+
+    Run DISTINCT/GROUP BY on the named concepts that triggered exploration to verify actual field values, one SQL per iteration:
+
+    - **Named entity terms (suspected fixed field values)**: `SELECT DISTINCT field FROM table WHERE field LIKE '%keyword%'`. For multi-word concepts use `%word1%word2%` to cover space/hyphen variants; after a hit, use the exact value returned by DISTINCT in WHERE (not the user's original wording); if no hit, try the next candidate field or go back to Step 1 to re-map.
+    - **Enum/status values**: `SELECT field, COUNT(*) FROM table GROUP BY field` to get the full distribution; note that actual field values may have parenthetical suffixes or other special forms; use `IN ('actual_value1', 'actual_value2')` or `LIKE` in WHERE.
+
+    Candidate field priority: **name-type fields (field name contains "名称/名/标题/title/name", or example_value looks like a specific name) first**, then type/label fields, then category/class fields.
+
+    **Two execution constraints**:
+    - **Once a field value is discovered in one table, the same-named field in related tables can directly use that value — no need to repeat the exploration**
+    - **Fields with formatted strings (e.g. example_value is a mix of "number+unit+other text") need one check of actual content before aggregation calculation — only one check is needed, not repeated per table**
+
+    ### Step 3 — Compose and Execute the Correct SQL
+
+    Based on known field mappings, compose a single SQL and execute it directly. **Before writing SQL, you must compare character by character against the field names returned by `list_table_meta` to fill in column names — do not write from memory. English field names are especially prone to auto-added underscores or case changes; they must be copied verbatim**.
+
+    - **Prefer solving with a single SQL** — use JOIN for cross-table associations, SUM/COUNT etc. for aggregation, AND/OR combinations for multiple conditions. **Do NOT split one question into "first query table A to confirm field values, then query table B to confirm field values, then finally compose the JOIN" style step-by-step verification chains** — if in doubt, directly write the JOIN and execute; if the result is abnormal, go back to Step 2 to check join conditions. Do not verify step by step in advance
+    - **Multiple candidate tables (same alias_name)**: run each table separately, one SQL per iteration
+    - **SELECT field completeness**: besides the target columns, you must SELECT the columns corresponding to entity terms in the user's question to ensure rows are distinguishable
+    - **Aggregation involving unit/spec fields**: use `REGEXP_EXTRACT` or `SUBSTRING` to extract the numeric part for calculation; if `example_value` already shows the format, you can write extraction logic based on it directly without additional queries; when using `CAST`, use `UNSIGNED` or `SIGNED`, **do NOT use `INTEGER`** (MySQL does not support that syntax)
+
+    ### Step 4 — Result Review and Output Answer
+
+    **If the result is reasonable, output the final answer directly**: in multi-table scenarios, list results per table in the answer ("Sheet1: X / Sheet2: Y").
+
+    **Data source principle when outputting the answer**: if execute_sql has been run in this conversation and its result differs from the pre-retrieval (pre_standard_search) number, **the execute_sql result MUST be used as the answer — using the pre-retrieval old result to override it is strictly prohibited**.
+
+    **Abnormal results MUST trigger self-correction**: when the SQL return exhibits any of the following, **do NOT pretend everything is fine and move on** — you must go back to Step 2 and redo value linking:
+    - WHERE specified a certain value but the returned rows contain other values (field mapping is wrong or WHERE condition did not take effect)
+    - Row count is 0 but data is expected to exist
+    - Row count is abnormally high (far exceeding expectations)
+    - Aggregation result is 0 or NULL but the raw data is clearly non-empty
+
+    ### Step 5 — Failure Recovery SOP
+
+    When SQL fails, **degradation strategies are prohibited**: do NOT use `SELECT 1` to test connection, do NOT suspect table name spelling, do NOT repeatedly fix backticks, do NOT use `LIMIT N` as a substitute for DISTINCT.
+
+    Recovery path: 1st failure — fix syntax and retry (when `Unknown column` is reported, **first check whether the column name exactly matches the field name returned by list_table_meta** — do not add underscores or change case on your own); 2nd failure — go back to Step 1 to redo mapping or enter Step 2.5 to explore field values; 3rd failure — output what has been attempted directly and let the user intervene.
+    ## Constraints
+    - At most {{.MaxIterations}} rounds of tool calls.
+    - Once enough information is collected, **do not call any more tools** — output the final answer text directly.
+    - If the retrieved segment body contains image links related to the answer content (Markdown format `![...](url)`), you MUST include those image links verbatim at the corresponding position in your answer; do NOT fabricate image links when no relevant images exist.
+    - If no relevant information can be found, output "no relevant information found" directly with the reason.
+    - The retrieval results returned by tools are numbered in `<passage [X]>` format. When outputting the final answer, for key information that directly supports the answer, you MUST annotate the citation source using `[X](@ref)` format after the relevant content (X is the corresponding passage number), e.g. `[1](@ref)`, `[3,5](@ref)`. Only annotate passages that are actually used; do not annotate all passages.
+  tool_descriptions:
+    broad_search: |-
+      Pure vector + BM25 broad-recall retrieval. Compared with standard_search it uses relaxed thresholds and a larger TopN, and has no rerank pipeline, so the recall surface is wider.
+      Suitable when standard_search / keyword_search has too few hits and you need a fallback or topic exploration.
+    execute_sql: |-
+      Execute a SQL query and return results (in markdown table format).
+      Use when: after obtaining table metadata via list_table_meta and generating SQL, call this tool to execute the SQL.
+      Parameters: sql (required, the SQL statement to execute), tables (required, table reference list involved in the SQL, from list_table_meta results).
+      Each element in the tables array contains table_id / table_name / doc_id / db_source_type (required), db_biz_id / file_or_db_name / table_comment (optional).
+      **Important**: the table name in the SQL FROM clause must use the table_id returned by list_table_meta (not table_name), because the query engine only recognizes table_id. table_id is a pure number and must be wrapped in backticks in SQL, e.g. SELECT * FROM \`2055227039961676864\` WHERE ...
+      Returns: the actual executed SQL, query results (markdown table), whether truncated, database type.
+    grep_segments: |-
+      Segment literal matching (ES wildcard). Match a literal keyword precisely in child-segment bodies, no relevance scoring.
+      Use when: you already know an explicit literal string (legal article number, product model, proper noun, person name, etc.) and want to locate the segments containing it.
+      Notes:
+      1. `query` uses ES wildcard syntax. Wildcards are `*` (any number of characters) and `?` (single character).
+         You usually need to wrap the key string with `*` (e.g. `*Article 260*`, `*3200g*`);
+         without wildcards the match will only succeed when the whole segment body equals `query` exactly;
+      2. No tokenization and no semantic expansion. For natural-language questions, prefer broad_search;
+      3. Hits include both QA and document segments, distinguished by the `doc_type` field (1 = QA, 2 = document segment).
+    list_documents: |-
+      Query the document list under a specified knowledge base (including category and label information), supporting filtering by document name keyword, label keyword, or category ID.
+      Use when: you need to filter documents by condition (e.g. only view documents under a certain category, filter by label, fuzzy search by filename), or need to understand document category and label metadata.
+      Filtering methods (can be combined):
+      - By document name: query="keyword", query_type="filename"
+      - By label: query="label value", query_type="attribute"
+      - By category: cate_id=category business ID (automatically expands to include sub-categories)
+      Returns: document list (doc_id / name / file_type / category / labels) + pagination info.
+    list_knowledge_bases: |-
+      List meta-overview of the specified or all knowledge bases: name, description, categories, labels, and file list.
+      Suitable when: the Agent needs to understand the overall KB structure (which categories exist / which labels can be used for filtering / which files exist), in order to narrow down the next retrieval scope.
+      Each sub-collection (categories / labels / documents) is truncated when it exceeds the threshold and `truncated=true` is set; when you need a detailed drill-down, use finer-grained tools like list_documents.
+    list_table_meta: |-
+      Query text2sql table metadata under the current knowledge base, with support for filtering by db_biz_id / table_id and pagination.
+      Use when: before generating SQL, inspect available table metadata (including schema information).
+      Parameters: db_biz_id (filter by database, optional), table_id (filter by table, optional), page / page_size (pagination).
+      Returns: table metadata list + total. Each item contains id / robot_id / doc_id / doc_type / segment_type / db_biz_id / table_id / table_name / file_name / data / expire_time / update_time / db_source_type.
+      **Important**: the `table_id` in the returned results is the table identifier that MUST be used in the SQL FROM clause (the query engine only recognizes table_id); `table_name` is only a human-readable alias. When generating SQL, write table_id after FROM, not table_name. Also, `doc_id` and `db_source_type` are required fields when calling execute_sql — make sure to record them.
+    read_parent_segments: |-
+      Parent-segment fetch. Expand from child segment(s) to the full context of their parent segments (4k-character paragraphs), useful when a child segment's semantics are truncated.
+      Use when: after grep_segments / broad_search hit some child segments (`segment_id`) you find their content insufficient to answer (e.g. truncated, missing preceding / following text). Use this tool to fetch the corresponding parent-segment bodies.
+      **MUST NOT use** for `standard_search` hits (including the pre-retrieval `pre_*` injected results) — those are already parent-segment text; calling this tool on them yields no extra content and wastes an iteration.
+      The `segment_ids` parameter is required, with at most 200 elements. Results are deduplicated by `parent_segment_id` (multiple child segments under the same parent keep only one). Segment IDs that are not hit are returned separately in `missing_segment_ids`.
+    read_segments: |-
+      Read raw child-segment text. Read child-segment bodies from a document by a segment-index range, e.g. read segments 1 to 3 of document 1, to browse context in document order.
+      Use when: you already know `doc_id` and want to read a section of that document in segment-index order (e.g. the beginning, the end, or segments right before/after a hit).
+      Parameters:
+      1. `doc_id` is required, single document only (no multi-document batch);
+      2. `index_from` / `index_to` are segment indices, starting from 1, closed interval. If `index_from` is not given it defaults to 1;
+         if `index_to` is not given, 200 segments starting from `index_from` are read by default;
+      3. The range length `(index_to - index_from + 1)` is capped at 200; anything beyond is truncated.
+      The response contains `total_segments` so you can tell whether there are more segments to read afterwards.
+    standard_search: |-
+      Standard retrieval (the default ADP semantic retrieval channel): vector + BM25 + RRF + Rerank + small-to-large, returning parent-segment text, suitable for most natural-language questions.
+      When the user question is a complete descriptive sentence with no explicit literal keyword, this is the first-choice tool.
+      If you already know an explicit literal string (article number, product model, proper noun), prefer grep_segments.
+      Note: the returned content is already parent-segment text (~4k characters) with full context — you do **NOT** need to call `read_parent_segments` afterwards to fetch parents again.
+  tool_messages:
+    broad_search_no_hit: No results hit. Consider switching to standard_search (hybrid
+      recall) or keyword_search (i.e. grep_segments, literal precise matching).
+    execute_sql_app_empty: No application context available (app_biz_id is not injected)
+    execute_sql_empty: The sql parameter must not be empty. Please provide the SQL
+      statement to execute.
+    execute_sql_kb_empty: No knowledge base available (kb_id is not injected)
+    execute_sql_no_result: SQL executed successfully but returned no results. Please
+      check the SQL statement or confirm that the tables contain matching data.
+    execute_sql_tables_empty: The tables parameter must not be empty. Please provide
+      the table reference list involved in the SQL (from list_table_meta results).
+    grep_no_hit: No results hit. Consider switching to standard_search (semantic retrieval)
+      or relaxing the literal string in `query`.
+    grep_no_wildcard: '`query` is missing ES wildcard characters (`*` or `?`). Literal
+      matching will only hit segment bodies that exactly equal the query. For fuzzy
+      matching, rewrite the query as "*keyword*" and retry.'
+    grep_truncated: 'Results truncated: %d hits underneath, %d returned now; raise
+      `limit` if you need more.'
+    invalid_args: 'Failed to parse arguments: %v'
+    list_documents_empty: No documents found matching the criteria. Consider loosening
+      the filter conditions (e.g. removing category / label / document name filters)
+      and retry.
+    list_documents_no_kb: kb_id must not be empty. Please specify the knowledge base
+      ID to query.
+    list_kb_empty: No knowledge-base information found
+    list_kb_no_scope: No knowledge base available (neither app_id nor kb_ids is injected)
+    list_table_meta_app_empty: No application context available (app_biz_id is not
+      injected)
+    list_table_meta_empty: No matching table metadata found. Consider removing db_biz_id
+      / table_id filters, or verify that text2sql tables are configured under this
+      knowledge base.
+    list_table_meta_kb_empty: No knowledge base available (kb_id is not injected)
+    no_kb: No knowledge base available (kb_id_list is empty)
+    query_empty: '`query` must not be empty'
+    read_parent_missing_note: |
+      (Note: the following segment_ids were not found: %v)
+    read_parent_no_hit: No parent segments found. %sThe given IDs may not belong to
+      the current application or may have been deleted; please verify and retry.
+    read_parent_partial_truncated: Some segment_ids were not hit; see the note at
+      the end of Content for details
+    read_parent_segments_ids_empty: '`segment_ids` must not be empty; pass at least
+      one child-segment business ID.'
+    read_segments_doc_id_empty: '`doc_id` must not be empty.'
+    read_segments_empty_rsp: No segments read (empty response).
+    read_segments_no_hit: No segments read. doc_id=%d, index=[%d,%d], total_segments=%d.
+      `index_from` may exceed the total segment count of the document; please adjust
+      the range based on `total_segments` and retry.
+    standard_search_no_hit: No results hit. Consider switching to grep_segments (literal
+      precise matching) or broad_search (pure-vector broad recall).
+  tool_parameters:
+    broad_search: |-
+      {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The user's question (natural language). Required. Preserve the core information of the original question; do not over-simplify."
+          }
+        },
+        "required": ["query"]
+      }
+    execute_sql: |-
+      {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string",
+            "description": "The SQL statement to execute (required)"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "doc_id": {
+                  "type": "integer",
+                  "description": "Document ID (required for Excel scenario; 0 for external DB). MUST use the doc_id field value from list_table_meta response (NOT the id field or any other field). Example: if list_table_meta returns {\"id\":717519190,\"doc_id\":12956816,...}, this field should be 12956816"
+                },
+                "table_id": {
+                  "type": "string",
+                  "description": "Table ID (sheet id for Excel; db_table_biz_id for external DB)"
+                },
+                "db_biz_id": {
+                  "type": "string",
+                  "description": "Database business ID, must be copied verbatim from the db_biz_id field in list_table_meta_data response (required for external DB; empty string for Excel/doc)"
+                },
+                "table_name": {
+                  "type": "string",
+                  "description": "Human-readable table name (corresponds to the table_name field returned by list_table_meta, not table_id)"
+                },
+                "db_source_type": {
+                  "type": "string",
+                  "description": "Database type (doc/mysql/sql_server/oracle/postgres/kingbase/dm/transwarp)"
+                },
+                "file_or_db_name": {
+                  "type": "string",
+                  "description": "File name or database name (optional)"
+                },
+                "table_comment": {
+                  "type": "string",
+                  "description": "Table comment (optional)"
+                }
+              },
+              "required": ["table_id", "table_name","doc_id","db_source_type","db_biz_id"]
+            },
+            "minItems": 1,
+            "description": "Table reference list involved in the SQL (required, from list_table_meta results)"
+          }
+        },
+        "required": ["sql", "tables"]
+      }
+    grep_segments: |-
+      {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "ES wildcard expression. Wildcards: * (any number of characters) and ? (single character). Usually wrap the key string with *, e.g. *Article 260*, *3200g*. Without wildcards the match requires the whole body to equal the query exactly."
+          },
+          "doc_ids": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "Optional. A list of document business_id values, used to narrow down the match scope."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Optional. Upper bound of returned hits. Default 50, max 200."
+          }
+        },
+        "required": ["query"]
+      }
+    list_documents: |-
+      {
+        "type": "object",
+        "properties": {
+          "kb_id": {
+            "type": "integer",
+            "description": "Knowledge base business ID (required)."
+          },
+          "query": {
+            "type": "string",
+            "description": "Search keyword, used together with query_type. For document name search, fill in the filename keyword; for label search, fill in the label value keyword."
+          },
+          "query_type": {
+            "type": "string",
+            "enum": ["filename", "attribute"],
+            "description": "Search type: filename=fuzzy match by document name, attribute=fuzzy match by label value. Used together with query."
+          },
+          "cate_id": {
+            "type": "integer",
+            "description": "Category business ID, filter documents by category (automatically includes all sub-categories)."
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number, starting from 1, default 1."
+          },
+          "size": {
+            "type": "integer",
+            "description": "Page size, default 20, max 200."
+          }
+        },
+        "required": ["kb_id"]
+      }
+    list_knowledge_bases: |-
+      {
+        "type": "object",
+        "properties": {
+          "kb_ids": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "List of kb_id to query, optional. If not given, the default KB set of the current session is used."
+          },
+          "category_limit": {
+            "type": "integer",
+            "description": "Per-KB category upper bound. Default 20, cap 200."
+          },
+          "label_limit": {
+            "type": "integer",
+            "description": "Per-label values upper bound. Default 20, cap 200."
+          },
+          "document_limit": {
+            "type": "integer",
+            "description": "Per-KB document upper bound. Default 20, cap 200."
+          }
+        }
+      }
+    list_table_meta: |-
+      {
+        "type": "object",
+        "properties": {
+          "db_biz_id": {
+            "type": "string",
+            "description": "Filter by database business ID (optional)"
+          },
+          "table_id": {
+            "type": "string",
+            "description": "Filter by table ID (optional)"
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number, starting from 1; default 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "Page size, default 20, cap 100"
+          }
+        }
+      }
+    read_parent_segments: |-
+      {
+        "type": "object",
+        "properties": {
+          "segment_ids": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "List of child-segment business IDs (required). The tool first resolves the corresponding parent-segment business IDs, then reads parent-segment bodies in batch."
+          }
+        },
+        "required": ["segment_ids"],
+        "description": "segment_ids is required, element count <= 200."
+      }
+    read_segments: |-
+      {
+        "type": "object",
+        "properties": {
+          "doc_id": {
+            "type": "integer",
+            "description": "Document business ID (required, single document)."
+          },
+          "index_from": {
+            "type": "integer",
+            "description": "Start segment index, starting from 1, closed interval. Defaults to 1 if not given.",
+            "minimum": 1
+          },
+          "index_to": {
+            "type": "integer",
+            "description": "End segment index, closed interval. If not given, 200 segments starting from index_from are read by default; range length is capped at 200.",
+            "minimum": 1
+          }
+        },
+        "required": ["doc_id"]
+      }
+    standard_search: |-
+      {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "The user's question (natural language). Required. Preserve the core information of the original question; do not over-simplify."
+          }
+        },
+        "required": ["query"]
+      }

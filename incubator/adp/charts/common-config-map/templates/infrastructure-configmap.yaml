@@ -11,11 +11,26 @@ data:
                 provider: {{ .Values.global.contentSecurity.type }}
                 bizType: {{ .Values.global.contentSecurity.bizType }}
         middlewares:
+            # 云凭证配置
             cloudCredentials:
               - vendor: {{ .Values.global.components.s3.vendor }}
                 usage: cos
                 secretId: ""
                 secretKey: ""
+                # SsmTag 主账号标签（公有云主流；专有云保持空）
+                ssmTag: ""
+                # AssumeRole 配置（专有云 STS 模式）
+                assumeRole:
+                    enable: {{ (.Values.global.components.s3.cos).enableSts | default false }}
+                    roleArn: "{{ (.Values.global.components.s3.cos).stsRoleArn }}"
+                    # AssumeRole 主凭证：由 K8s Secret 环境变量 ADP_ASSUME_ROLE_SECRET_ID/KEY 注入
+                    # （见 common-config-map/infra-credentials-secret.yaml；enableSts=true 时下发）
+                    secretId: ""
+                    secretKey: ""
+                    durationSeconds: 3600
+                    refreshAheadSeconds: 300
+                    stsEndpoint: "sts.internal.tencentcloudapi.com"
+                    stsRegion: "ap-guangzhou"
             db:
               - vendor: {{ .Values.global.components.db.vendor }}
                 providerType: {{ .Values.global.components.db.providerType }}

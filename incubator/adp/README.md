@@ -9,8 +9,11 @@
 ### 第一部分：values配置指南
 - [全局配置 (global)](#全局配置-global)
   - [基础配置](#基础配置)
-  - [模型服务配置](#模型服务配置-modelservices)
   - [RSA 密钥配置](#rsa-密钥配置)
+  - [密钥管理配置 (secrets)](#密钥管理配置-secrets)
+  - [第三方 CA 注入 (thirdPartyCA)](#第三方-ca-注入-thirdpartyca)
+  - [通用加密根密钥 (credential)](#通用加密根密钥-credential)
+  - [模型服务配置](#模型服务配置-modelservices)
 - [基础组件配置 (components)](#基础组件配置-components)
   - [数据库配置](#数据库配置)
   - [Redis 配置](#redis-配置)
@@ -23,7 +26,9 @@
   - [CLS 日志收集配置](#cls-日志收集配置)
   - [Prometheus 监控配置](#prometheus-监控配置)
   - [APM 链路追踪配置](#apm-链路追踪配置)
+  - [天机阁 TPS 可观测栈](#天机阁-tps-可观测栈)
 - [内容安全配置 (contentSecurity)](#内容安全配置-contentsecurity)
+- [OneID 接入 (oneid)](#oneid-接入-oneid)
 - [快速配置清单](#快速配置清单)
 
 ### 第二部分：服务器选型及部署建议
@@ -37,17 +42,18 @@
 
 ### 基础配置
 
-| 配置项           | 必填 | 说明          | 示例值                                                                                                                                                                                                                   |
-|---------------|------|-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `clusterSize` | ✅ 必填 | 集群规模，默认minimal     | 可选值：minimal/standard/recommended<br/>minimal 模式单副本部署，需3台16核32G服务器；<br/>standard模式双副本部署，需6台16核32G服务器；<br/>recommend模式三副本部署，需10台16核32G服务器。<br/>除副本数差异外，随集群规模扩大，各服务的CPU、内存request值也会相应调高。<br/>服务器配置参见：[服务器推荐配置](#服务器推荐配置) |
-| `clb`         | ✅ 必填 | 负载均衡 CLB 域名 | 需要给clb绑定一个自定义域名，例如：`xx-adp.xyz.com`                                                                                                                                                                                   |
-| `clbId`       | ✅ 必填 | CLB 实例 ID   | `lb-h7m35y2x`                                                                                                                                                                                                         |
-| `scheme`      | ✅ 必填 | 协议类型        | `http` 或 `https`                                                                                                                                                                                                      |
-| `clbScheme`      | ✅ 必填 | 协议类型        | `http` 或 `https`，默认与 scheme 保持一致。适用场景：当 CLB 与后端应用集群之间存在协议卸载（SSL Offload）时配置此项                                                                                                                                                                                                     |
-| `clbCertId`   | 条件必填 | CLB HTTPS 证书 ID（scheme 为 https 时必填） | `abcdef123456`                                                                                                                                                                                                         |
-| `checkK8sResources`      | ✅ 必填 | 是否关闭 k8s 资源检查，使用超级节点时需要设置 false        | `true` 或 `false`                                                                                                                                                                                                      |
-| `internalClb.enabled`      | ✅ 可选 |  是否开启内网clb配置     |  `true` 或 `false`，默认保持false即可。适用于 内网用户和公网用户使用同一域名访问 ADP 平台的情况                                                                                                                                                                                                 |
-| `internalClb.clbId`      | 条件必填 |  内网CLB 实例 ID     |  lb-h7m35y1y                                                                                                                                                                                    |
+| 配置项 | 必填 | 说明 | 示例值 |
+|--------|------|------|--------|
+| `clusterSize` | ✅ 必填 | 集群规模，默认minimal | 可选值：minimal/standard/recommended<br/>minimal 模式单副本部署，需3台16核32G服务器；<br/>standard模式双副本部署，需6台16核32G服务器；<br/>recommend模式三副本部署，需10台16核32G服务器。<br/>除副本数差异外，随集群规模扩大，各服务的CPU、内存request值也会相应调高。<br/>服务器配置参见：[服务器推荐配置](#服务器推荐配置) |
+| `clb` | ✅ 必填 | 负载均衡 CLB 域名 | 需要给clb绑定一个自定义域名，例如：`xx-adp.xyz.com` |
+| `clbId` | ✅ 必填 | CLB 实例 ID | `lb-h7m35y2x` |
+| `scheme` | ✅ 必填 | 协议类型 | `http` 或 `https` |
+| `clbScheme` | ✅ 必填 | 协议类型 | `http` 或 `https`，默认与 scheme 保持一致。适用场景：当 CLB 与后端应用集群之间存在协议卸载（SSL Offload）时配置此项 |
+| `clbCertId` | 条件必填 | CLB HTTPS 证书 ID（scheme 为 https 时必填） | `abcdef123456` |
+| `checkK8sResources` | ✅ 必填 | 是否关闭 k8s 资源检查，使用超级节点时需要设置 false | `true` 或 `false` |
+| `internalClb.enabled` | ✅ 可选 | 是否开启内网clb配置 | `true` 或 `false`，默认保持false即可。适用于 内网用户和公网用户使用同一域名访问 ADP 平台的情况 |
+| `internalClb.clbId` | 条件必填 | 内网CLB 实例 ID | lb-h7m35y1y |
+| `channelUin` | ⚪ 选填 | 公有云计费账号 UIN，通过环境变量 `ADP_UIN` 注入需要查询资源消耗明细的服务 | `"100000000000"` |
 
 **购买链接：** https://console.cloud.tencent.com/clb/instance
 
@@ -80,6 +86,8 @@
 | `rsa.privateKey` | ✅ 必填 | RSA 私钥（Base64 编码）|
 | `rsa.publicKey` | ✅ 必填 | RSA 公钥（Base64 编码）|
 
+> **注意**：私钥必须是 PKCS#1 格式（PEM 头 `-----BEGIN RSA PRIVATE KEY-----`），可用 `head -1 private.pem` 确认。
+
 **生成方式（macos）：**
 
 ```bash
@@ -96,8 +104,9 @@ cat public.pem | base64 -w 0 > publicKey.txt
 **生成方式（linux）：**
 
 ```bash
-# 1. 生成私钥
-openssl genrsa -out private.pem 2048
+# 1. 生成私钥（按本机 openssl 版本二选一）
+#    OpenSSL 3.x 及以上:   openssl genrsa -traditional -out private.pem 2048
+#    OpenSSL 1.1.1 及更早: openssl genrsa -out private.pem 2048
 
 # 2. 从私钥生成对应的公钥
 openssl rsa -in private.pem -pubout -out public.pem
@@ -110,6 +119,105 @@ base64 -w 0 public.pem > publicKey.txt
 ```
 ---
 
+### 密钥管理配置 (secrets)
+
+统一密钥入口，通过 `provider` 切换凭证来源。两种模式产出的 Secret 名称（`infra-credentials`）与 key 完全一致，上层业务无感知。
+
+| 配置项 | 默认值 | 必填 | 说明 |
+|--------|--------|------|------|
+| `secrets.provider` | `native` | ✅ 必填 | `native`：由 values 中的明文密码生成 Secret；`vault`：由 ESO 从 Vault 同步为同名 Secret |
+| `secrets.vault.address` | `""` | 条件必填（vault） | Vault 服务地址，含协议与端口，如 `https://vault.example.com:8200` |
+| `secrets.vault.mount` | `secret` | 条件必填（vault） | KV v2 存储入口，如 `secret` |
+| `secrets.vault.path` | `""` | 条件必填（vault） | 密钥路径，须与 Vault 中实际写入路径一致，如 `adp/customer-prod/infra` |
+| `secrets.vault.role` | `adp-role` | 条件必填（vault） | Vault Kubernetes Auth 角色名，须与 Vault 侧 role 一致 |
+| `secrets.vault.authMount` | `adp-auth` | ⚪ 选填 | Vault Kubernetes Auth 挂载点，须与 Vault 侧 `auth enable -path` 一致 |
+| `secrets.vault.serviceAccount` | `adp-vault-sa` | 条件必填（vault） | 用于 Vault 登录的 SA 名，由 Chart 自动创建，须与 role 绑定一致 |
+| `secrets.vault.audience` | `adp-audience` | 条件必填（vault） | SA Token 的 aud 声明，须与 Vault role 的 audience 一致 |
+| `secrets.vault.waitTimeout` | `300` | ⚪ 选填 | 初始化等待 Secret 的上限（秒），须小于部署预检查的 600 秒超时 |
+| `secrets.vault.caSecret` | `""` | 条件必填（自签/私有 CA） | 集群内保存 Vault CA 证书的 Secret 名，key 固定为 `ca.crt` |
+| `secrets.vault.refreshInterval` | `300s` | ⚪ 选填 | ESO 同步周期 |
+
+**使用 `provider: vault` 的前置条件：**
+
+1. TKE 集群已安装 `external-secrets` 组件（支持 `external-secrets.io/v1`）；
+2. Vault 侧已完成 KV v2 存储、Kubernetes Auth 挂载、role 与只读 policy 配置，并写入 ADP 所需密钥字段（21 个基础字段，启用 COS STS 时最多 23 个）；
+3. TKE 与 Vault 双向网络放通，HTTPS 场景提供 CA 证书。
+
+> `provider: vault` 时，`components.db/redis/es.password`、`components.s3.cos.secretId/secretKey`、`contentSecurity.secretId/secretKey` 不再参与渲染，可留空或保留占位符。
+
+```yaml
+global:
+  secrets:
+    provider: "vault"
+    vault:
+      address: "https://vault.example.com:8200"
+      mount: "secret"
+      path: "adp/customer-prod/infra"
+      role: "adp-role"
+      authMount: "adp-auth"
+      serviceAccount: "adp-vault-sa"
+      audience: "adp-audience"
+      waitTimeout: 300
+      caSecret: "adp-vault-ca"
+      refreshInterval: "300s"
+```
+
+---
+
+### 第三方 CA 注入 (thirdPartyCA)
+
+客户内网系统（CRM / ERP 等）由客户自有 CA 签发证书时，可把 CA 注入业务 Pod 的信任链，否则访问报 `x509: certificate signed by unknown authority`。
+
+| 配置项 | 必填 | 说明 |
+|--------|------|------|
+| `thirdPartyCA.enabled` | ⚪ 选填 | 是否启用，默认 `false`；关闭时不创建 Secret，Pod 也不注入挂载 |
+| `thirdPartyCA.certs` | 条件必填 | 必须是**列表**，每项含 `name`（只允许小写字母、数字、中划线）与 `crt`（PEM 原文，不要 base64） |
+
+只注入公钥：Secret `adp-third-party-ca` 由平台创建，消费方通过只读目录 + `SSL_CERT_DIR` 使用，不修改默认信任链。
+
+```yaml
+global:
+  thirdPartyCA:
+    enabled: true
+    certs:
+      - name: crm
+        crt: |
+          -----BEGIN CERTIFICATE-----
+          MIIFazCCA1OgAwIBAgIUQZ...
+          -----END CERTIFICATE-----
+```
+
+---
+
+### 通用加密根密钥 (credential)
+
+两段分量合并出 16 字节（AES-128）根密钥，供需要对称加密落库的服务引用（当前消费方：credential-config 加密存库的凭证）；`aes32` 用于 WorkBuddy Skill 同步的加密（AES-256，单段）。
+
+| 配置项 | 必填 | 说明 |
+|--------|------|------|
+| `credential.aes16_part1` | ✅ 必填 | 16 字节的 base64 编码，两段须等长且互不相同 |
+| `credential.aes16_part2` | ✅ 必填 | 同上 |
+| `credential.aes32` | ✅ 必填 | 32 字节的 base64 编码，单段 |
+
+```bash
+# aes16_part1 / aes16_part2 各执行一次
+openssl rand -base64 16
+# aes32
+openssl rand -base64 32
+```
+
+> ⚠️ 每套环境必须独立生成，且**首次填定后不可更改**——修改后已加密入库的数据将无法解密。
+
+```yaml
+global:
+  credential:
+    aes16_part1: "<YOUR_CREDENTIAL_AES16_PART1>"
+    aes16_part2: "<YOUR_CREDENTIAL_AES16_PART2>"
+    aes32: "<YOUR_CREDENTIAL_AES32>"
+```
+
+---
+
 ## 基础组件配置 (components)
 
 所有组件配置统一放在 `global.components` 下，每个组件包含：
@@ -120,13 +228,13 @@ base64 -w 0 public.pem > publicKey.txt
 
 ### 数据库配置
 
-| 配置项 | 必填 | 说明 | 示例值            |
-|--------|------|------|----------------|
-| `components.db.vendor` | ✅ 必填 | 云厂商 | `tencent`   |
-| `components.db.providerType` | ✅ 必填 | 产品类型 | `tdsql` 或 `mysql`   |
+| 配置项 | 必填 | 说明 | 示例值 |
+|--------|------|------|--------|
+| `components.db.vendor` | ✅ 必填 | 云厂商 | `tencent` |
+| `components.db.providerType` | ✅ 必填 | 产品类型 | `tdsql` 或 `mysql` |
 | `components.db.host` | ✅ 必填 | 数据库主机地址 | `192.168.8.81` |
-| `components.db.port` | ✅ 必填 | 数据库端口 | `3306`         |
-| `components.db.user` | ✅ 必填 | 数据库用户名 | `adp-test`     |
+| `components.db.port` | ✅ 必填 | 数据库端口 | `3306` |
+| `components.db.user` | ✅ 必填 | 数据库用户名 | `adp-test` |
 | `components.db.password` | ✅ 必填 | 数据库密码 | `your-password` |
 
 **providerType 可选值：**
@@ -267,7 +375,7 @@ MySQL:
 |--------|------|------|-------|
 | `components.s3.vendor` | ✅ 必填 | 云厂商 | `tencent` |
 | `components.s3.providerType` | ✅ 必填 | 产品类型 | `cos` |
-| `components.s3.enableProxy` | ⚪ 选填 | 是否开启S3代理，true：默认开启代理，S3资源默认设置私有读，资源访问由adp服务代理。false：关闭代理，直接访问S3资源，针对部分路径自动设置公有读。 | `true` |
+| `components.s3.enableProxy` | ⚪ 选填 | 是否开启S3代理，默认 `false`。`true`：开启代理，S3资源默认设置私有读，资源访问由adp服务代理。`false`：关闭代理，直接访问S3资源，针对部分路径自动设置公有读。 | `false` |
 
 **providerType 可选值：**
 
@@ -275,19 +383,19 @@ MySQL:
 
 #### COS 专用配置 (providerType=cos 时生效)
 
-| 配置项 | 必填   | 说明 | 示例值                   |
+| 配置项 | 必填 | 说明 | 示例值 |
 |--------|------|------|-----------------------|
-| `components.s3.cos.secretId` | ✅ 必填 | 腾讯云 SecretId | `AKIDxxxx`            |
-| `components.s3.cos.secretKey` | ✅ 必填 | 腾讯云 SecretKey | `xxxxx`               |
-| `components.s3.cos.appId` | ✅ 必填 | 腾讯云 AppId | 使用引号，防止数值溢出    |
+| `components.s3.cos.secretId` | ✅ 必填 | 腾讯云 SecretId | `AKIDxxxx` |
+| `components.s3.cos.secretKey` | ✅ 必填 | 腾讯云 SecretKey | `xxxxx` |
+| `components.s3.cos.appId` | ✅ 必填 | 腾讯云 AppId | 使用引号，防止数值溢出 |
 | `components.s3.cos.bucket` | ✅ 必填 | 存储桶名称 | `adp-test-1234567890` |
 | `components.s3.cos.region` | ✅ 必填 | 地域 | `ap-guangzhou` |
 | `components.s3.cos.domain` | ✅ 必填 | COS 域名后缀 | `myqcloud.com` |
 | `components.s3.cos.subPath` | ✅ 必填| 子路径 | `adp-test(必须设置公有读权限)` |
 | `components.s3.cos.expireTime` | ⚪ 选填 | 签名过期时间 | `3600s` |
-| `components.s3.cos.credentialTime` | ⚪ 选填 | 临时凭证有效期                                               | `3600s`                                     |
-| `components.s3.cos.enableSts`      | ⚪ 选填 | 是否启用 STS 临时凭证模式。为 `true` 时，仅通过 STS 模式访问 COS 资源，禁止使用永久 `secretId` / `secretKey`；此时 `stsRoleArn` 必填 | `true`                                      |
-| `components.s3.cos.stsRoleArn`     | ⚪ 选填 | STS 模式的角色标识，需要在腾讯云控制台创建 CAM 角色，并关联 QcloudTsearchFullAccess、QcloudHunYuanFullAccess、QcloudOCRFullAccess、QcloudLKEAPFullAccess、QcloudCOSFullAccess 权限策略。`enableSts=true` 时必填；如需使用联网搜索能力，还需额外关联 **QcloudWSAFullAccess** 权限策略 | `qcs::cam::uin/1234567890:roleName/CosFull` |
+| `components.s3.cos.credentialTime` | ⚪ 选填 | 临时凭证有效期 | `3600s` |
+| `components.s3.cos.enableSts` | ⚪ 选填 | 是否启用 STS 临时凭证模式。为 `true` 时，仅通过 STS 模式访问 COS 资源，禁止使用永久 `secretId` / `secretKey`；此时 `stsRoleArn` 必填 | `true` |
+| `components.s3.cos.stsRoleArn` | ⚪ 选填 | STS 模式的角色标识，需要在腾讯云控制台创建 CAM 角色，并关联 QcloudTsearchFullAccess、QcloudHunYuanFullAccess、QcloudOCRFullAccess、QcloudLKEAPFullAccess、QcloudCOSFullAccess 权限策略。`enableSts=true` 时必填；如需使用联网搜索能力，还需额外关联 **QcloudWSAFullAccess** 权限策略 | `qcs::cam::uin/1234567890:roleName/CosFull` |
 
 **注意**
 
@@ -295,7 +403,7 @@ MySQL:
 需要授予cos权限、知识引擎原子能力权限（**QcloudLKEAPFullAccess**），另外，同时需要在 https://console.cloud.tencent.com/lkeap/settings 中设置文档解析、文档拆分能力为后付费  
 <img src="https://adp-iaas-aio-1406902593.cos.ap-beijing.myqcloud.com/agent-runtime/doc-parse-postpaid.png" width="400">
 
-- 2、如果components.s3.enableProxy设置为false，cos桶中要针对使用的域名进行跨域设置，放开GET、PUT、OPTIONS、HEAD等Method。如果components.s3.enableProxy设置为默认值true则不需要配置。
+- 2、如果components.s3.enableProxy设置为false，cos桶中要针对使用的域名进行跨域设置，放开GET、PUT、OPTIONS、HEAD等Method。如果components.s3.enableProxy设置为true则不需要配置。
 
 - 3、如需使用联网搜索能力（智能工作台的 WebSearch / WebFetch 工具），需开通腾讯云联网搜索服务（WSA），购买链接：https://buy.cloud.tencent.com/buywsa 。若启用了 STS 模式（`enableSts=true`），还需在 `stsRoleArn` 对应的 CAM 角色上额外关联 **QcloudWSAFullAccess** 权限策略。
 
@@ -467,6 +575,7 @@ Agent Runtime 是 ADP **智能工作台** 和 **Claw 模式** 的沙箱运行环
 | CFS 文件系统 | 沙箱之间共享用户工作目录 `/users` | <https://console.cloud.tencent.com/cfs/fs> |
 | COS 对象存储 | 存放系统与用户的 Skills 资源（复用 `components.s3.cos` 配置的 COS 桶） | 需初始化 `/skills/system`、`/skills/users` 目录 |
 | Agent Runtime 沙箱工具 | 需在腾讯云 Agent Runtime 控制台创建 3 个沙箱工具 | <https://console.cloud.tencent.com/ags/sandbox/sandbox> |
+| 内网 CLB | 沙箱回连 agent-gateway（沙箱只能访问 VPC 内网） | <https://console.cloud.tencent.com/clb/instance> |
 | agent-sandbox 镜像 | 沙箱运行镜像，由 ADP 官方提供 | `adp-iaas.tencentcloudcr.com/adp-public/agent-sandbox` |
 
 ### 沙箱工具概览
@@ -486,6 +595,7 @@ Agent Runtime 需要创建 **3 个** 沙箱工具，具体创建流程见 [详�
 | `agentRuntime.disabled` | ✅ 必填 | 是否禁用 Agent Runtime，默认 `false` 保持启用；禁用后智能工作台与 Claw 模式不可用 | `false` |
 | `agentRuntime.vendor` | ✅ 必填 | 云厂商 | `tencent` |
 | `agentRuntime.stsRoleArn` | ✅ 必填 | 申请沙箱时配置的角色 RoleArn，用于沙箱访问 COS、镜像仓库等云资源 | `qcs::cam::uin/100000000000:roleName/xxx` |
+| `agentRuntime.imageRegistryType` | ✅ 必填 | 沙箱镜像仓库类型：`personal`（个人版 TCR `ccr.ccs.tencentyun.com`）/ `enterprise`（企业版 TCR）/ `custom` | `enterprise` |
 | `agentRuntime.instances.clawAgs.toolID` | ✅ 必填 | Claw 模式沙箱工具 ID | `sdt-xxxxxxxx` |
 | `agentRuntime.instances.smartDeskAgs.toolID` | ✅ 必填 | 智能工作台沙箱工具 ID | `sdt-xxxxxxxx` |
 | `agentRuntime.instances.commonAgs.toolID` | ✅ 必填 | 公共沙箱工具 ID | `sdt-xxxxxxxx` |
@@ -493,6 +603,54 @@ Agent Runtime 需要创建 **3 个** 沙箱工具，具体创建流程见 [详�
 | `agentRuntime.instances.commonAgs.token` | ✅ 必填 | 公共沙箱实例 Token | `sit_xxxxxxxxxxxxxxxxx` |
 | `agentRuntime.cfs.ip` | ✅ 必填 | 沙箱挂载的 CFS 文件系统 IP | `192.168.4.35` |
 | `agentRuntime.cfs.path` | ✅ 必填 | 沙箱挂载的 CFS 路径 | `/users` |
+| `agentRuntime.agentGateway.clb.id` | ✅ 必填 | 沙箱回连 agent-gateway 的内网 CLB 实例 ID，须与集群同 VPC；CCM 会在该 CLB 上自动创建 8080/8443/8444 监听器，请勿预占 | `lb-xxxxxxxx` |
+| `agentRuntime.agentGateway.clb.vip` | ✅ 必填 | 内网 CLB 的 VIP，下发给沙箱直连（明文 HTTP，无需私有域解析） | `192.168.8.60` |
+
+### 共享存储 FileVolume
+
+Claw 模式下用户文件卷的共享存储。启用后注入 `FILE_SYSTEM_FILE_VOLUME_CONFIG`，走 AFS / RG 链路；AGS 侧挂载、RG 的 `FILE_VOLUME_*`、agent-exec-env 的 `file_volume_pools` 三处必须同源。
+
+| 配置项 | 默认值 | 必填 | 说明 |
+|--------|--------|------|------|
+| `agentRuntime.fileVolume.enabled` | `false` | ⚪ 选填 | 是否启用共享存储 |
+| `agentRuntime.fileVolume.environment` | `product` | ⚪ 选填 | 环境标识 |
+| `agentRuntime.fileVolume.poolId` | `cloud-agentcfs-01` | ⚪ 选填 | 存储池 ID |
+| `agentRuntime.fileVolume.agentCfsId` | `""` | 条件必填 | 专用 CFS 实例 ID；未配置独立 CFS 时可复用主 CFS |
+| `agentRuntime.fileVolume.volumeName` | `file-volumes` | ⚪ 选填 | 卷名 |
+| `agentRuntime.fileVolume.endpoint` | `https://turbos3.internal.tencentcfs.com` | ⚪ 选填 | TurboS3 数据面接入点 |
+| `agentRuntime.fileVolume.region` | `""` | 条件必填 | CFS 地域 |
+| `agentRuntime.fileVolume.cfsEndpoint` | `""` | ⚪ 选填 | CFS 云 API 端点。留空取公网 `cfs.tencentcloudapi.com`；无公网出口的环境必须填 `cfs.internal.tencentcloudapi.com`，否则创建云盘报 4509708「云盘存储暂时不可用」 |
+| `agentRuntime.fileVolume.capacityHardLimitGib` | `100` | ⚪ 选填 | 单卷容量上限（GiB） |
+| `agentRuntime.fileVolume.fileHardLimit` | `100000` | ⚪ 选填 | 单卷文件数上限 |
+| `agentRuntime.fileVolume.ticketKey` | `""` | 条件必填 | base64 编码的 32 字节密钥，用于票据签名 |
+| `agentRuntime.fileVolume.serviceKey` | `""` | 条件必填 | base64 编码的 32 字节密钥，须与 ticketKey 不同 |
+
+```yaml
+global:
+  agentRuntime:
+    fileVolume:
+      enabled: true
+      environment: "product"
+      poolId: "cloud-agentcfs-01"
+      agentCfsId: "cfs-xxxxxxxx"
+      volumeName: "file-volumes"
+      endpoint: "https://turbos3.internal.tencentcfs.com"
+      region: "ap-beijing"
+      cfsEndpoint: ""
+      capacityHardLimitGib: 100
+      fileHardLimit: 100000
+      ticketKey: "<32字节base64>"
+      serviceKey: "<32字节base64>"
+```
+
+### 敏感凭证代理密钥 (agentSecretVault)
+
+| 配置项 | 必填 | 说明 |
+|--------|------|------|
+| `agentRuntime.agentSecretVault.aesKey` | ✅ 保持默认 | hex 编码的 32 字节；adp-agent-secret-vault 写入、adp-agent-gateway 解密读取（AES-256-GCM） |
+| `agentRuntime.agentSecretVault.authSignKey` | ✅ 保持默认 | hex 编码的 32 字节；adp-agent-exec-env 签名、adp-agent-secret-vault 校验（HMAC-SHA256） |
+
+> 两把密钥的 Chart 默认值即历史固定值，升级不会改变现有行为，一般无需修改。轮换时注意：更换 `aesKey` 会让 Redis 内存量占位符（TTL 内）解不开、gateway 返回 502；更换 `authSignKey` 必须让 agent-exec-env 与 secret-vault 同批滚动，否则加密请求全量 401。
 
 ### 配置示例
 
@@ -503,6 +661,7 @@ global:
     vendor: tencent
     # 申请沙箱时配置的角色 RoleArn
     stsRoleArn: "qcs::cam::uin/100000000000:roleName/xxx"
+    imageRegistryType: "enterprise"
     instances:
       # Claw 模式沙箱
       clawAgs:
@@ -519,6 +678,11 @@ global:
     cfs:
       ip: "192.168.4.35"
       path: "/users"
+    # 沙箱回连 agent-gateway 的内网 CLB
+    agentGateway:
+      clb:
+        id: "lb-xxxxxxxx"
+        vip: "192.168.8.60"
 ```
 
 > ⚠️ 上述沙箱 `toolID`、`instanceID`、`token` 需要在腾讯云 Agent Runtime 控制台创建对应沙箱后获取，详细创建流程与控制台截图请见 [AGENT-RUNTIME.md](AGENT-RUNTIME.md)。
@@ -574,18 +738,59 @@ global:
 
 ---
 
+### 天机阁 TPS 可观测栈
+
+在集群内自部署整套可观测栈（otel-collector、ClickHouse apiserver、Prometheus/Grafana、告警历史等），迁移自天机阁。默认关闭。
+
+| 配置项 | 默认值 | 必填 | 说明 |
+|--------|--------|------|------|
+| `tps.enabled` | `false` | ⚪ 选填 | 总开关。`true` 时部署全部 `tps-*` 子 chart（组件间有依赖，不支持单独开关） |
+| `tps.allocation` | `regular` | ⚪ 选填 | 规格档位：`regular` / `medium` / `large` / `great`，驱动各组件副本数与资源 |
+| `tps.retention.traceDays` | `2` | ⚪ 选填 | 链路数据保留天数 |
+| `tps.retention.logDays` | `2` | ⚪ 选填 | 日志数据保留天数 |
+| `tps.retention.metricsDays` | `2` | ⚪ 选填 | 指标数据保留天数 |
+| `tps.retention.alertDays` | `2` | ⚪ 选填 | 告警数据保留天数 |
+
+**前置依赖：**外置 ClickHouse 需同时开放 native 9000 与 HTTP 8123 端口，且账号具备 `CREATE DATABASE` / `CREATE TABLE` / `DROP PARTITION` 权限；Redis 复用 `components.redis`。组件固定部署在 `opentelemetry` / `services` 命名空间。
+
+**启用后需把 APM 指向集群内 TPS：**
+
+```yaml
+global:
+  observability:
+    apm:
+      otlp: "opentelemetry-collector.opentelemetry.svc.cluster.local:12520"
+      registry: "opentelemetry-otel-etcd-client.opentelemetry.svc.cluster.local:2379"
+  tps:
+    enabled: true
+    allocation: regular
+    retention:
+      traceDays: 2
+      logDays: 2
+      metricsDays: 2
+      alertDays: 2
+```
+
+---
+
 ## 内容安全配置 (contentSecurity)
 
 用于文本内容安全审核，可选配置。
 
 | 配置项 | 必填 | 说明 | 示例值 |
 |--------|------|------|--------|
+| `contentSecurity.type` | ⚪ 选填 | 审核方式：`sdk`（默认）/ `http` | `sdk` |
+| `contentSecurity.auditSwitch` | ⚪ 选填 | 审核总开关，默认 `true`；不需要审核时设为 `false` | `true` |
+| `contentSecurity.disableContentCheck` | ⚪ 选填 | 是否禁用文本检查 | `true` |
+| `contentSecurity.disableImageCheck` | ⚪ 选填 | 是否禁用图片检查 | `true` |
+| `contentSecurity.bizType` | 条件必填 | 业务类型，启用审核时必填 | `ADP_AI_TEXT` |
 | `contentSecurity.region` | ⚪ 选填 | 地域 | `ap-guangzhou` |
 | `contentSecurity.appId` | ⚪ 选填 | 应用 ID | `1234567890` |
 | `contentSecurity.uin` | ⚪ 选填 | 主账号 UIN | `123456789` |
 | `contentSecurity.subUin` | ⚪ 选填 | 子账号 UIN | `123456789` |
 | `contentSecurity.secretId` | ⚪ 选填 | 腾讯云 SecretId | `AKIDxxxx` |
 | `contentSecurity.secretKey` | ⚪ 选填 | 腾讯云 SecretKey | `xxxxx` |
+| `contentSecurity.callbackUrl` | ⚪ 选填 | 审核结果回调地址，需为对外可达的业务域名 | `adp.example.com` |
 
 **购买链接：** https://cloud.tencent.com/document/product/1124/51860
 
@@ -594,12 +799,50 @@ global:
 ```yaml
 global:
   contentSecurity:
+    type: sdk
+    auditSwitch: true
     region: ap-guangzhou
     appId: "1234567890"
     uin: "123456789"
     subUin: "123456789"
     secretId: AKIDxxxx
     secretKey: xxxxx
+```
+
+---
+
+## OneID 接入 (oneid)
+
+登录 / SSO 使用的 OneID 网关与应用注册信息。网关端点两个应用共用；portal（智能体门户）与 account（平台账号）是两个独立应用，凭据不通用。留空则该环境无法用 OneID 登录。
+
+| 配置项 | 必填 | 说明 | 示例值 |
+|--------|------|------|--------|
+| `oneid.issuer` | ⚪ 选填 | 网关地址 | `https://adp.example.com/eid/gw/oauth2/v1` |
+| `oneid.authorize_endpoint` | ⚪ 选填 | 授权端点 | `https://adp.example.com/eid/gw/oauth2/v1/authorize` |
+| `oneid.portal.client_id` | ⚪ 选填 | 智能体门户应用注册下发的客户端 ID | `<PORTAL_CLIENT_ID>` |
+| `oneid.portal.private_key_jwk` | ⚪ 选填 | 客户端私钥 JWK，填 JSON 原文 | `{"kty":"EC","crv":"P-256",...}` |
+| `oneid.portal.webhook_secret_key` | ⚪ 选填 | webhook 验签密钥 | `<PORTAL_WEBHOOK_SECRET>` |
+| `oneid.account.client_id` | ⚪ 选填 | 平台账号应用注册下发的客户端 ID | `<ACCOUNT_CLIENT_ID>` |
+| `oneid.account.login_tenant_id` | ⚪ 选填 | 租户 ID（长整数，按字符串填，勿去引号） | `"1515012642266152969"` |
+| `oneid.account.corp_admin_union_id` | ⚪ 选填 | 企业管理员 union_id（同上，按字符串填） | `"1515012642266152973"` |
+| `oneid.account.private_key_jwk` | ⚪ 选填 | 客户端私钥 JWK，填 JSON 原文 | `{"kty":"EC","crv":"P-256",...}` |
+| `oneid.account.webhook_secret_key` | ⚪ 选填 | webhook 验签密钥 | `<ACCOUNT_WEBHOOK_SECRET>` |
+
+```yaml
+global:
+  oneid:
+    issuer: "https://adp.example.com/eid/gw/oauth2/v1"
+    authorize_endpoint: "https://adp.example.com/eid/gw/oauth2/v1/authorize"
+    portal:
+      client_id: "<PORTAL_CLIENT_ID>"
+      private_key_jwk: '{"kty":"EC","crv":"P-256",...}'
+      webhook_secret_key: "<PORTAL_WEBHOOK_SECRET>"
+    account:
+      client_id: "<ACCOUNT_CLIENT_ID>"
+      login_tenant_id: "1515012642266152969"
+      corp_admin_union_id: "1515012642266152973"
+      private_key_jwk: '{"kty":"EC","crv":"P-256",...}'
+      webhook_secret_key: "<ACCOUNT_WEBHOOK_SECRET>"
 ```
 
 ---
@@ -616,6 +859,7 @@ global:
 - [ ] `global.clbCertId` - CLB HTTPS 证书 ID（scheme 为 https 时必填）
 - [ ] `global.rsa.privateKey` - RSA 私钥
 - [ ] `global.rsa.publicKey` - RSA 公钥
+- [ ] `global.credential.aes16_part1` / `aes16_part2` / `aes32` - 加密根密钥
 - [ ] `global.components.db.*` - 数据库配置
 - [ ] `global.components.redis.*` - Redis 配置
 - [ ] `global.components.es.*` - Elasticsearch 配置
@@ -623,12 +867,15 @@ global:
 - [ ] `global.components.kafka.*` - Kafka 消息队列配置
 - [ ] `global.components.clickhouse.*` - ClickHouse 配置
 - [ ] `global.agentRuntime.*` - Agent Runtime 沙箱配置（智能工作台 / Claw 模式的沙箱运行环境）
+- [ ] `global.agentRuntime.imageRegistryType` - 沙箱镜像仓库类型
+- [ ] `global.agentRuntime.agentGateway.clb.id` / `vip` - 沙箱回连用的内网 CLB
 
 ### 云产品购买清单
 
 | 产品 | 用途 | 购买链接 |
 |------|------|----------|
 | CLB 负载均衡 | 流量入口 | https://console.cloud.tencent.com/clb/instance |
+| 内网 CLB | 沙箱回连 agent-gateway | https://console.cloud.tencent.com/clb/instance |
 | TDSQL 数据库 | 业务数据存储 | https://console.cloud.tencent.com/tdsqld/instance-tdmysql |
 | Elasticsearch | 日志检索 | https://cloud.tencent.com/product/es |
 | Redis | 缓存服务 | https://cloud.tencent.com/product/crs |
@@ -663,15 +910,15 @@ global:
 
 ### 标准配置总费用
 
-| 组件 | 月费用（元）          |
+| 组件 | 月费用（元） |
 |------|-----------------|
-| 服务器（6台 16c32G） | 6000           |
-| CLB 负载均衡 | 按实际使用           |
-| TDSQL 数据库（标准配置） | 700             |
-| Redis（标准配置） | 70              |
-| Elasticsearch（标准配置） | 1950           |
-| COS 对象存储 | 按实际使用           |
-| Kafka 消息队列（标准配置） | 1200           |
+| 服务器（6台 16c32G） | 6000 |
+| CLB 负载均衡 | 按实际使用 |
+| TDSQL 数据库（标准配置） | 700 |
+| Redis（标准配置） | 70 |
+| Elasticsearch（标准配置） | 1950 |
+| COS 对象存储 | 按实际使用 |
+| Kafka 消息队列（标准配置） | 1200 |
 | ClickHouse （通用配置） | 4500 |
 | Agent Runtime（通用配置） | 按实际使用，参考https://cloud.tencent.com/document/product/1814/133249 |
 | CFS文件系统（通用配置） | 按实际使用 |

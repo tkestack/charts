@@ -1,0 +1,410 @@
+client:
+  filter:
+  - cle-route-propagator
+  - opentelemetry
+  namespace: ${CLIENT_NAMESPACE}
+  service:
+  - name: mysql.qbot.admin
+    target: ${MYSQL_ADMIN_TARGET}
+  - name: tdsql.qbot.admin
+    target: ${TDSQL_ADMIN_TARGET}
+  - name: redis.qbot.admin
+    target: ${REDIS_ADMIN_TARGET}
+    timeout: 800
+  - name: redis.lke.limiter
+    target: ${REDIS_LIMITER_TARGET}
+    timeout: 800
+  - name: mongo.data.statistics
+    target: ${MONGO_DATA_STATISTICS_TARGET}
+    timeout: 10000
+  - callee: qbot.finance.finance.Finance
+    name: qbot.finance.finance.Finance
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${FINANCE_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.ai_gateway.Admin
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${AI_GATEWAY_ADMIN_TARGET}
+    timeout: 2000
+  - callee: trpc.adp.ai-gateway.api
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${AI_GATEWAY_API_TARGET}
+    timeout: 4500000
+  - name: basic.interface.trpc_to_inner.Cloudcc
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${INNER_CLOUDCC_TARGET}
+    timeout: 5000
+  - name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 5000
+  - callee: trpc.SmartAssistant.LLMManagerServer.Chat
+    namespace: ${CLIENT_NAMESPACE}
+    service_name: trpc.SmartAssistant.LLMManagerServer.Chat
+    target: ${LLM_CHAT_TARGET}
+    timeout: 20000
+  - callee: trpc.smartservice.accessmanager.AccessManager
+    namespace: Production
+    target: ${ACCESS_MANAGER_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.platform_authenticator.Authenticator
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${AUTHENTICATOR_TARGET}
+    timeout: 5000
+  - callee: trpc.SmartService.AIConfManagerServer.AIConfManager
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${AI_CONF_MANAGER_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.platform_permission_config.Api
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${PLATFORM_PERMISSION_CONFIG_API_TARGET}
+    timeout: 3000
+  - callee: trpc.KEP.bot_task_config_server.TaskConfig
+    env_name: formal
+    name: trpc.KEP.bot-task-config-server.task-config
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${TASK_CONFIG_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.resource_gallery.Admin
+    env_name: formal
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 2000
+  - callee: trpc.adp.app_config.Admin
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${APP_CONFIG_ADMIN_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.app_config.Api
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${APP_CONFIG_API_TARGET}
+    timeout: 5000
+  - callee: trpc.KEP.plugin_config_server.PluginConfigApi
+    name: trpc.KEP.plugin-config-server.PluginConfigApi
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLUGIN_CONFIG_API_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.kb_config.Api
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${KB_CONFIG_API_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.platform_metrology.Api
+    env_name: formal
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MEREOLOGY_API_TARGET}
+    timeout: 20000
+  - name: trpc.adp.platform_manager.audit_log_producer
+    target: ${AUDIT_LOG_PRODUCER}
+    timeout: 1000
+  - callee: trpc.adp.widget_config.WidgetConfigInner
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${WIDGET_CONFIG_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.platform_charger.Finance
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${FINANCE_TARGET}
+    timeout: 20000
+  - name: elastic.data.statistics
+    namespace: Production
+    password: ${MSG_RECORD_ES}
+    protocol: http
+    target: ip://${MSG_RECORD_ES_ADDR}
+    timeout: 3000
+  - callee: trpc.adp.skill_config.SkillConfigInner
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${SKILL_CONFIG_INNER_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.plugin_config.PluginConfigApi
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLUGIN_CONFIG_API_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.plugin_config.v2.Internal
+    namespace: ${NAMESPACE}
+    target: ${PLUGIN_CONFIG_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_account.Internal
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_ACCOUNT_API_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.app_memory.MemoryInner
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${MEMORY_API_TARGET}
+    timeout: 5000
+  - name: trpc.adp.platform_manager.statistics_producer
+    target: ${STATISTICS_PRODUCER}
+    timeout: 5000
+  - callee: trpc.adp.kb_config.v2.Internal
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${KB_CONFIG_API_V2_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.platform_content_moderation.Infosec
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${QBOT_INFOSEC_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.kb_config.Admin
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${KB_CONFIG_ADMIN_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.platform_manager.Admin
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.app_config.v2.Internal
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${APP_CONFIG_V2_API_TARGET}
+    timeout: 5000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 5000
+  - callee: trpc.SmartAssistant.FileManagerServer.ManagerObj
+    namespace: Production
+    target: ${SERVICE_MANAGEROBJ_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.platform_permission_config.Admin
+    namespace: Production
+    target: ${SERVICE_PLATFORM_PERMISSION_CONFIG_ADMIN_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.platform_account.v2.Internal
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${PLATFORM_ACCOUNT_V2_INTERNAL_TARGET}
+    timeout: 10000
+global:
+  env_name: ${ENV_NAME}
+  namespace: ${NAMESPACE}
+  serverConnector:
+    joinPoint: ${JOINPOINT}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: errors
+        prefix: biz
+        type: rainbow
+      default_lang: ${DEFAULT_LANG}
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      enable_servicerouter: true
+      join_point: ${JOINPOINT}
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+    read_timeout: 3000
+    write_timeout: 60000
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  filter:
+  - recovery
+  - validation
+  - debuglog
+  - cle-route-propagator
+  - opentelemetry
+  - cos_rewrite
+  - i18n-adp
+  log_path: /app/logs/
+  server: platform-manager
+  service:
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.Admin
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.Api
+    network: tcp
+    port: 9093
+    protocol: trpc
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.Login
+    network: tcp
+    port: 9091
+    protocol: trpc
+    timeout: 3000
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.platform_manager.PlatformManagerExternal
+    network: tcp
+    port: 9000
+    protocol: trpc
+    timeout: 30000
+  - address: ${AUDIT_LOG_KAFKA_ADDR}?topics=adp_audit_log_prod&group=platform-manager-prod&batch=5&batchFlush=1000
+    name: trpc.adp.platform_manager.audit_log_consumer
+    protocol: kafka
+    timeout: 30000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.AutoRefreshTokenTask
+    network: 0 */5 * * * *?disable=1&scheduler=AutoRefreshTokenTask&holdTime=5
+    port: 9092
+    protocol: timer
+    timeout: 3600000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.ReportKnowledgeCapacityTask
+    network: 0 0 */1 * * *?disable=0&scheduler=ReportKnowledgeCapacityTask&holdTime=5
+    port: 9094
+    protocol: timer
+    timeout: 3600000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.RefreshInnerUinTask
+    network: 0 * * * * *?disable=0&scheduler=RefreshInnerUinTask&holdTime=5
+    port: 9096
+    protocol: timer
+    timeout: 3600000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.Http
+    network: tcp
+    port: 9097
+    protocol: http
+    timeout: 5000
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.platform_manager.v2.External
+    network: tcp
+    port: 9098
+    protocol: adp-capi
+    timeout: 5000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.v2.Internal
+    network: tcp
+    port: 9099
+    protocol: trpc
+    timeout: 30000
+  - ip: 0.0.0.0
+    name: trpc.adp.platform_manager.CheckLicense
+    network: 5 */1 * * * *?disable=0&startAtOnce=1&holdTime=5
+    port: 9095
+    protocol: timer
+    timeout: 60000
+  - name: trpc.adp.platform_manager.UpdateQpmTpmTask
+    network: 0 * * * * *?disable=0&scheduler=UpdateQpmTpmTask&holdTime=5
+    port: 9100
+    protocol: timer
+    timeout: 3600000
+  - name: trpc.adp.platform_manager.PushTargetedAnnouncementNoticeTask
+    network: 0 */5 * * * *?disable=0&scheduler=PushTargetedAnnouncementNoticeTask&holdTime=5
+    port: 9101
+    protocol: timer
+    timeout: 300000
+  - address: ${STATISTICS_KAFKA_ADDR}?topics=${STATISTICS_KAFKA_TOPIC}&group=${STATISTICS_KAFKA_GROUP}&batch=200&batchFlush=2000
+    name: trpc.adp.platform_manager.statistics_consumer
+    protocol: kafka
+    timeout: 30000
+  - name: trpc.adp.platform_manager.LicenseTask
+    network: 0 0 1 * * *?disable=0&scheduler=LicenseTask&holdTime=5&startAtOnce=1
+    port: 9102
+    protocol: timer
+    timeout: 36000000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_manager.CorpAnnouncementNoticeTask
+    network: 0 */5 * * * *?disable=0&scheduler=CorpAnnouncementNoticeTask&holdTime=5
+    port: 9103
+    protocol: timer
+    timeout: 600000

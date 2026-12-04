@@ -1,0 +1,363 @@
+api_config:
+  ports: ${API_CONFIG_PORTS}
+  timeout: 60
+  white_urls: ${API_CONFIG_WHITE_URLS}
+app_template_uin: ${APP_TEMPLATE_UIN}
+app_tool_limit: 30
+auto_model:
+  model_name: Auto/auto
+  tool_whitelist:
+  - 0ca8d482-1e77-462b-bc21-807c8f052f69
+  - 080bbce6-b02b-466e-a152-967c1546eb05
+  - 17b9441a-dab6-446d-a156-7863e3834480
+  - 9f018d6e-5a6c-46eb-a028-aee42b247971
+call_count_sync:
+  enable: true
+cam:
+  duration_seconds: 7200
+  region: ap-guangzhou
+  role_config:
+    ADP_QCSLinkedRoleInAI3D:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInAIART:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInAMS:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInASR:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInES:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInFACEID:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInFMU:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInHCM:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInIAI:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInIMS:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInMRS:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInOCR:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInSES:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInSMS:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInTIIA:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInTMS:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInTMT:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInTTS:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInVCLM:
+      secret_id: ''
+      secret_key: ''
+    ADP_QCSLinkedRoleInVM:
+      secret_id: ''
+      secret_key: ''
+  role_credential_concurrency: 2
+  sts_host: ${CAM_STS_HOST}
+  tmp_key_expire: 7195
+category_keys:
+- ocr
+- image_processing
+- audio_video
+- dev_tools
+- search_fetch
+- integration
+- security
+cloud_api:
+  account_host: ${CLOUD_API_ACCOUNT_HOST}
+  secret_id: xxx
+  secret_key: xxx
+  version: '2018-12-25'
+connector_category_keys:
+- knowledge_management
+- document_management
+- project_collaboration
+- business_operations
+- productivity_tools
+crypto: true
+data_retention:
+  physical_delete_cron_spec: 0 0 3 * * *
+  physical_delete_older_than_minutes: ${DELETE_DATA_PLUGIN_CONFIG_SERVER_RETENTION_MINUTES}
+data_sync_task:
+  release_items_per_batch: 100
+  release_queue_length: 200
+db_type: ${ADPPLUGINCONFIG_DBTYPE}
+get_plugins_batch_size: 100
+ignore_perm_actions:
+- ListPlugins
+- CreatePlugin
+- ModifyPlugin
+- DeletePlugin
+- DescribePlugin
+- ListTools
+- CheckTool
+- ListToolRefs
+- CreateMCPPlugin
+- ModifyMCPPlugin
+- CheckMCPServer
+- DeleteFavoritePlugin
+- AddFavoritePlugin
+ioa:
+  charged_plugin_whitelist: ${IOA_NOT_CHARGE_PLUGINS}
+  enable_inner_access: true
+  model_replace_list: []
+  model_replace_tool_whitelist: ${IOA_REPLACE_TOOLS}
+knowledge_qa_model_scenes:
+  080bbce6-b02b-466e-a152-967c1546eb05: standard_generate
+  0ca8d482-1e77-462b-bc21-807c8f052f69: standard_generate
+  17b9441a-dab6-446d-a156-7863e3834480: standard_generate
+  9f018d6e-5a6c-46eb-a028-aee42b247971: reflection
+knowledge_qa_tool:
+  plugin_id: 3ad93aae-587e-4bcc-ae07-ad13bfb1aaca
+  tool_id: 0ca8d482-1e77-462b-bc21-807c8f052f69
+  tool_name: KnowledgeRetrievalAnswer
+mcp:
+  describe_plugin_refresh: false
+  enable_db_load: ${MCP_ENABLE_DB_LOAD}
+  enable_internal_mcp_gateway: true
+  enable_sync_task: true
+  external_api_gateway: ${EXTERNAL_GATEWAY}
+  external_mcp_gateway: ${EXTERNAL_GATEWAY}
+  internal_mcp_gateway: ${INTERNAL_GATEWAY}
+  load_db_tick_interval: ${MCP_LOAD_DB_TICK_INTERVAL}
+  mcp_degrade_sync_interval: ${MCP_DEGRADE_SYNC_INTERVAL}
+  mcp_degrade_threshold: 3
+  mcp_proxy_urls: ${MCP_PROXY_URLS}
+  mcp_sync_interval: ${MCP_SYNC_INTERVAL}
+  official_cloud_plugin_host: https://plugin.internal.cloud.tencent.com
+  official_sdk_enabled: true
+  plugin_cache_ttl: ${PLUGIN_CACHE_TTL}
+  sync_batch_size: 10
+  sync_fetch_timeout: 60
+  sync_tick_interval: ${MCP_SYNC_TICK_INTERVAL}
+  white_ports: ${MCP_WHITE_PORTS}
+  white_urls: ${MCP_WHITE_URLS}
+oauth2:
+  callback_result_url: ${OAUTH2_CALLBACK_RESULT_URL}
+  callback_timeout: 30s
+  client_metadata_document_url: ${OAUTH2_CLIENT_METADATA_DOCUMENT_URL}
+  client_name: ${OAUTH2_CLIENT_NAME}
+  developer_cache_expire: 720h
+  discovery_cache_expire: 12h
+  discovery_probe_timeout: 2s
+  discovery_request_timeout: 3000ms
+  independent_site_callback_result_url: ${INDEPENDENT_CALLBACK_RESULT_URL}
+  prefer_dcr: true
+  redirect_url: ${OAUTH2_REDIRECT_URL}
+  refresh_token_cron_config:
+    batch_size: 100
+    max_update_count: 100000
+  refresh_token_invalid_keywords:
+  - invalid_grant
+  - invalid_grant_validate_token
+  - invalid_token
+  - invalid_refresh_token
+  - refresh_token_invalid
+  - refresh token invalid
+  - refresh_token revoked
+  - refresh_token expired
+  - client not found
+  state_expire: 10m
+  temporary_cache_expire: 1h
+  visitor_cache_expire: 168h
+official_config:
+  avatar_url: ''
+  permission_ids:
+  - adpPluginCenterView
+  sub_uin: '10000000'
+  uin: '10000000'
+  user_name: 智能体开发平台
+plugin_check:
+  default_icon: /adp/static/%E6%8F%92%E4%BB%B6-%E9%BB%98%E8%AE%A4.png
+  header_name_max_len: 50
+  header_name_min_len: 1
+  header_value_max_len: 5000
+  max_icon_size: 524288
+  max_page_pos: 5000
+  max_page_size: 200
+  mcp_tool_desc_max_len: 8000
+  mcp_url_max_len: 500
+  plugin_desc_max_len: 500
+  plugin_desc_min_len: 1
+  plugin_name_max_len: 100
+  plugin_name_min_len: 1
+  tool_code_max_len: 64000
+  tool_code_min_len: 1
+  tool_desc_max_len: 200
+  tool_desc_min_len: 1
+  tool_example_max_len: 64000
+  tool_name_max_len: 100
+  tool_name_min_len: 1
+plugin_embedding:
+  batch_size: 4
+  current_version: v1
+  kb_id: 10000000
+  vdb_biz: cs
+  vdb_secret: SENSITIVE_PLUGIN_EMBEDDING_VDB_SECRET
+  version_control:
+    v1:
+      embedding_model: Youtu/youtu-offline-embedding
+      llm_model: Deepseek/deepseek-v4-flash
+      plugin_llm_prompt: plugin_embedding
+      plugin_llm_prompt_version: v1
+      retrieve_template: ' .Query '
+      tool_llm_prompt: plugin_tool_embedding
+      tool_llm_prompt_version: v1
+plugin_history_cleanup:
+  batch_size: 1000
+  cron_spec: 0 0 2 * * *
+  enable: true
+  retention_days: 60
+plugin_sub_uin_batch: 100
+privacy_env: true
+private_plugins_offline:
+- 0dfddd54-ec23-411e-a977-bb2c65f6a3b2
+- 3ad93aae-587e-4bcc-ae07-ad13bfb1aaca
+- 47c04693-1567-4751-a7d1-7e9048bd36bc
+- 4dcbd619-670c-403d-9f3f-8284880e2ffa
+- 70bf2740-5eec-47e9-894a-9072aa0cdd4d
+- 751ec82b-dd2b-4969-8ca0-3db674d29b94
+- 7a8d9c0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e
+- 80fbbf73-d074-4ad8-a537-3fa491a46829
+- 91efcd24-354e-43c5-bfab-dadb0c6ef8c3
+- 921ad3a1-0def-4b8a-aaa6-4e5be898f511
+- d6dd384b-8eb3-43c0-8d10-68933b4ceaa8
+run_code:
+  code_template: |2-
+
+    import time
+    import datetime
+    import json
+    import numpy
+    import pandas
+    import math
+    import cmath
+    import decimal
+    import fractions
+    import random
+    import statistics
+    import re
+    import string
+    import stringprep
+    import collections
+    import numbers
+    import unicodedata
+
+    lke_system_params=json.loads("""{{InputParamObject}}""")
+
+    {{CodeContent}}
+
+    main_result = main(lke_system_params)
+
+    import json
+
+    class SystemJsonEncoder(json.JSONEncoder):
+      def default(self, obj):
+          import numpy as np
+          if isinstance(obj, np.timedelta64):
+              return str(obj)
+          elif isinstance(obj, np.integer):
+              return int(obj)
+          elif isinstance(obj, (np.void)):
+              return None
+          elif isinstance(obj, np.floating):
+              return float(obj)
+          elif isinstance(obj, np.complexfloating):
+              return {'real': obj.real, 'imag': obj.imag}
+          elif isinstance(obj, np.bytes_):
+              return obj.decode('utf-8')
+          elif isinstance(obj, np.str_):
+              return str(obj)
+          elif isinstance(obj, np.datetime64):
+              return str(obj)
+          elif isinstance(obj, np.ndarray):
+              return obj.tolist()
+          elif isinstance(obj, pd.DataFrame):
+              return obj.to_dict()
+          elif isinstance(obj, pd.Series):
+              return obj.to_list()
+          return super(SystemJsonEncoder, self).default(obj)
+
+    print("{{ResultSeparator}}")
+    print(json.dumps(main_result, ensure_ascii=False, cls=SystemJsonEncoder))
+  max_result_length: 2000000
+  result_separator: _______ResultSeparator_______
+saml:
+  assertion_ttl_seconds: 3600
+  certificate_pem: ${SAML_CERTIFICATE_PEM}
+  enable: false
+  entity_id: ${SAML_ENTITY_ID}
+  max_issue_skew_seconds: 3600
+  private_key_pem: ${SAML_PRIVATE_KEY_PEM}
+  service_providers:
+  - entity_id: ''
+    metadata_xml: ''
+  sso_url: ${SAML_SSO_URL}
+storage: ${OBJECTSTORAGE_S3_STORAGE}
+storage_conf: ${OBJECTSTORAGE_S3_STORAGE}
+task_config:
+  task_fetch_num: 400
+  task_fetch_period: 2s
+  task_fetch_timeout: 2s
+  task_max_timeout: 1h
+  task_prefix: plugin-config-server:task
+  tasks:
+    export_plugin_component:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 2
+      retry_wait_time: 1m
+      runners: 2
+      stopped_resume_time: 720h
+      timeout: 5m
+    import_plugin_component:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 2
+      retry_wait_time: 1m
+      runners: 2
+      stopped_resume_time: 720h
+      timeout: 5m
+tool_ref_limit: 1000
+tool_render_type:
+  07236926-7bd0-4ec5-80a5-6ca12237a6e1: 1
+  080bbce6-b02b-466e-a152-967c1546eb05: 3
+  0ca8d482-1e77-462b-bc21-807c8f052f69: 2
+  14fdd51e-3957-4cf7-be6e-c6574951898c: 1
+  cf5b121f-57d7-47c1-937a-2f9993ec0a63: 4
+white_list:
+  enable: true
+  key: BangBox_MCP
+  keys:
+  - BangBox_MCP
+  - Plan_Execute_Agent
+  plugin_ids: ${WHITE_LIST_PLUGIN_IDS}

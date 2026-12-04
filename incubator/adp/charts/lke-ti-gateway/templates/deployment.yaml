@@ -14,7 +14,7 @@ metadata:
     {{- end }}
     {{- end }}
   annotations:
-    configmap.reloader.stakater.com/reload: "ti-gateway-config"
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -38,8 +38,11 @@ spec:
       service.cpaas.io/name: deployment-ti-gateway-workload
   strategy:
     rollingUpdate:
+      # replicas 默认 1：maxUnavailable 必须为 0，否则新 Pod 还没 Ready 时
+      # 旧 Pod 就会被先删掉（available 允许降到 0），网关在滚动更新期间中断。
+      # maxSurge: 1 让新旧 Pod 并存，新 Pod Ready 后旧 Pod 才会被终止。
       maxSurge: 1
-      maxUnavailable: 1
+      maxUnavailable: 0
     type: RollingUpdate
   template:
     metadata:
@@ -80,6 +83,8 @@ spec:
                   values:
                   - ti-gateway-workload
       priorityClassName: system-cluster-critical
+      # 路由注册状态/锁写入 ConfigMap 需要该 SA，见 rbac.yaml
+      serviceAccountName: ti-gateway-workload
       {{- if eq (include "needInitContainer" .) "true" }}
       serviceAccountName: adp-reader
       {{- end }}
@@ -90,6 +95,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: TZ
               value: Asia/Shanghai
             - name: HOSTNAME
@@ -108,6 +117,10 @@ spec:
               value: "0.05"
             - name: AUTH_NS
               value: {{ .Release.Namespace }}
+            - name: ACCOUNT_NS
+              value: {{ .Release.Namespace }}
+            - name: TI_BASE_NS
+              value: {{ .Release.Namespace }}
             - name: ENABLE_NOAUTH_S
               value: {{ .Values.global.free_preview | quote }}
             - name: INIT_DATA
@@ -116,18 +129,25 @@ spec:
               value: "js,css,html,htm,png,jpg,jpeg,bmp,git,ico,txt,map,svg,woff,woff2"
             - name: FORCE
               value: "true"
-            - name: REDIS_PASSWORD
+            # Redis 连接信息统一从 infra-credentials 取（支持 Vault 模式）
+            # 注：$(VAR) 展开要求被引用变量在其之前定义；kubelet 启动容器时完成展开
+            - name: REDIS_HOST
               valueFrom:
                 secretKeyRef:
                   name: infra-credentials
-                  key: INFRA_MIDDLEWARES_REDIS_0_PASSWORD
+                  key: INFRA_MIDDLEWARES_REDIS_0_HOSTS
             - name: REDIS_PORT
               valueFrom:
                 secretKeyRef:
                   name: infra-credentials
                   key: INFRA_MIDDLEWARES_REDIS_0_PORT
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_REDIS_0_PASSWORD
             - name: REDIS_SENTINEL
-              value: master://{{- range $host := .Values.global.components.redis.hosts -}} {{- $host}}:{{$.Values.global.components.redis.port -}} {{- end }}
+              value: "master://$(REDIS_HOST):$(REDIS_PORT)"
             - name: REDIS_SENTINEL_MASTER
               value: "mymaster"
             - name: REDIS_MASTER_INTERVAL
@@ -140,6 +160,8 @@ spec:
               value: "1"
             - name: LIMIT_DELTA
               value: "1.2"
+            - name: REGISTER_WORKERS
+              value: "20"
           image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "ti-gateway").url "context" .) }}
           imagePullPolicy: Always
           name: ti-gateway
@@ -196,6 +218,11 @@ spec:
           terminationMessagePath: /dev/termination-log
           terminationMessagePolicy: File
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /usr/local/apisix/conf/config-default.yaml
               name: ti-gateway-config
               subPath: config-default.yaml
@@ -211,16 +238,33 @@ spec:
             - mountPath: /usr/local/apisix/utils/csv_file_third_platform/adp-unified-gateway.csv
               name: ti-gateway-route-crd
               subPath: adp-unified-gateway.csv
+            - mountPath: /usr/local/apisix/utils/csv_file_third_platform/adp-unified-gateway-private.csv
+              name: ti-gateway-route-crd
+              subPath: adp-unified-gateway-private.csv
             - mountPath: /usr/local/apisix/logs/
               name: ti-gateway-log
             - mountPath: /app/conf/infrastructure.yaml
               name: infrastructure
               subPath: infrastructure.yaml
+            # 单文件挂载：整目录挂载会覆盖镜像里的 register_crd_tool/*.py
+            - mountPath: /usr/local/apisix/utils/register_crd_tool/rules.yaml
+              name: ti-gateway-route-crd
+              subPath: rules.yaml
+              readOnly: true
         - env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: TZ
               value: Asia/Shanghai
+            # ES 地址统一从 infra-credentials 取（支持 Vault 模式）
+            # 注：Secret schema 为单值（INFRA_MIDDLEWARES_ES_0_HOSTS），与既有 chart 逻辑（index hosts 0）一致
             - name: ES_URL_LIST
-              value: {{ join "," .Values.global.components.es.hosts | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_ES_0_HOSTS
             - name: ELASTICSEARCH_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -266,6 +310,11 @@ spec:
           terminationMessagePath: /dev/termination-log
           terminationMessagePolicy: File
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /usr/local/apisix/logs/
               name: ti-gateway-log
             - mountPath: /usr/share/filebeat/data
@@ -285,6 +334,12 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - configMap:
             defaultMode: 420
             name: ti-gateway-config

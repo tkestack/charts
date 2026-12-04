@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-app-channel-leader
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -84,6 +84,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: MKL_NUM_THREADS
               value: "2"
             - name: LOG_SPACES
@@ -140,22 +144,31 @@ spec:
               memory: "512Mi"
           {{- end }}
           readinessProbe:
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          startupProbe:
             tcpSocket:
               port: 9300
-            initialDelaySeconds: 2
             periodSeconds: 3
             timeoutSeconds: 2
-            successThreshold: 1
-            failureThreshold: 2
+            failureThreshold: 30
           livenessProbe:
-            tcpSocket:
-              port: 9300
-            initialDelaySeconds: 20
-            periodSeconds: 3
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 10
             timeoutSeconds: 2
-            successThreshold: 1
-            failureThreshold: 2
+            failureThreshold: 3
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/logs
@@ -177,6 +190,12 @@ spec:
       terminationGracePeriodSeconds: 90
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime
@@ -186,7 +205,7 @@ spec:
           name: logdata
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-app-channel-leader
+            name: {{ .Release.Name }}-app-channel-leader-cm
           name: config
 
         - configMap:

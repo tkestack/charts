@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: adp-agent-portal-web
+  name: adp-agent-portal-web
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+    - name: tcp-30016-30016
+      port: 30016
+      protocol: TCP
+      targetPort: 30016
+  selector:
+    app: adp-agent-portal-web
+  type: ClusterIP

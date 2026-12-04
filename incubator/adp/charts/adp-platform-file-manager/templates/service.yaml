@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: adp-platform-file-manager
+  name: adp-platform-file-manager
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+    - name: tcp-8001
+      port: 8001
+      protocol: TCP
+      targetPort: 8001
+    - name: tcp-8081
+      port: 8081
+      protocol: TCP
+      targetPort: 8081
+    - name: tcp-9090
+      port: 9090
+      protocol: TCP
+      targetPort: 9090
+    - name: tcp-9091
+      port: 9091
+      protocol: TCP
+      targetPort: 9091
+    - name: tcp-9092
+      port: 9092
+      protocol: TCP
+      targetPort: 9092
+    - name: tcp-9093
+      port: 9093
+      protocol: TCP
+      targetPort: 9093
+  selector:
+    app: adp-platform-file-manager
+  sessionAffinity: None
+  type: ClusterIP

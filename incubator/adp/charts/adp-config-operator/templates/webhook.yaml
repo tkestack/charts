@@ -1,0 +1,67 @@
+# 提交阶段的门禁：客户 kubectl edit adp-custom-config / adp-service-cm-override 时，
+# 语法 / 结构 / 引用违规直接被 API server 挡回（《04-技术方案-私有化配置-overlay重构》§3.2.5）。
+#
+# 两个字段要等 post-install Job 回填，原因与后果：
+#   - caBundle：证书是安装时才生成的，Helm 渲染时拿不到 CA，所以这里为空；
+#     Job 用 kubectl patch 填入（见 webhook-ca-job.yaml）
+#   - failurePolicy：初始 Ignore。证书没就绪时若已是 Fail，两个 CM 的所有写入会被阻塞，
+#     客户连「改回正确配置」都做不到；Job 成功注入 caBundle 后才改成 Fail
+#   ⇒ Job 失败的后果是「门禁不生效、退回只有 reconcile 告警的旧行为」，
+#     而不是「配置改不动」。Pod 侧也有对应降级：证书不存在时 operator 跳过注册 webhook。
+#
+# 卸载：本对象是集群级的，随 chart 一起删除（没有加 resource-policy: keep）。
+# operator Deployment 被整体删除时会因 failurePolicy: Fail 阻塞写入，这是预期行为；
+# 想临时放行写入需要显式删除本对象。
+{{- if .Values.webhook.enabled }}
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: {{ .Values.appName }}
+  labels:
+    app: {{ .Values.appName }}
+webhooks:
+  - name: adp-config.adp.tencent.com
+    # 只做校验、不写任何东西，必须是 None，否则 API server 会拒绝 dry-run 请求
+    sideEffects: None
+    admissionReviewVersions: ["v1"]
+    # 由 webhook-ca-job.yaml 改成 Fail
+    failurePolicy: Ignore
+    timeoutSeconds: 5
+    # 只拦 operator 所在的 namespace。kubernetes.io/metadata.name 是 apiserver 从 1.21 起
+    # 自动给每个 namespace 打的标签；更老的集群要换成自定义标签并在这里改。
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: {{ .Release.Namespace | quote }}
+    # 只拦 adp-custom-config / adp-service-cm-override（《04》§3.2.5「校验入口」）。
+    # init / mirror 的变更只来自 chart upgrade，产物只由 operator 写，都不能经过本 webhook：
+    # failurePolicy 是 Fail，operator 不可用时会把它们的写入一起拒掉，连产品升级、
+    # 重装 operator 都会被卡住。
+    # 用 NotIn 排除这三类，而不是 In [custom, override]：operator 按名字读 custom / override、
+    # 不看 role 标签，若有人删掉了它们的 role 标签，用 In 会让它们绕过校验；NotIn 对缺少该标签的
+    # 对象同样匹配。adp.tencent.com/config-operator 标签缺失时 operator 的缓存也读不到，前提一致。
+    objectSelector:
+      matchLabels:
+        adp.tencent.com/config-operator: "true"
+      matchExpressions:
+        - key: adp.tencent.com/role
+          operator: NotIn
+          values: ["init", "mirror", "output"]
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        # DELETE：拒绝删除仍有内容的两个 CM——删除后 operator 读不到它们，会撤销现场全部覆盖。
+        # 去掉 config-operator 标签同理，由 webhook 在 UPDATE 时拒绝；
+        # 两者 operator 侧也会对照 adp-config-history 冻结兜底。
+        operations: ["CREATE", "UPDATE", "DELETE"]
+        resources: ["configmaps"]
+        scope: "Namespaced"
+    clientConfig:
+      service:
+        name: {{ .Values.appName }}
+        namespace: {{ .Release.Namespace }}
+        # 必须与 internal/webhook 的 ValidatePath 一致
+        path: /validate-adp-config
+        # 不写默认是 443，而 webhook server 监听 9443，必须显式给
+        port: 9443
+      # caBundle 由 webhook-ca-job.yaml 注入
+{{- end }}

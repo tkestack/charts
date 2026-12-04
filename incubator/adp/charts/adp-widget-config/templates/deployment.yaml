@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-widget-config
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -84,6 +84,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: MKL_NUM_THREADS
               value: "2"
             - name: LOG_SPACES
@@ -137,23 +141,32 @@ spec:
               cpu: "500m"
               memory: "1Gi"
           {{- end }}
+          startupProbe:
+            tcpSocket:
+              port: 8000
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
           livenessProbe:
-            failureThreshold: 2
-            initialDelaySeconds: 20
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 8000
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 10
             timeoutSeconds: 2
+            failureThreshold: 3
           readinessProbe:
-            failureThreshold: 2
-            initialDelaySeconds: 2
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 8000
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
             timeoutSeconds: 2
+            failureThreshold: 3
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/logs
@@ -168,23 +181,17 @@ spec:
             - mountPath: /app/conf/placeholder.yaml
               name: config
               subPath: placeholder.yaml
-            - mountPath: /app/conf/widget_en-US.json
-              name: config
-              subPath: widget_en-US.json
-            - mountPath: /app/conf/widget_zh-CN.json
-              name: config
-              subPath: widget_zh-CN.json
-            - mountPath: /app/conf/error_en-US.json
-              name: config
-              subPath: error_en-US.json
-            - mountPath: /app/conf/error_zh-CN.json
-              name: config
-              subPath: error_zh-CN.json
             - mountPath: /app/conf/infrastructure.yaml
               name: infrastructure
               subPath: infrastructure.yaml
       restartPolicy: Always
       volumes:
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
         - hostPath:
             path: /etc/localtime
@@ -195,7 +202,7 @@ spec:
           name: logdata
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-widget-config
+            name: {{ .Release.Name }}-widget-config-cm
           name: config
 
         - configMap:

@@ -1,0 +1,310 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- $size := (((.Values.global | default dict).tps | default dict).allocation) | default "regular" }}
+{{- $res := index .Values.resources.collector $size | required (printf "%s: 档位 %q 未在 values.resources.collector 中定义" .Chart.Name $size) }}
+{{- $tps := ((.Values.global | default dict).tps | default dict) }}
+{{- /* TPS 的 ClickHouse 复用外置中间件（global.components.clickhouse），不随本栈部署 */}}
+{{- $ck := (((.Values.global | default dict).components | default dict).clickhouse | default dict) }}
+{{- $ckHost := (first ($ck.hosts | default (list))) | required "启用 TPS 必须配置 global.components.clickhouse.hosts（外置 ClickHouse）" }}
+{{- $ckPort := $ck.port | default 9000 }}
+{{- $ckUser := $ck.user | default "default" }}
+{{- $ckPassword := $ck.password | default "" }}
+{{- $traceDays := (($tps.retention | default dict).traceDays) | default .Values.exporter.clickhouse.ttl }}
+{{- $logDays := (($tps.retention | default dict).logDays) | default .Values.exporter.clickhouse.ttl }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-config
+  namespace: opentelemetry
+  labels:
+    app: opentelemetry-collector
+data:
+  config.yaml: |-
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:12520
+      otlp/http:
+        protocols:
+          http:
+            endpoint: 0.0.0.0:12521
+            cors:
+              allowed_origins: ["*"]
+    exporters:
+      prometheus:
+        endpoint: 0.0.0.0:8889
+      {{- if .Values.exporter.prometheusRemoteWrite.enabled }}
+      prometheusremotewrite/prometheus:
+        endpoint: {{ .Values.exporter.prometheusRemoteWrite.endpoint | quote }}
+      prometheusremotewrite/sumdelta:
+        endpoint: {{ .Values.exporter.prometheusRemoteWrite.endpoint | quote }}
+      {{- end }}
+
+      {{- if .Values.exporter.clickhouse.enable }}
+      clickhouse:
+        address: "tcp://{{ $ckHost }}:{{ $ckPort }}"
+        database: default
+        tenant: default
+        compress: true
+        short_conn: true
+        username: {{ $ckUser | quote }}
+        password: {{ $ckPassword | quote }}
+        # 建表
+        auto_create: true
+        # ttl_days 由 global.tps.retention.traceDays 控制（默认 2 天），未设置则回退到 exporter.clickhouse.ttl
+        ttl_days: {{ $traceDays }}
+        # is_cluster：TAD TCS CK 有 default_cluster 集群定义故为 true；
+        # 外置 CK 无该定义时必须为 false（否则 ON CLUSTER 建表失败），见 values exporter.clickhouse.isCluster
+        is_cluster: {{ .Values.exporter.clickhouse.isCluster }}
+        timeout: 30s
+        retry_on_failure:
+          enabled: true
+          initial_interval: 3s
+          max_interval: 10s
+          max_elapsed_time: 15s
+        sending_queue:
+          enabled: true
+          num_consumers: 10
+          queue_size: 50
+      clickhouse/logs:
+        address: "tcp://{{ $ckHost }}:{{ $ckPort }}"
+        database: default
+        tenant: default
+        compress: true
+        short_conn: true
+        username: {{ $ckUser | quote }}
+        password: {{ $ckPassword | quote }}
+        # 建表
+        auto_create: true
+        # ttl_days 由 global.tps.retention.logDays 控制（默认 2 天），未设置则回退到 exporter.clickhouse.ttl
+        ttl_days: {{ $logDays }}
+        is_cluster: {{ .Values.exporter.clickhouse.isCluster }}
+        #
+        timeout: 30s
+        retry_on_failure:
+          enabled: true
+          initial_interval: 3s
+          max_interval: 10s
+          max_elapsed_time: 15s
+        sending_queue:
+          enabled: true
+          num_consumers: 10
+          queue_size: 50
+      {{- end }}
+      logging:
+        loglevel: debug
+        sampling_initial: 100
+        sampling_thereafter: 1000
+    processors:
+      batch:
+        timeout: 5s
+        send_batch_size: 8192
+        send_batch_max_size: 10000
+      memory_limiter:
+        # OOM protection: refuse data before container OOM
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 25
+      resource:
+        attributes:
+          - key: tenant_id
+            from_attribute: "tps.tenant.id"
+            action: insert
+      temporalityconvert:
+      metricaggregator:
+        resource_attribute:
+          - device_id
+          - dev_id
+        timeout: 10s
+        delta_max_staleness: 30s
+        cumulative_max_staleness: 30s
+        num: 100
+      histogramprocessor:
+        resource_attribute:
+          - device_id
+          - dev_id
+        timeout: 10s
+        delta_max_staleness: 300s
+        cumulative_max_staleness: 300s
+        num: 100
+      resourceattributes:
+        include:
+          - app
+          - server
+          - env_name
+          - namespace
+          - container_name
+          - tps.tenant.id
+          - telemetry.sdk.language
+      debuglog:
+        log_count: true
+        include:
+          - name: test_exemplar
+          - name: test_exemplar_total
+    service:
+      telemetry:
+        logs:
+          level: INFO
+      pipelines:
+        traces:
+          receivers: [otlp,otlp/http]
+          exporters: [clickhouse]
+          processors: [memory_limiter, batch]
+        metrics:
+          receivers: [otlp]
+          {{- if .Values.exporter.prometheusRemoteWrite.enabled }}
+          exporters: [prometheusremotewrite/prometheus]
+          {{- else }}
+          exporters: [logging]
+          {{- end }}
+          processors: [memory_limiter, resourceattributes]
+        metrics/acc: # OTLP累积量模式通过gRPC上报的后台指标(实验性)
+          receivers: [otlp]
+          {{- if .Values.exporter.prometheusRemoteWrite.enabled }}
+          exporters: [prometheusremotewrite/prometheus]
+          {{- else }}
+          exporters: [logging]
+          {{- end }}
+          processors: [memory_limiter, resourceattributes]
+        metrics/sumdelta: # OTLP增量模式通过HTTP上报的前端指标 https://iwiki.woa.com/pages/viewpage.action?pageId=1730687462
+          receivers: [otlp/http]
+          {{- if .Values.exporter.prometheusRemoteWrite.enabled }}
+          exporters: [prometheusremotewrite/sumdelta]
+          {{- else }}
+          exporters: [logging]
+          {{- end }}
+          processors: [memory_limiter, debuglog, resource, resourceattributes, temporalityconvert, histogramprocessor, metricaggregator, batch]
+        logs:
+          receivers: [otlp,otlp/http]
+          exporters: [clickhouse/logs]
+          processors: [memory_limiter, batch]
+
+    extensions:
+      prometheus:
+        endpoint: "0.0.0.0:8890"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opentelemetry-collector
+  namespace: opentelemetry
+  labels:
+    app: opentelemetry-collector
+spec:
+  # 保持 headless（对齐 TAD ServiceTrait clusterIP: "" 行为）
+  clusterIP: None
+  selector:
+    app: opentelemetry-collector
+  ports:
+    - name: grpc
+      port: 12520
+      targetPort: 12520
+    - name: http
+      port: 12521
+      targetPort: 12521
+    - name: metrics
+      port: 8889
+      targetPort: 8889
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opentelemetry-collector
+  namespace: opentelemetry
+  labels:
+    app: opentelemetry-collector
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  minReadySeconds: 0
+  replicas: {{ $res.replicas }}
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: opentelemetry-collector
+  template:
+    metadata:
+      labels:
+        app: opentelemetry-collector
+        app.kubernetes.io/name: opentelemetry-collector
+        app.kubernetes.io/part-of: tps-telemetry
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      containers:
+        - name: otel-collector
+          command:
+            - /tps-collector
+            - --config=/data/config/config.yaml
+            - --set=service.telemetry.logs.level=INFO
+            - --set=service.telemetry.logs.encoding=json
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "otel-collector").url "context" .) }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 12521
+              name: http
+              protocol: TCP
+            - containerPort: 12520
+              name: grpc
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: 12520
+            periodSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            failureThreshold: 3
+            periodSeconds: 10
+            successThreshold: 1
+            tcpSocket:
+              port: 12520
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            periodSeconds: 10
+            successThreshold: 1
+            tcpSocket:
+              port: 12520
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: {{ $res.limits.cpu }}
+              memory: {{ $res.limits.memory }}
+            requests:
+              cpu: {{ $res.requests.cpu }}
+              memory: {{ $res.requests.memory }}
+          securityContext:
+            privileged: false
+          volumeMounts:
+            - mountPath: /data/config/
+              name: opentelemetry-collector-config
+              readOnly: true
+      restartPolicy: Always
+      volumes:
+        - configMap:
+            name: otel-collector-config
+          name: opentelemetry-collector-config
+{{- end }}

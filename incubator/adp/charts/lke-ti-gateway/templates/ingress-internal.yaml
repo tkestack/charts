@@ -12,6 +12,10 @@ metadata:
     ingress.cloud.tencent.com/direct-access: "true"
     kubernetes.io/ingress.class: qcloud
     kubernetes.io/ingress.existLbId: {{ .Values.global.internalClb.clbId }}
+    # 多 Ingress 共享同一 CLB（如与 oneid 合用一个 lb）时必须开启 IngressGroup；
+    # 注意：已存在的隐式（未开 group）Ingress 不支持原地开启（webhook 拒绝迁移），
+    # 存量环境开启前需先删除重建 Ingress，新装环境直接开启即可。
+    ingress.cloud.tencent.com/enable-group: "true"
 spec:
   {{- if .Values.ingress }}
   {{- if .Values.ingress.className }}
@@ -35,255 +39,10 @@ spec:
         pathType: ImplementationSpecific
       - backend:
           service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /lke/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /adp/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /tiweb
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /gateway
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /ti-ems-terminal-server
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /cos/proxy
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
+            name: ti-gateway-apisix-blocked
             port:
               number: 9080
         path: /apisix
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /DescribeUploadUrlNoS3
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /DescribeFileListNoS3
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /socket.io
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /hubti
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /asr
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /DownloadTrainFileUrl
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /UploadTrainFileUrl
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /DownloadDeduceFileUrl
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /UploadDeduceFileUrl
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /FileManager
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /DownloadFile
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /DownloadTrainFile
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /UploadTrainFile
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /tensorboard/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /grafana
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /tiauth/oauth2/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /user/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /image/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /docs/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /label/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /personallabel/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /dataset/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /vision/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /one/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /tim/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /matrix/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /tcff/
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /studio
-        pathType: ImplementationSpecific
-      - backend:
-          service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /terminal
         pathType: ImplementationSpecific
       - backend:
           service:
@@ -334,29 +93,100 @@ spec:
               number: 8002
         path: /plugin
         pathType: ImplementationSpecific
+      # COS 资源反向代理，由 adp-platform-file-manager 内置 HTTP service 处理
       - backend:
           service:
-            name: ti-gateway
-            port:
-              number: 9080
-        path: /adp-op
-        pathType: ImplementationSpecific
-      # COS 资源反向代理，由 adp-kb-file-manager 内置 HTTP service 处理
-      - backend:
-          service:
-            name: adp-kb-file-manager
+            name: adp-platform-file-manager
             port:
               number: 8001
         path: /adp/cos-proxy
         pathType: ImplementationSpecific
-      # /sandbox 路由到 adp-agent-file-system，转发前由 apisix 去掉 /sandbox 前缀
+      # Portal 网关 API 直连 adp-portal-gateway：比 /agentportal SPA 规则更具体，CLB 按最长前缀匹配优先命中。
+      # 不经 ti-gateway（TI 鉴权会改写请求），也不经 agent-portal-web 前端 nginx。
       - backend:
           service:
-            name: ti-gateway
+            name: adp-portal-gateway
             port:
-              number: 9080
-        path: /sandbox
+              number: 8000
+        path: /agentportal/account/
         pathType: ImplementationSpecific
+      - backend:
+          service:
+            name: adp-portal-gateway
+            port:
+              number: 8000
+        path: /agentportal/v1/auth/callback
+        pathType: ImplementationSpecific
+      - backend:
+          service:
+            name: adp-portal-gateway
+            port:
+              number: 8000
+        path: /agentportal/cgi/capi
+        pathType: ImplementationSpecific
+      - backend:
+          service:
+            name: adp-portal-gateway
+            port:
+              number: 8000
+        path: /agentportal/api/v1/
+        pathType: ImplementationSpecific
+      - backend:
+          service:
+            name: adp-portal-gateway
+            port:
+              number: 8000
+        path: /agentportal/spi/v1/
+        pathType: ImplementationSpecific
+      - backend:
+          service:
+            name: adp-portal-gateway
+            port:
+              number: 8000
+        path: /agentportal/portal/v2/
+        pathType: ImplementationSpecific
+      # OneID 登录回调 / SPI 直连 adp-unified-gateway：比 / 兜底更具体，绕过 ti-gateway 的 TI 鉴权
+      - backend:
+          service:
+            name: adp-unified-gateway
+            port:
+              number: 8000
+        path: /v1/auth/callback
+        pathType: ImplementationSpecific
+      - backend:
+          service:
+            name: adp-unified-gateway
+            port:
+              number: 8000
+        path: /account/
+        pathType: ImplementationSpecific
+      - backend:
+          service:
+            name: adp-unified-gateway
+            port:
+              number: 8000
+        path: /spi/v1/
+        pathType: ImplementationSpecific
+      - backend:
+          service:
+            name: adp-unified-gateway
+            port:
+              number: 8000
+        path: /api/v1/oneid/
+        pathType: ImplementationSpecific
+      # Agent Portal 直连 adp-agent-portal-web，不经 ti-gateway：Portal 自有登录体系，ti-gateway 默认 withAuthor 会做 TI 鉴权并改写请求（405）。
+      # SPA 页面走 adp-agent-portal-web；/agentportal 下的 API 由上面更具体的规则直连 adp-portal-gateway。
+      - backend:
+          service:
+            name: adp-agent-portal-web
+            port:
+              number: 30016
+        path: /agentportal
+        pathType: ImplementationSpecific
+      # 天机阁监控（Grafana）/o11y 入口不在本 Ingress：本 Ingress 开了 CLB 直连（direct-access），
+      # 后端绑定 Service Endpoints，而跨命名空间只能靠 release ns 的 ExternalName 桥接（无 Endpoints），
+      # 规则会返回空 200。/o11y 改由 tps-otel-other 在 opentelemetry ns 下发的独立 Ingress 承接
+      # （同 CLB，IngressGroup 合并规则），后端直连 tpstelemetry-grafana:3000。
   {{- if eq (default $.Values.global.scheme $.Values.global.clbScheme) "https" }}
   tls:
   - hosts:

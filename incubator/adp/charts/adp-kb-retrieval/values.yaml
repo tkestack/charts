@@ -1,6 +1,6 @@
 images:
   adp-kb-retrieval:
-    url: "{{ .Values.global.imageRegistry }}/tke-market/kb-retrieval:21_2610121640_stable_iaas_v4.0.3.0_cae86698_private"
+    url: "{{ .Values.global.imageRegistry }}/tke-market/kb-retrieval:62_2612031944_stable_v4.2.2.0_iaas_5509585d_iaas"
 vector_doc:
   embedding_batch_size: 6
   image_embedding_batch_size: 5
@@ -10,3 +10,8 @@ vector_doc:
     image_embedding_batch_size: 5
     batch_add_vector_size: 10
 replicas: 1
+# 专有云新链路 ${service.X} 默认值（《01》§3.6.1 C1，取现网 global 同名项的值；旧链路仍读 global.*）
+delete_data:
+  retrieval_server_retention_days: 30
+retrieval_config:
+  vector_recall_enable: true

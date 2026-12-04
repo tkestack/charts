@@ -1,0 +1,141 @@
+agent_app:
+  command: ${AGS_COMMAND}
+  ensure_running_retry_budget_ms: 300000
+  file_volume_pools: ${FILE_VOLUME_POOLS}
+  idle_timeout_minutes: 5
+  image: ${AGS_IMAGE}
+  image_registry_type: ${AGS_IMAGE_REGISTRY_TYPE}
+  init_env_lock_ttl_seconds: 120
+  instance_quota_per_uin: 99999999
+  instance_quota_whitelist: ${INSTANCE_QUOTA_WHITELIST}
+  pause_backup_minutes: 10
+  pause_idle_instances_enabled: false
+  soft_delete_retain_days: 180
+  tool_id: ${AGENT_APP_TOOL_ID}
+  tool_id_whitelist: ${AGENT_APP_TOOL_ID_UIN_WHITELIST}
+ags:
+  assume_role:
+    duration_seconds: 3600
+    refresh_ahead_seconds: 300
+    role_arn: ${ASSUME_ROLE_ROLE_ARN}
+  command: ${AGS_COMMAND}
+  conversation_input:
+    name: conversation-input
+    path: /adp/input
+  cos_bucket_name: ${COS_BUCKET}
+  cpu: '4'
+  custom_share_skills:
+    name: adp-custom-share-skills
+    path: /adp/custom_share
+  custom_skills:
+    name: adp-custom-skills
+    path: /adp/custom
+  default_tool_id: ${DEFAULT_TOOL_ID}
+  envd_port: 49983
+  image: ${AGS_IMAGE}
+  image_registry_type: ${AGS_IMAGE_REGISTRY_TYPE}
+  memory: 8Gi
+  public_sandbox_instance_id: ${PUBLIC_SANDBOX_INSTANCE_ID}
+  public_sandbox_token: ${PUBLIC_SANDBOX_TOKEN}
+  region: ${COS_REGION}
+  role_arn: ${AGS_ROLE_ARN}
+  sandbox_port: 63232
+  secret_id: ${COS_SECRET_ID}
+  secret_key: ${COS_SECRET_KEY}
+  system_skills:
+    name: adp-system-skills
+    path: /adp/system
+  upload_sign_expire_days: 90
+  workdir:
+    name: users
+    path: /workdir
+cos_file_preview:
+  domain_map: ${COS_FILE_PREVIEW_DOMAIN_MAP}
+env:
+  default_tool_timeout_sec: 3600
+  destroy_idle_instances_enabled: true
+  ensure_running_retry_budget_ms: 60000
+  free_destroy_after_hours: 6
+  idle_timeout_minutes: 5
+  init_env_lock_ttl_seconds: 120
+  paid_destroy_after_hours: 168
+  pause_idle_instances_enabled: true
+  soft_delete_retain_days: 180
+  user_sub_path_template: '%s/%s/%s/'
+  users_root_path: /users/
+sandbox_ca:
+  enable: true
+sandbox_profile:
+  default_profile: cloud_default
+  oa_enabled: false
+  oa_profile: oa_dev_cloud
+  oa_uin_whitelist: ${OA_UIN_WHITELIST}
+  profiles:
+    cloud_default:
+      network_policy:
+        enabled: true
+        https_upstream:
+          host: ${AGENT_GATEWAY_HOST}
+          port: 8444
+          scheme: http
+        upstream:
+          host: ${AGENT_GATEWAY_HOST}
+          port: 8080
+          scheme: http
+    oa_dev_cloud:
+      agent_app:
+        tool_id: ${OA_AGENT_APP_TOOL_ID}
+      ags:
+        cos_bucket_name: ${OA_COS_BUCKET}
+        default_tool_id: ${OA_ASSISTANT_TOOL_ID}
+        secret_id: ${OA_AGS_SECRET_ID}
+        secret_key: ${OA_AGS_SECRET_KEY}
+      network_policy:
+        enabled: true
+        https_upstream:
+          host: ${OA_NETWORK_POLICY_UPSTREAM_HOST}
+          port: ${OA_NETWORK_POLICY_HTTPS_UPSTREAM_PORT}
+          scheme: http
+        upstream:
+          host: ${OA_NETWORK_POLICY_UPSTREAM_HOST}
+          port: ${OA_NETWORK_POLICY_UPSTREAM_PORT}
+          scheme: http
+      sandbox_http_proxy: ${OA_SANDBOX_HTTP_PROXY}
+      storage_type_key: oa
+      vault:
+        addr: ${OA_AGENT_SECRET_VAULT_ADDR}
+        auth_sign_key: ${VAULT_SIGN_KEY}
+        enabled: true
+storage:
+  cos_map:
+    default:
+      app_id: ${COS_APP_ID}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${ASSUME_ROLE_ROLE_ARN}
+      bucket: ${COS_BUCKET}
+      credential_time: 60m
+      domain: ${COS_DOMAIN}
+      expire_time: 7776000s
+      region: ${COS_REGION}
+      secret_id: ${COS_SECRET_ID}
+      secret_key: ${COS_SECRET_KEY}
+    oa:
+      app_id: '1257943044'
+      bucket: ${OA_COS_BUCKET}
+      credential_time: 60m
+      domain: myqcloud.com
+      expire_time: 7776000s
+      region: ap-beijing
+      secret_id: ${OA_AGS_SECRET_ID}
+      secret_key: ${OA_AGS_SECRET_KEY}
+  type: ${STORAGE_TYPE}
+vault:
+  addr: ${AGENT_SECRET_VAULT_ADDR}
+  auth_sign_key: ${VAULT_SIGN_KEY}
+  enabled: true
+  max_retries: 2
+  redis_key_prefix: 'env:'
+  request_timeout_ms: 5000
+  token_cache_ttl_seconds: 3600

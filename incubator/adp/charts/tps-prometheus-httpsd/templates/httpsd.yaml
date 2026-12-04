@@ -1,0 +1,152 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- $size := (((.Values.global | default dict).tps | default dict).allocation) | default "regular" }}
+{{- $res := index .Values.resources.httpsd $size | required (printf "%s: 档位 %q 未在 values.resources.httpsd 中定义" .Chart.Name $size) }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-prometheus-httpsd-config
+  namespace: opentelemetry
+  labels:
+    app: otel-prometheus-httpsd
+data:
+  config.yaml: |-
+    etcd:
+      - endpoints:
+        - "http://otel-etcd.opentelemetry:2379"
+    prometheus_etcd:
+      endpoints:
+        - "http://otel-etcd.opentelemetry:2379"
+    log_level: debug
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-prometheus-httpsd
+  namespace: opentelemetry
+  labels:
+    app: otel-prometheus-httpsd
+spec:
+  # 保持 headless（对齐 TAD ServiceTrait clusterIP: None 行为）
+  clusterIP: None
+  selector:
+    app: otel-prometheus-httpsd
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: otel-prometheus-httpsd
+  namespace: opentelemetry
+  labels:
+    app: otel-prometheus-httpsd
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  minReadySeconds: 0
+  podManagementPolicy: OrderedReady
+  replicas: {{ $res.replicas }}
+  serviceName: otel-prometheus-httpsd
+  selector:
+    matchLabels:
+      app: otel-prometheus-httpsd
+  updateStrategy:
+    rollingUpdate:
+      partition: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: otel-prometheus-httpsd
+        app.kubernetes.io/name: otel-prometheus-httpsd
+        app.kubernetes.io/part-of: tps-telemetry
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      serviceAccountName: tps-pod-reader
+      initContainers:
+        {{- include "tpsDependencyChecker.initContainer" (dict "context" . "namespace" "opentelemetry") | nindent 8 }}
+      containers:
+        - name: otel-prometheus-httpsd
+          command:
+            - ./tps-prometheus-httpsd
+            - --config=/etc/httpsd/config.yaml
+          env:
+            - name: TENANT_ID
+              value: default
+            # 注：TAD 原模板此处为 http://otel-etcd.opentelmetry:2379（opentelmetry 拼写错误），迁移时修正
+            - name: ETCD_URL
+              value: http://otel-etcd.opentelemetry:2379
+            - name: SD_TOKEN
+              value: tps
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: status.podIP
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "otel-prometheus-httpsd").url "context" .) }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            failureThreshold: 3
+            periodSeconds: 10
+            successThreshold: 1
+            tcpSocket:
+              port: 8080
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            periodSeconds: 10
+            successThreshold: 1
+            tcpSocket:
+              port: 8080
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: {{ $res.limits.cpu }}
+              memory: {{ $res.limits.memory }}
+            requests:
+              cpu: {{ $res.requests.cpu }}
+              memory: {{ $res.requests.memory }}
+          securityContext:
+            privileged: false
+          volumeMounts:
+            - mountPath: /etc/httpsd/
+              name: otel-prometheus-httpsd-config
+              readOnly: true
+      restartPolicy: Always
+      volumes:
+        - configMap:
+            name: otel-prometheus-httpsd-config
+          name: otel-prometheus-httpsd-config
+        {{- include "dependencyChecker.volumes" . | nindent 8 }}
+{{- end }}

@@ -1,0 +1,183 @@
+ADMIN_CONFIG_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+ADMIN_CONFIG_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+ADP_CUSTOM_MODEL_PREFIX:
+- OpenAI
+- TI
+- Azure
+- ADP
+- Anthropic Compatible
+ADP_THIRD_PARTY_MODEL_PREFIX:
+- TIONE
+- Minimax
+- Moonshot
+- Baichuan
+- Qwen
+- Stepfun
+- Volcengine
+- Yi
+- Zhipu
+- AliYun
+- TencentTokenPlan
+AI_GATEWAY_ADMIN_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+APP_CONFIG_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+ATOMIC_GATEWAY_TARGET: dns://atomic.internal.cloud.tencent.com:443
+CLICKHOUSE_HOST: ${platform.components.clickhouse.main.hosts}
+CLICKHOUSE_PASSWORD: ${platform.components.clickhouse.main.password}
+CLICKHOUSE_PORT: ${platform.components.clickhouse.main.native_port}
+CLICKHOUSE_USER: ${platform.components.clickhouse.main.user}
+CLIENT_CLIENT_SERVICE_TRPC_KAFKA_PRODUCER_PLATFORM_METROLOGY_REPORT_TARGET: kafka://${platform.components.kafka.main.hosts}?topic=adp_platform_metrology_report
+COMPONENTS_S3_COS_STSROLEARN: ${platform.components.object_storage.main.cos_sts_role_arn}
+COS_ACCESS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+COS_DOMAIN: ${platform.components.object_storage.main.cos_domain}
+COS_REGION: ${platform.components.object_storage.main.region}
+COS_SSM_TAG: ''
+CURSOR_PAGINATION_SINCE_TIME: '2026-08-15T00:00:00+08:00'
+DATA_REPORT_CK_HOST: ${platform.components.clickhouse.main.hosts}
+DATA_REPORT_CK_PASSWORD: ${platform.components.clickhouse.main.password}
+DATA_REPORT_CK_PORT: ${platform.components.clickhouse.main.native_port}
+DATA_REPORT_CK_USER: ${platform.components.clickhouse.main.user}
+ENV_NAME: formal
+ES_PASSWORD: ${platform.components.elasticsearch.main.password}
+ES_URL: http://${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+ES_USER: ${platform.components.elasticsearch.main.user}
+FINANCE_KAFKA_ADDR: ${platform.components.kafka.main.hosts}
+HR_APP_NAME: ''
+HR_APP_TOKEN: ''
+HR_GATEWAY_TARGET: ''
+IOA_QUOTA_SVR_TARGET: ''
+KAFKA_ADDR: ${platform.components.kafka.main.hosts}
+KAFKA_CHECK_TASK_GROUP: bot-data-statistics-check-task
+KAFKA_CHECK_TASK_TOPIC: adp_t_check_task-formal
+KAFKA_CLIENT_DATA_REPORT_GROUP: bot-data-statistic-client-data-report
+KAFKA_CLIENT_DATA_REPORT_TOPIC: adp_platform_metrology_client_data_report
+KAFKA_EVENT_REPORT_TOPIC: adp_platform_metrology_event_report
+KAFKA_MSG_LOG_GROUP: bot-data-statistics-msg-log
+KAFKA_MSG_LOG_TOPIC: adp_msg_record_binlog
+KAFKA_PLATFORM_CHARGER_GROUP: data_statistics_finance
+KAFKA_PLATFORM_CHARGER_TOPIC: pack_pay
+KAFKA_PLATFORM_METROLOY_GROUP: bot-data-statistics-report
+KAFKA_PLATFORM_METROLOY_TOPIC: adp_platform_metrology_report
+KAFKA_REPORT_GROUP: bot-data-statistic-event-report
+KAFKA_SVR_DATA_REPORT_GROUP: bot-data-statistic-server-data-report
+KAFKA_SVR_DATA_REPORT_TOPIC: adp_platform_metrology_server_data_report
+KAFKA_USER_STAT_GROUP: bot-data-statistics-msg-user
+KAFKA_USER_STAT_TOPIC: adp_msg_record_binlog
+KB_CONFIG_ADMIN_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_CONFIG_API_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+MONGO_HOST: ''
+MONGO_PASSWORD: ''
+MONGO_PORT: 27017
+MONGO_USER: lke-data-statistics
+MSG_LOG_MONTHLY_INDEX:
+  cleanup_enabled: true
+  enabled: true
+  max_delete_per_run: 1
+  precreate_enabled: true
+  retention_months: 2
+MSG_LOG_TO_KAFKA:
+- kafka_client: trpc.KEP.msg-log-kafka.toyota
+  name: toyota
+  uin: 100037631824
+- kafka_client: trpc.KEP.msg-log-kafka.joezhuang
+  name: joezhuang-test
+  uin: 64385328
+MSG_LOG_TO_KAFKA_SERVER1: trpc.KEP.msg-log-kafka.toyota
+MSG_LOG_TO_KAFKA_SERVER2: trpc.KEP.msg-log-kafka.joezhuang
+MSG_LOG_TO_KAFKA_TARGET1: kafka://${platform.components.kafka.main.hosts}?topic=tcadp_log2cls_toyota
+MSG_LOG_TO_KAFKA_TARGET2: kafka://${platform.components.kafka.main.hosts}?topic=msg-log-joezhuang
+MSG_RECORD_ES_HOST: ${platform.components.elasticsearch.main.hosts}
+MSG_RECORD_ES_PORT: ${platform.components.elasticsearch.main.port}
+MSG_RECORD_ES_PWD: ${platform.components.elasticsearch.main.user}:${platform.components.elasticsearch.main.password}
+MYSQL_HOST: ${platform.components.database.main.hosts}
+MYSQL_PASSWORD: ${platform.components.database.main.password}
+MYSQL_PORT: ${platform.components.database.main.port}
+MYSQL_USER: ${platform.components.database.main.user}
+NAMESPACE: ${platform.profile.k8s_namespace}
+OFFLINE_COS_APP_ID: ${platform.components.object_storage.main.app_id}
+OFFLINE_COS_BUCKET: ${platform.components.object_storage.main.bucket}
+OFFLINE_COS_SECRET_ID: ${platform.components.object_storage.main.access_key}
+OFFLINE_COS_SECRET_KEY: ${platform.components.object_storage.main.secret_key}
+PLATFORM_ACCOUNT_API_TARGET: ip://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+PLATFORM_CHARGER_API_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+PLATFORM_CHARGER_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+PLATFORM_MANAGER_API_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+PLATFORM_MANAGER_INTERNAL_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9099
+PLATFORM_MANAGER_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+PLUGIN_CONFIG_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+RDB_HOST: ${platform.components.database.main.hosts}
+RDB_OPENAPI_API_KEY: ''
+RDB_OPENAPI_SECRET_KEY: ''
+RDB_OPENAPI_TARGET: ''
+RDB_PASSWORD: ${platform.components.database.main.password}
+RDB_PORT: ${platform.components.database.main.port}
+RDB_USER: ${platform.components.database.main.user}
+REALTIME_COS_APP_ID: ${platform.components.object_storage.main.app_id}
+REALTIME_COS_BUCKET: ${platform.components.object_storage.main.bucket}
+REALTIME_COS_SECRET_ID: ${platform.components.object_storage.main.access_key}
+REALTIME_COS_SECRET_KEY: ${platform.components.object_storage.main.secret_key}
+RECORD_TRACE_ES_PASSWORD: ${platform.components.elasticsearch.main.password}
+RECORD_TRACE_ES_URL: http://${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+RECORD_TRACE_ES_USER: ${platform.components.elasticsearch.main.user}
+REDIS_DB: 5
+REDIS_HOST: ${platform.components.redis.main.hosts}
+REDIS_PASSWORD: ${platform.components.redis.main.password}
+REDIS_PORT: ${platform.components.redis.main.port}
+RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+RUN_TIME_BIZ_EFFECT_TIME: '2026-07-01T00:00:00+08:00'
+SERVICE_API_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_APP_CONFIG_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_BOT_ADMIN_CONFIG_SERVER_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_BOT_ADMIN_CONFIG_SERVER_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_INTERNAL_TARGET: ip://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_PLATFORM_CHARGER_API_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_PLATFORM_MANAGER_API_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+SERVICE_PLUGINCONFIGAPI_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SKILL_CONFIG_INNER: ip://adp-skill-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+TC_SES_ENDPOINT: ses.internal.tencentcloudapi.com
+TC_SES_REGION: ap-guangzhou
+TC_SES_SECRET_ID: ''
+TC_SES_SECRET_KEY: ''
+TC_SES_SERVICE_ROLE: ADP_QCSLinkedRoleInSESSendMessage
+TC_SES_UIN_MAP:
+  100034032793: 2414531260
+  100038737751: 2414531260
+  187847134637060096: 320000089746
+TC_SMS_ENDPOINT: sms.internal.tencentcloudapi.com
+TC_SMS_REGION: ap-guangzhou
+TC_SMS_SECRET_ID: ''
+TC_SMS_SECRET_KEY: ''
+TC_SMS_SERVICE_ROLE: ADP_QCSLinkedRoleInSMSSendMessages
+TC_SMS_UIN_MAP:
+  100034032793: 2252646423
+  100038737751: 2252646423
+  187847134637060096: 320000089746
+TC_STS_ENDPOINT: sts.internal.tencentcloudapi.com
+TC_STS_REGION: ap-guangzhou
+TDSQL_HOST: ${platform.components.database.main.hosts}
+TDSQL_PASSWORD: ${platform.components.database.main.password}
+TDSQL_PORT: ${platform.components.database.main.port}
+TDSQL_USER: ${platform.components.database.main.user}
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+elasticsearch_name: trpc.elasticsearch.lke.admin
+is_dedicated_cloud: true
+is_private: true
+msg_log_to_kafka:
+- kafka_client: trpc.KEP.msg-log-kafka.700000963993-test
+  name: test
+  uin: 700000963993
+- kafka_client: trpc.KEP.msg-log-kafka.700001751666-test
+  name: test
+  uin: 700001751666

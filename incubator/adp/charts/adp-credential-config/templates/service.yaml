@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: adp-credential-config
+  name: adp-credential-config
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+    - name: tcp-8081
+      port: 8081
+      protocol: TCP
+      targetPort: 8081
+    - name: tcp-9000
+      port: 9000
+      protocol: TCP
+      targetPort: 9000
+    - name: tcp-9001
+      port: 9001
+      protocol: TCP
+      targetPort: 9001
+  selector:
+    app: adp-credential-config
+  sessionAffinity: None
+  type: ClusterIP

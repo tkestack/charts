@@ -1,0 +1,265 @@
+client:
+  filter:
+  - opentelemetry
+  - cle-route-propagator
+  - chat-trace
+  namespace: Test
+  service:
+  - name: mysql.qbot.qbot
+    target: dsn://${RAG_MYSQL_USER}:${RAG_MYSQL_PASSWORD}@tcp(${RAG_MYSQL_HOST}:${RAG_MYSQL_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: tdsql.qbot.qbot
+    target: dsn://${RAG_TDSQL_USER}:${RAG_TDSQL_PASSWORD}@tcp(${RAG_TDSQL_HOST}:${RAG_TDSQL_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.adp.prompt
+    target: dsn://${RAG_ADP_PROMPT_MYSQL_USER}:${RAG_ADP_PROMPT_MYSQL_PASSWORD}@tcp(${RAG_ADP_PROMPT_MYSQL_HOST}:${RAG_ADP_PROMPT_MYSQL_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: redis.qbot.qbot
+    network: tcp
+    password: ${RAG_REDIS_PASSWORD}
+    protocol: redis
+    target: ip://${RAG_REDIS_HOST}:${RAG_REDIS_PORT}
+    timeout: 800
+  - name: redis.lke.limiter
+    network: tcp
+    password: ${RAG_LIMITER_REDIS_PASSWORD}
+    protocol: redis
+    target: ip://${RAG_LIMITER_REDIS_HOST}:${RAG_LIMITER_REDIS_PORT}/${RAG_LIMITER_REDIS_DB}
+    timeout: 800
+  - callee: trpc.KEP.bot_knowledge_config_server.Api
+    namespace: Test
+    protocol: trpc
+    target: ${RAG_KNOWLEDGE_CONFIG_SERVER_TARGET}
+    timeout: 600000
+  - callee: qbot.finance.finance.Finance
+    namespace: Test
+    network: tcp
+    target: ${RAG_FINANCE_SERVER_TARGET}
+    timeout: 30000
+  - callee: trpc.KEP.bot_llm_server.llm
+    namespace: Test
+    network: tcp
+    target: ${RAG_LLM_SERVER_TARGET}
+    timeout: 5000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    namespace: Test
+    protocol: trpc
+    target: ${RAG_ADMIN_CONFIG_SERVER_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_admin_proxy.Api
+    namespace: Test
+    protocol: trpc
+    target: ${RAG_ADMIN_CONFIG_SERVER_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot_workflow_dm_server.WorkflowDm
+    namespace: Test
+    target: ${RAG_WORKFLOW_DM_SERVER_TARGET}
+    timeout: 600000
+  - callee: trpc.KEP.bot-workflow-dm-server.workflow-dm-http
+    namespace: Test
+    network: tcp
+    protocol: http
+    target: ${RAG_WORKFLOW_DM_HTTP_SERVER_TARGET}
+    timeout: 600000
+  - callee: trpc.adp.ai-gateway.api
+    namespace: Test
+    network: tcp
+    protocol: http
+    target: ${RAG_AI_GATEWAY_HTTP_SERVER_TARGET}
+    timeout: 1800000
+  - callee: trpc.KEP.bot_data_statistics_server.Api
+    namespace: Test
+    protocol: trpc
+    target: ${RAG_DATA_STATISTICS_SERVER_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.kb_config.Api
+    namespace: Test
+    protocol: trpc
+    target: ${RAG_KB_CONFIG_SERVER_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.workflow_exec.WorkflowExec
+    namespace: Test
+    target: ${RAG_WORKFLOW_DM_SERVER_TARGET}
+    timeout: 600000
+  - callee: trpc.adp.platform_metrology.Api
+    namespace: Test
+    protocol: trpc
+    target: ${RAG_DATA_STATISTICS_SERVER_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_config.Admin
+    namespace: Test
+    protocol: trpc
+    target: ${APP_CONFIG_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: Test
+    protocol: trpc
+    target: ${RAG_RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: Test
+    protocol: trpc
+    target: ${RAG_PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 6000
+  - callee: trpc.adp.platform_charger.Finance
+    namespace: Test
+    network: tcp
+    protocol: trpc
+    target: ${RAG_FINANCE_SERVER_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${RAG_PLATFORM_MANAGER_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.kb_config.v2.Internal
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${RAG_KB_CONFIG_SERVER_V2_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.kb_config.v2.External
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${RAG_KB_CONFIG_SERVER_V2_EXTERNAL_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.kb_retrieval.DirectIndex
+    namespace: Test
+    target: ${SERVICE_DIRECTINDEX_TARGET}
+    timeout: 30000
+global:
+  container_name: ${POD_NAME}
+  enable_set: false
+  env_name: test
+  full_set_name: adp
+  local_ip: ${POD_IP}
+  namespace: Test
+  serverConnector:
+    joinPoint: ${TRPC_GLOBAL_JOIN_POINT}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  database:
+    redis:
+      default_timeout: 2000
+      idle_timeout: 60000
+      is_wait: true
+      max_active: 5000
+      max_idle: 200
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: rag
+        type: rainbow
+      default_lang: ${I18N_ADP_DEFAULT_LANG}
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      join_point: ${TRPC_SELECTOR_JOIN_POINT}
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  bin_path: /usr/local/trpc/bin/
+  conf_path: ${SERVER_CONF_PATH}
+  data_path: /usr/local/trpc/data/
+  filter:
+  - recovery
+  - cle-route-propagator
+  - i18n-adp
+  - chat-trace
+  - opentelemetry
+  - cos_rewrite
+  server: rag-exec
+  service:
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-rag-server.rpc
+    network: tcp
+    port: 8001
+    protocol: trpc
+    timeout: 30000
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-rag-server.chat
+    network: tcp
+    port: 8000
+    protocol: http
+    server_async: true
+    timeout: 0
+  - ip: ${POD_IP}
+    name: qbot.chat.chat.LoadPromptVersionFromDB
+    network: 0 */2 * * * * ?startAtOnce=1
+    port: 9001
+    protocol: timer
+    timeout: 600000
+  - ip: ${POD_IP}
+    name: qbot.chat.chat.GetRejectAnswer
+    network: 0 */2 * * * * ?startAtOnce=1
+    port: 9002
+    protocol: timer
+    timeout: 600000

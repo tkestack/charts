@@ -1,0 +1,72 @@
+images:
+  otel-clickhouse-apiserver:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/otel-clickhouse-apiserver:amd64_202504081113"
+
+resources:
+  apiserver:
+    great:
+      limits:
+        cpu: 4
+        memory: 8Gi
+      replicas: 2
+      requests:
+        cpu: 2
+        memory: 4Gi
+    large:
+      limits:
+        cpu: 2
+        memory: 4Gi
+      replicas: 2
+      requests:
+        cpu: 1
+        memory: 2Gi
+    medium:
+      limits:
+        cpu: 1
+        memory: 2Gi
+      replicas: 2
+      requests:
+        cpu: 500m
+        memory: 1Gi
+    regular:
+      limits:
+        cpu: 1
+        memory: 1Gi
+      replicas: 1
+      requests:
+        cpu: 500m
+        memory: 512Mi
+  default:
+    great:
+      limits:
+        cpu: 4
+        memory: 8Gi
+      replicas: 2
+      requests:
+        cpu: 2
+        memory: 4Gi
+    large:
+      limits:
+        cpu: 2
+        memory: 4Gi
+      replicas: 2
+      requests:
+        cpu: 1
+        memory: 2Gi
+    medium:
+      limits:
+        cpu: 1
+        memory: 2Gi
+      replicas: 2
+      requests:
+        cpu: 500m
+        memory: 1Gi
+    regular:
+      limits:
+        cpu: 1
+        memory: 1Gi
+      replicas: 1
+      requests:
+        cpu: 500m
+        memory: 512Mi
+

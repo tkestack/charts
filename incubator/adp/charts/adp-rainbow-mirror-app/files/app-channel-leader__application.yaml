@@ -1,0 +1,32 @@
+blacklist:
+  check_interval: 2s
+  nodes: ${BLACKLIST_NODES}
+election:
+  lease_ttl: 5
+  retry_interval: 3s
+etcd_dial_timeout: 5s
+etcd_endpoints: ${ETCD_ENDPOINTS}
+rebalance:
+  auto_migrate:
+    at: ${AUTO_MIGRATE_AT}
+    check_interval: 30s
+    dry_run: ${AUTO_MIGRATE_DRY_RUN}
+    enabled: ${AUTO_MIGRATE_ENABLED}
+    log_sample_channels: 5
+    max_rounds: ${AUTO_MIGRATE_MAX_ROUNDS}
+    round_interval: 300s
+    stable_duration: 3h
+    timezone: Asia/Shanghai
+    window: 120m
+  debounce: 2s
+  full_rebalance_at: ${FULL_REBALANCE_AT}
+  full_rebalance_check_interval: 5s
+  imbalance_min_diff: 50
+  imbalance_threshold: 2
+  no_node_retry_interval: 5s
+  no_node_retry_max: 60s
+  virtual_nodes: 150
+reconcile:
+  interval: 30s
+watcher:
+  reconnect_interval: 2s

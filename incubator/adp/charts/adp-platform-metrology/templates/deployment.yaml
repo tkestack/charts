@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: "adp-platform-metrology"
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -84,6 +84,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: MKL_NUM_THREADS
               value: "2"
             - name: LOG_SPACES
@@ -115,6 +119,11 @@ spec:
             - name: ADP_CHANNEL_UUID
               value: {{ $channelUUID | quote }}
             {{- end }}
+            {{- $channelUin := include "getChannelUin" . -}}
+            {{- if $channelUin }}
+            - name: ADP_UIN
+              value: {{ $channelUin | quote }}
+            {{- end }}
             - name: ADP_CHANNEL_ID
               value: "1"
             - name: ProductType
@@ -136,48 +145,57 @@ spec:
           #command: ["sh","-c", "crond start; touch /var/log/log.txt && tail -f /var/log/log.txt"]
          # command: ["sh", "/usr/local/app/start.sh"]
           name: {{ .Values.appName }}
+          startupProbe:
+            tcpSocket:
+              port: 8000
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
           livenessProbe:
-            failureThreshold: 2
-            initialDelaySeconds: 20
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 8000
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 10
             timeoutSeconds: 2
+            failureThreshold: 3
           readinessProbe:
-            failureThreshold: 2
-            initialDelaySeconds: 2
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 8000
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
             timeoutSeconds: 2
+            failureThreshold: 3
           {{- if eq .Values.global.clusterSize "minimal" }}
           resources:
             limits:
-              cpu: "500m"
-              memory: "1Gi"
+              cpu: "2"
+              memory: "4Gi"
             requests:
-              cpu: "125m"
-              memory: "512Mi"
+              cpu: "1"
+              memory: "2Gi"
           {{- else if eq .Values.global.clusterSize "standard" }}
           resources:
             limits:
-              cpu: "500m"
-              memory: "1Gi"
+              cpu: "2"
+              memory: "4Gi"
             requests:
-              cpu: "250m"
-              memory: "512Mi"
+              cpu: "1"
+              memory: "2Gi"
           {{- else }}
           resources:
             limits:
+              cpu: "2"
+              memory: "4Gi"
+            requests:
               cpu: "1"
               memory: "2Gi"
-            requests:
-              cpu: "500m"
-              memory: "1Gi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/logs
@@ -192,24 +210,18 @@ spec:
             - mountPath: /app/conf/placeholder.yaml
               name: config
               subPath: placeholder.yaml
-            - mountPath: /app/conf/bot-data-statistics-server_en-US.json
-              name: config
-              subPath: bot-data-statistics-server_en-US.json
-            - mountPath: /app/conf/bot-data-statistics-server_zh-CN.json
-              name: config
-              subPath: bot-data-statistics-server_zh-CN.json
-            - mountPath: /app/conf/errors_en-US.json
-              name: config
-              subPath: errors_en-US.json
-            - mountPath: /app/conf/errors_zh-CN.json
-              name: config
-              subPath: errors_zh-CN.json
             - mountPath: /app/conf/infrastructure.yaml
               name: infrastructure
               subPath: infrastructure.yaml
       restartPolicy: Always
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime
@@ -219,7 +231,7 @@ spec:
           name: logdata
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-platform-metrology
+            name: {{ .Release.Name }}-platform-metrology-cm
           name: config
         - configMap:
             defaultMode: 420

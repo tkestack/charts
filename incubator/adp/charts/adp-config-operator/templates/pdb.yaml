@@ -1,0 +1,26 @@
+# 让节点 drain / 集群升级时至少留一个 operator 副本在线：webhook 是 failurePolicy: Fail，
+# 全部副本不可用时 adp-custom-config / adp-service-cm-override 的写入会被拒绝。
+#
+# 只在副本数 >= 2 时渲染：单副本配 PDB 时 eviction 永远返回 429，drain、节点池升级、
+# 自动缩容都会卡到超时——专有云的 drain 多由平台流程自动执行，卡住就是升级失败。
+# maxUnavailable 而不是 minAvailable：副本数调整时不用跟着改。
+# unhealthyPodEvictionPolicy: AlwaysAllow：CrashLoop 的坏副本不计入保护、可以直接驱逐，
+# 避免坏 Pod 反过来卡住 drain（1.27 beta 默认开启、1.31 GA；更老的集群不认这个字段，按版本判断）。
+# 不能带 helm.sh/hook：PDB 是长期资源（scripts/chart-lint.sh 的 LONG_LIVED_KINDS）。
+{{- if ge (int .Values.replicas) 2 }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ .Values.appName }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Values.appName }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.appName }}
+  {{- if semverCompare ">=1.27-0" .Capabilities.KubeVersion.Version }}
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  {{- end }}
+{{- end }}

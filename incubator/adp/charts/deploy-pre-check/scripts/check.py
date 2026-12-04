@@ -535,6 +535,58 @@ def check_object_storage() -> bool:
         print_error(f"COS 验证失败: {e}")
         return False
 
+def _parse_cpu_to_millicores(cpu_str: str) -> int:
+    """解析 K8s CPU quantity 为 millicores"""
+    if not cpu_str:
+        return 0
+    cpu_str = cpu_str.strip()
+    try:
+        if cpu_str.endswith('m'):
+            return int(float(cpu_str[:-1]))
+        return int(float(cpu_str) * 1000)
+    except (ValueError, TypeError):
+        return 0
+
+def _parse_memory_to_ki(mem_str: str) -> int:
+    """解析 K8s memory quantity 为 Ki
+
+    支持二进制后缀 Ki/Mi/Gi/Ti/Pi/Ei（1024 基数）、
+    十进制后缀 n/u/m/k/M/G/T/P/E（1000 基数，注意 m 是 milli=10^-3，
+    K8s 常把小数字节数规范化为 ...m 形式，如 1717986918400m = 1.6Gi）、
+    以及无后缀的字节数。
+    """
+    if not mem_str:
+        return 0
+    mem_str = mem_str.strip()
+    # 二进制后缀（Ki 基数），长后缀先匹配
+    binary_suffixes = [
+        ('Ki', 1), ('Mi', 1024), ('Gi', 1024 ** 2),
+        ('Ti', 1024 ** 3), ('Pi', 1024 ** 4), ('Ei', 1024 ** 5),
+    ]
+    for suffix, multiplier in binary_suffixes:
+        if mem_str.endswith(suffix):
+            try:
+                return int(float(mem_str[:-len(suffix)]) * multiplier)
+            except (ValueError, TypeError):
+                return 0
+    # 十进制后缀（1000 基数，转 Ki 需 /1024）
+    decimal_suffixes = [
+        ('n', 10 ** -9), ('u', 10 ** -6), ('m', 10 ** -3),
+        ('k', 10 ** 3), ('M', 10 ** 6), ('G', 10 ** 9),
+        ('T', 10 ** 12), ('P', 10 ** 15), ('E', 10 ** 18),
+    ]
+    for suffix, multiplier in decimal_suffixes:
+        if mem_str.endswith(suffix):
+            try:
+                return int(float(mem_str[:-1]) * multiplier / 1024)
+            except (ValueError, TypeError):
+                return 0
+    # 无后缀：字节
+    try:
+        return int(float(mem_str) / 1024)
+    except (ValueError, TypeError):
+        return 0
+
 def check_k8s_resources() -> bool:
     """检查 Kubernetes 集群资源"""
     print_header("检查 Kubernetes 集群资源")
@@ -578,36 +630,11 @@ def check_k8s_resources() -> bool:
             allocatable = node.status.allocatable
 
             # CPU (转换为 millicores)
-            cpu_str = allocatable.get('cpu', '0')
-            if cpu_str.endswith('m'):
-                cpu_value = int(cpu_str[:-1])
-            else:
-                try:
-                    cpu_value = int(float(cpu_str) * 1000)
-                except (ValueError, TypeError):
-                    cpu_value = 0
+            cpu_value = _parse_cpu_to_millicores(allocatable.get('cpu', '0'))
             total_allocatable_cpu += cpu_value
 
             # Memory (转换为 Ki)
-            mem_str = allocatable.get('memory', '0')
-            if mem_str.endswith('Ki'):
-                mem_value = int(mem_str[:-2])
-            elif mem_str.endswith('Mi'):
-                mem_value = int(mem_str[:-2]) * 1024
-            elif mem_str.endswith('Gi'):
-                mem_value = int(mem_str[:-2]) * 1048576
-            elif mem_str.endswith('M'):
-                # 处理 M 后缀（等同于 Mi）
-                mem_value = int(mem_str[:-1]) * 1024
-            elif mem_str.endswith('G'):
-                # 处理 G 后缀（等同于 Gi）
-                mem_value = int(mem_str[:-1]) * 1048576
-            elif mem_str.endswith('K'):
-                # 处理 K 后缀（等同于 Ki）
-                mem_value = int(mem_str[:-1])
-            else:
-                # 假设是字节，转换为 Ki
-                mem_value = int(mem_str) // 1024 if mem_str.isdigit() else 0
+            mem_value = _parse_memory_to_ki(allocatable.get('memory', '0'))
             total_allocatable_memory += mem_value
 
         # 获取所有 Pod 的资源请求
@@ -627,33 +654,12 @@ def check_k8s_resources() -> bool:
                     # CPU
                     cpu_str = requests.get('cpu', '0')
                     if cpu_str:
-                        if cpu_str.endswith('m'):
-                            cpu_value = int(cpu_str[:-1])
-                        else:
-                            cpu_value = int(float(cpu_str) * 1000)
-                        total_requested_cpu += cpu_value
+                        total_requested_cpu += _parse_cpu_to_millicores(cpu_str)
 
                     # Memory
                     mem_str = requests.get('memory', '0')
                     if mem_str:
-                        if mem_str.endswith('Ki'):
-                            mem_value = int(mem_str[:-2])
-                        elif mem_str.endswith('Mi'):
-                            mem_value = int(mem_str[:-2]) * 1024
-                        elif mem_str.endswith('Gi'):
-                            mem_value = int(mem_str[:-2]) * 1048576
-                        elif mem_str.endswith('M'):
-                            # 处理 M 后缀（等同于 Mi）
-                            mem_value = int(mem_str[:-1]) * 1024
-                        elif mem_str.endswith('G'):
-                            # 处理 G 后缀（等同于 Gi）
-                            mem_value = int(mem_str[:-1]) * 1048576
-                        elif mem_str.endswith('K'):
-                            # 处理 K 后缀（等同于 Ki）
-                            mem_value = int(mem_str[:-1])
-                        else:
-                            mem_value = int(mem_str) // 1024
-                        total_requested_memory += mem_value
+                        total_requested_memory += _parse_memory_to_ki(mem_str)
 
         # 计算可用资源
         available_cpu = total_allocatable_cpu - total_requested_cpu

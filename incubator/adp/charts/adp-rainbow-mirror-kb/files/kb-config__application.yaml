@@ -1,0 +1,764 @@
+ai_conf:
+  product_type: lke
+  super_admin_uin: ${APPLICATION_AI_CONF_SUPER_ADMIN_UIN}
+async_task_quota_config: ${ASYNC_TASK_QUOTA_CONFIG}
+attribute_label:
+  attr_key_regx: ^[a-zA-Z]([A-Za-z_]){0,29}$
+  attr_limit: 100
+  attr_name_max_len: 50
+  doc_attr_label_limit: 500
+  doc_attr_limit: 10
+  execl_head: ${APPLICATION_ATTRIBUTE_LABEL_EXECL_HEAD}
+  full_label_desc: 全部
+  full_label_value: default
+  general_vector_attr_key: general_vector
+  general_vector_attr_key_map:
+    CorpusID: 语料ID
+    CorpusValue: 语料内容
+    DocID: 文档ID
+    IntentID: 意图ID
+    SessionID: 会话ID
+    _sys_str_qa_flag: 系统标签(for相似问场景)
+    _sys_str_qa_id: 标识相似问的qaId
+    entityID: 实例ID(不同业务来源)
+    entity_id: 实体ID
+    entryName: 词条名称
+    fea_id: 特征ID
+    general_vector: 通用标识
+    group_id: 向量接入层做group聚合用
+    id: 唯一标志字段
+    vector: 向量字段
+  label_limit: 5000
+  label_name_max_len: 50
+  max_row: 10000
+  min_row: 1
+  qa_attr_label_limit: 500
+  qa_attr_limit: 10
+  redis_expire_second: 86400
+  similar_label_limit: 50
+  similar_label_max_len: 50
+audit_switch: ${CONTENTSECURITY_AUDITSWITCH}
+cloud_apis: ${APPLICATION_CLOUD_APIS}
+cloud_doc_parse_polling:
+  batch_size: 100
+  dist_lock_expire: 5m
+  dist_lock_retry_times: 3
+  download_timeout: 600s
+  enable_dist_lock: true
+  enabled: true
+  max_file_size: 524288000
+  max_retry_times: 3
+  max_timeout: 1800s
+  temp_dir: /tmp/cloud_doc_parse
+connector_config:
+  capability_configs: ${APPLICATION_CONNECTOR_CAPABILITY}
+  custom_connector: ${APPLICATION_CUSTOM_CONNECTOR}
+  enable_unadded_candidates: true
+  preset_connectors: ${APPLICATION_PRESET_CONNECTORS}
+  unadded_custom_candidate_limit: 100
+corp_max_char_size: 5000000
+corp_max_token_usage: 5000000
+cos_document_config: ${APPLICATION_COS_DOCUMENT_CONFIG}
+cron_task:
+  export_qa_task:
+    max_qa_count: 100000
+  qa_similar_task:
+    page_size: 200
+    wait_a_moment: 30s
+data_migration_config: ${APPLICATION_DATA_MIGRATION_CONFIG}
+database: ${APPLICATION_DATABASE}
+db_source: ${APPLICATION_DB_SOURCE}
+deep_seek_conf:
+  model_has_think:
+  - lke-deepseek-r1
+  - lke-deepseek-r1-vip
+  - lke-deepseek-r1-lichan
+  - lke-deepseek-r1-0528
+  no_think_model_params: '{"seed": 0, "top_p": 1, "temperature": 0, "max_tokens":
+    1000, "remove_cot": true}'
+  no_think_prompt: ${APPLICATION_DEEP_SEEK_CONF_NO_THINK_PROMPT}
+delete_chunk_size: 100
+demo_mode: ${APPLICATION_DEMO_MODE}
+disable_html: false
+doc_parse_error:
+  10001:
+    is_allow_retry: false
+    msg: 文件格式错误，请修改文件格式重新导入。
+  10002:
+    is_allow_retry: false
+    msg: crc校验错误，请检查文件的CosHash值是否符合参数要求。
+  10003:
+    is_allow_retry: false
+    msg: 文件名过长，请修改文件名后重新导入。
+  10004:
+    is_allow_retry: true
+    msg: 系统错误。
+doc_parse_error_default:
+  is_allow_retry: true
+  msg: 系统错误。
+doc_parse_stop:
+  is_allow_retry: true
+  msg: 手动终止解析。
+doc_placeholder:
+  img: https://I%d
+  link: https://L%d
+doc_preview: ${APPLICATION_DOC_PREVIEW}
+doc_preview_type: 0
+doc_qa:
+  answer:
+    max_length: 6000
+    min_length: 1
+  answer_regexp: ${APPLICATION_DOC_QA_ANSWER_REGEXP}
+  cate_node_limit: 3000
+  custom_param:
+    max_length: 500
+    min_length: 0
+  generate_qa_limit: 20
+  import_max_length: 10000
+  qa_cate:
+    max_length: ${APPLICATION_DOC_QA_QA_CATE_MAX_LENGTH}
+    min_length: 1
+  question:
+    max_length: 2000
+    min_length: 1
+  question_desc:
+    max_length: 1000
+    min_length: 0
+  question_regexp: ${APPLICATION_DOC_QA_QUESTION_REGEXP}
+  resume_batch_size: ${APPLICATION_DOC_QA_RESUME_BATCH_SIZE}
+  resume_max_count_limit: 1500
+  similar_question:
+    max_length: 500
+    min_length: 1
+  similar_question_llm_regexp:
+  - ^问：
+  - '^问:'
+  similar_question_model_name: ${SIMILAR_QUESTION_MODEL_NAME}
+  similar_question_num_limit: 100
+  similar_question_prompt: ${APPLICATION_DOC_QA_SIMILAR_QUESTION_PROMPT}
+easy_graph_config: ${APPLICATION_EASY_GRAPH_CONFIG}
+elastic_search_config: ${APPLICATION_ELASTIC_SEARCH_CONFIG}
+embedding_config:
+  custom_version: 10000
+  default_version: ${APPLICATION_EMBEDDING_CONFIG_DEFAULT_VERSION}
+  embedding_model_mapping: ${APPLICATION_EMBEDDING_CONFIG_EMBEDDING_MODEL_MAPPING}
+  embedding_model_version: ${APPLICATION_EMBEDDING_CONFIG_EMBEDDING_MODEL_VERSION}
+es_index_name_config: ${APPLICATION_ES_INDEX_NAME_CONFIG}
+es_instance_config: ${APPLICATION_ES_INSTANCE_CONFIG}
+es_search:
+  attribute_enable_es: ${APPLICATION_ES_SEARCH_ATTRIBUTE_ENABLE_ES}
+  wildcard_time_timeout_ms: 1000
+exceed_knowledge_resume_config: ${APPLICATION_EXCEED_KNOWLEDGE_RESUME_CONFIG}
+feature_flags:
+  use_file_type_registry: false
+file_audit_switch: ${APPLICATION_FILE_AUDIT_SWITCH}
+finance: ${APPLICATION_FINANCE}
+free_preview: ${FREE_PREVIEW}
+get_ids_chunk_size: 50000
+get_nodes_chunk: 200
+gorm_debug: ${APPLICATION_GORM_DEBUG}
+graph_config: ${APPLICATION_GRAPH_CONFIG}
+high_light_threshold: 7
+insert_nodes_chunk: 100
+jnsgw_config: ${APPLICATION_JNSGW_CONFIG}
+kb_config_type2_default_model: ${APPLICATION_KB_CONFIG_TYPE2_DEFAULT_MODEL}
+kb_model_config_item: ${APPLICATION_KB_MODEL_CONFIG_ITEM}
+kb_package_config: ${APPLICATION_KB_PACKAGE_CONFIG}
+kb_schema_export_env: ${APPLICATION_KB_SCHEMA_EXPORT_ENV}
+knowledge_base_config:
+  enable_retrieval_router: true
+learning_config: ${APPLICATION_LEARNING_CONFIG}
+max_export_batch_size: 2000
+max_export_count: 100000
+meta_config: ${META_CONFIG}
+notification: ${APPLICATION_NOTIFICATION}
+offline_short_url_scheme: ${APPLICATION_OFFLINE_SHORT_URL_SCHEME}
+org_data_max_length: ${APPLICATION_ORG_DATA_MAX_LENGTH}
+page_content_max_length: 1800
+preview_url_root_url: ${APPLICATION_PREVIEW_URL_ROOT_URL}
+publish_param_config:
+  batch_add_nodes_size: 100
+  batch_add_vector_size: 100
+  delete_batch_size: 100
+  embedding_batch_size: 20
+  image_embedding_batch_size: 10
+  kv_node_batch_size: 100
+  notify_batch_size: 3
+  retry_times: 2
+qa_audit_switch: false
+qa_extract_model_name: ${QA_EXTRACT_MODEL_NAME}
+real_time_doc_config:
+  is_clarifying: ${APPLICATION_REAL_TIME_DOC_CONFIG_IS_CLARIFYING}
+  prompt: ${APPLICATION_REAL_TIME_DOC_CONFIG_PROMPT}
+realtime_short_url_scheme: ${APPLICATION_REALTIME_SHORT_URL_SCHEME}
+release_param_config:
+  batch_add_nodes_size: 100
+  batch_delete_nodes_size: 100
+  batch_process_concurrency: 10
+  create_release_batch_size: 150
+  create_release_concurrency: 10
+  get_ids_chunk_size: 500
+  get_releasing_record_size: 2500
+  notify_batch_size: 3
+  release_record_batch_size: 500
+  release_record_concurrency: 10
+  retry_times: 2
+retrieval_config_expiration: 86400
+robot_default:
+  app_default_model:
+    classify:
+    - alias_name: 精调知识大模型标准版
+      desc: null
+      history_limit: 0
+      history_words_limit: 0
+      name: cs-normal
+      prompt: |-
+        你是一个人工智能专家，尤其擅长进行多轮对话分析。分析"对话内容"，提取对话中的标签信息。
+        # 待抽取标签及标签说明：
+        {{range $i1, $e1 := .Tags -}}
+        {{add1 $i1}}. {{$e1.Name}}
+          {{add1 $i1}}.1 标签描述: {{$e1.Description}}
+          {{add1 $i1}}.2 标签取值范围: {{join "," $e1.Values}}
+        {{end}}
+
+        分析结果以json格式返回，结果格式示例:{
+        {{- range $i, $e := .Tags -}}
+          "{{.Name}}":["{{join "\",\"" .Values}}"]
+          {{- if ne (add1 $i) (len $.Tags)}},{{end -}}
+        {{- end -}}
+        }, 未提及的标签无需返回
+
+        # 对话内容
+        {{.Question}}
+
+        # 答案:
+      prompt_words_limit: 4000
+    - alias_name: 精调知识大模型高级版
+      desc: null
+      history_limit: 0
+      history_words_limit: 0
+      is_default: true
+      name: cs-normal-70b
+      prompt: |-
+        你是一个人工智能专家，尤其擅长进行多轮对话分析。分析"对话内容"，提取对话中的标签信息。
+        # 待抽取标签及标签说明：
+        {{range $i1, $e1 := .Tags -}}
+        {{add1 $i1}}. {{$e1.Name}}
+          {{add1 $i1}}.1 标签描述: {{$e1.Description}}
+          {{add1 $i1}}.2 标签取值范围: {{join "," $e1.Values}}
+        {{end}}
+
+        分析结果以json格式返回，结果格式示例:{
+        {{- range $i, $e := .Tags -}}
+          "{{.Name}}":["{{join "\",\"" .Values}}"]
+          {{- if ne (add1 $i) (len $.Tags)}},{{end -}}
+        {{- end -}}
+        }, 未提及的标签无需返回
+
+        # 对话内容
+        {{.Question}}
+
+        # 答案:
+      prompt_words_limit: 4000
+    - alias_name: 金融行业大模型标准版
+      desc: null
+      history_limit: 0
+      history_words_limit: 0
+      name: finance-13b
+      prompt: |-
+        你是一个人工智能专家，尤其擅长进行多轮对话分析。分析"对话内容"，提取对话中的标签信息。
+        # 待抽取标签及标签说明：
+        {{range $i1, $e1 := .Tags -}}
+        {{add1 $i1}}. {{$e1.Name}}
+          {{add1 $i1}}.1 标签描述: {{$e1.Description}}
+          {{add1 $i1}}.2 标签取值范围: {{join "," $e1.Values}}
+        {{end}}
+
+        分析结果以json格式返回，结果格式示例:{
+        {{- range $i, $e := .Tags -}}
+          "{{.Name}}":["{{join "\",\"" .Values}}"]
+          {{- if ne (add1 $i) (len $.Tags)}},{{end -}}
+        {{- end -}}
+        }, 未提及的标签无需返回
+
+        # 对话内容
+        {{.Question}}
+
+        # 答案:
+      prompt_words_limit: 4000
+    knowledge_qa:
+    - alias_name: 精调知识大模型标准版
+      desc: null
+      name: cs-normal
+    - alias_name: 精调知识大模型高级版
+      desc: null
+      is_default: true
+      name: cs-normal-70b
+    - alias_name: 混元大模型标准版
+      desc: null
+      name: hunyuan-13B
+    - alias_name: 混元大模型高级版
+      desc: null
+      name: hunyuan
+    - alias_name: 金融行业大模型标准版
+      desc: null
+      name: finance-13b
+    - alias_name: 医学行业大模型标准版
+      desc: null
+      name: medical-6b
+    summary:
+    - alias_name: 精调知识大模型标准版
+      desc: null
+      history_limit: 0
+      history_words_limit: 0
+      is_default: true
+      name: cs-normal
+      prompt: |-
+        根据下面对话，进行摘要
+        {{.SummaryRequireCommand}}
+        {{.Question}}
+      prompt_words_limit: 4000
+    - alias_name: 金融行业大模型标准版
+      desc: null
+      history_limit: 0
+      history_words_limit: 0
+      name: finance-13b
+      prompt: |-
+        根据下面对话，进行摘要
+        {{.SummaryRequireCommand}}
+        {{.Question}}
+      prompt_words_limit: 4000
+  app_model:
+    classify_model:
+      classify_extract:
+        history_limit: 0
+        history_words_limit: 0
+        is_enabled: true
+        model_name: cs-normal
+        prompt: |-
+          你是一个人工智能专家，尤其擅长进行多轮对话分析。分析"对话内容"，提取对话中的标签信息。
+          # 待抽取标签及标签说明：
+          {{range $i1, $e1 := .Tags -}}
+          {{add1 $i1}}. {{$e1.Name}}
+            {{add1 $i1}}.1 标签描述: {{$e1.Description}}
+            {{add1 $i1}}.2 标签取值范围: {{join "," $e1.Values}}
+          {{end}}
+
+          分析结果以json格式返回，结果格式示例:{
+          {{- range $i, $e := .Tags -}}
+            "{{.Name}}":["{{join "\",\"" .Values}}"]
+            {{- if ne (add1 $i) (len $.Tags)}},{{end -}}
+          {{- end -}}
+          }, 未提及的标签无需返回
+
+          # 对话内容
+          {{.Question}}
+          # 答案:
+        prompt_words_limit: 4000
+    knowledge_qa_model:
+      abstract:
+        history_limit: 200
+        history_words_limit: 2000
+        is_enabled: true
+        model_name: cs-normal
+        prompt: |-
+          这是一段访客和客服之间的对话记录：
+          {{- range $i, $el := .Histories}}
+            {{if eq .Role 1}}客服{{else}}访客{{end}}：{{.Content}}
+          {{- end}}
+
+          请用简洁的语言总结以上对话。
+        prompt_words_limit: 3800
+      intent_recognize:
+        history_limit: 0
+        history_words_limit: 0
+        is_enabled: true
+        model_name: cs-intention
+        prompt: |-
+          理解问题的内容并判断问题的相关意图，请在以下几个选项中选择一个最可能相关意图：聊天，模型关系，模型原理，模型信息，转人工，翻译，写作，摘要，古诗词，现代诗词，成语，地理，天文，垃圾分类，号码归属，汽车知识，金融知识，税务知识，知识问答，音乐，赛事，股票，黄历，节日和时间，新闻，天气，星座，代码，数学计算，表格问题，逻辑推理，角色扮演，阅读回答，文件查找，筛选推荐。如果输入的问题和以上意图都不相关，也就是说上面的选项里没有合适的，则输出其他。
+          询问bot与其他大模型的关系，例如“你和GPT4的差距是什么”，属于“模型关系”。询问bot的底层训练原理，包括模型结构，训练数据，发明团队，例如“你用了什么预训练数据“，属于”模型原理“。询问bot的身份、能力，发明时间等，例如“你能够为用户做什么”，属于“模型信息”。需要人工解决问题或者对bot回答表示不满意等，属于“转人工”。询问歌曲的“演唱、作曲、作词、演奏、合唱”问题，询问“歌手、乐队、乐团、男团、女团”的问题，询问“片头曲、片尾曲、插曲、宣传曲、主题曲、金曲奖、歌手奖、音乐奖”的问题，例如“2021年金曲奖最佳男歌手是谁”，属于“音乐”。询问某天公司的具体股价、股价走势、上涨情况、交易量、汇率，例如“2019年1月1日谷歌股票的最低和最高价格”，属于“股票”。询问一些知识问答，需要额外的信息来辅助回答，例如“兵马俑有几个区域”，“你们的电话是多少”，需要其他信息补充回答，属于“知识问答”。\给定一段文字，要求根据文字内容对问题进行回答，例如“根据下文内容回答问题”，属于“阅读回答”。给出一定条件，要求根据条件筛选输出相关内容并回答，例如“帮我推荐一些闵行区的房子”，属于“筛选推荐”。例如：判断“根据下文内容回答问题”需要阅读给定文字并给出答案，所以相关意图是阅读回答，输出“阅读回答”。判断“歌手蔡依林有过什么代表作”相关意图是音乐，输出“音乐”。判断”我要找真人“的相关意图是转人工，输出：“转人工”。判断“写一个冒泡排序”相关意图是代码，输出：“代码”。判断“上海在中国的哪个方位”相关意图是地理，输出：“地理”。判断“兵马俑有几个区域”需要具备一些知识，所以相关意图是知识问答，输出：“知识问答”。判断”阿苏妲己哦额请叫我日“与以上所有的意图都不相关，直接输出其他。
+          问题：{{.Question}}
+        prompt_words_limit: 3800
+      normal_evaluation:
+        history_limit: 0
+        history_words_limit: 0
+        is_enabled: true
+        model_name: cs-normal-evaluation
+        prompt: |-
+          基于以下已知信息，简洁和专业的来回答用户的问题。如果无法从中得到答案，忽略文段内容并用中文回答用户问题。
+          已知内容:
+          {{range $i, $el := .Docs}}{{if eq .DocType 1 -}}{{.Question}} {{.Answer}}{{else if eq .DocType 4 -}}{{.Question}} {{.Answer}}{{- else -}}{{.OrgData}}{{- end}}
+          {{end}}
+          问题:
+          {{.Question}}
+        prompt_words_limit: 3800
+      normal_message:
+        history_limit: 5
+        history_words_limit: 2000
+        is_enabled: true
+        model_name: cs-normal
+        prompt: |-
+          {{- if gt (len .Docs) 0 -}}
+          基于以下已知信息，简洁和专业的来回答用户的问题。如果无法从中得到答案，忽略文段内容并用中文回答用户问题。
+          已知内容:<$!truN#cAte+>
+            {{range $i, $el := .Docs -}}
+              {{- if or (eq .DocType 1) (eq .DocType 4) -}}
+                {{.Question}} {{.Answer}}
+              {{- else -}}
+                {{.OrgData}}
+              {{- end}}
+            {{end}}<-truN#cAte!$>
+          问题:
+          {{end -}}
+          {{.Question}}
+        prompt_words_limit: 5000
+      normal_message_non_general_knowledge:
+        history_limit: 5
+        history_words_limit: 2000
+        is_enabled: true
+        model_name: cs-normal
+        prompt: |-
+          {{- if gt (len .Docs) 0 -}}
+          基于以下已知信息，简洁和专业的来回答用户的问题。如果无法从中得到答案，则直接回复对不起已知信息和问题无关，并说明原因。
+          已知内容:<$!truN#cAte+>
+            {{range $i, $el := .Docs -}}
+              {{- if or (eq .DocType 1) (eq .DocType 4) -}}
+                {{.Question}} {{.Answer}}
+              {{- else -}}
+                {{.OrgData}}
+              {{- end}}
+            {{end}}<-truN#cAte!$>
+          问题:
+          {{end -}}
+          {{.Question}}
+          如果无法从中得到答案，则直接回复对不起已知信息和问题无关，并说明原因。
+        prompt_words_limit: 5000
+      qa_extract:
+        history_limit: 0
+        history_words_limit: 0
+        is_enabled: true
+        model_name: cs-normal
+        prompt: |-
+          根据下文生成多个问答对：
+          {{.Content}}
+        prompt_words_limit: 7800
+      query_rewrite:
+        history_limit: 5
+        history_words_limit: 0
+        is_enabled: true
+        model_name: cs-rewrite
+        prompt: |-
+          {{- $c := 0 -}}
+          {{- range $i, $el := .MultiRoundHistories -}}
+          问题{{add $c 1}}：{{index $el 0}}
+          答案{{add $c 1}}：{{index $el 1}}
+            {{$c = add $c 1 -}}
+          {{end -}}
+          根据以上问答内容理解以下问题意图，并将问题以完整的形式输出。
+          问题{{add $c 1}}：{{.Question}}
+        prompt_words_limit: 3800
+      rerank:
+        is_enabled: true
+        model_name: sn-reranker-large-v0.4
+        prompt: '{{.Question}}'
+        prompt_words_limit: 3800
+      summary:
+        history_limit: 200
+        history_words_limit: 2000
+        is_enabled: true
+        model_name: cs-normal
+        prompt: |-
+          这是一段访客和客服之间的对话记录：
+          {{- range $i, $el := .Histories}}
+            {{if eq .Role 1}}客服{{else}}访客{{end}}：{{.Content}}
+          {{- end}}
+
+          请用简洁的语言总结以上对话。
+        prompt_words_limit: 3800
+      transfer:
+        history_limit: 0
+        history_words_limit: 0
+        is_enabled: true
+        model_name: cs-normal
+        prompt: |-
+          判断下面文本的意图，是否转人工。如果转人工，输出转人工；否则输出非人工。
+            {{.Question}}
+        prompt_words_limit: 3800
+    summary_model:
+      summary_recognize:
+        history_limit: 0
+        history_words_limit: 0
+        is_enabled: true
+        model_name: cs-normal
+        prompt: |-
+          根据下面对话，进行摘要
+          {{.SummaryRequireCommand}}
+          {{.Question}}
+        prompt_words_limit: 4000
+  app_names:
+    classify: 标签提取应用
+    knowledge_qa: 知识库问答应用
+    summary: 知识摘要应用
+  avatar: /qbot/public/avatar.png
+  bare_answer: 作为一个智能助手，针对您这个问题，我所提供的答案或建议可能会存在不准确的地方。建议您转到人工，由专业顾问为您提供服务。
+  batch_download_doc_max_limit: 15
+  bot_max_char_size: 400000000
+  bot_max_char_size_white_list: ${APPLICATION_ROBOT_DEFAULT_BOT_MAX_CHAR_SIZE_WHITE_LIST}
+  default_doc_split:
+    doc:
+      merger_config:
+        merger: amount
+        merger_amount_config:
+          head_overlap_size: 0
+          page_content_size: 16
+          table_head_overlap_size: 1
+          table_page_content_length: 800
+          table_tail_overlap_size: 0
+          tail_overlap_size: 2
+      parser_config:
+        single_paragraph: true
+        split_sub_table: true
+      pattern_splitter_config:
+        regexp_json: '{"SplitMode":{"zhangtiao":["(^第.{1,6}?章)","(^第.{1,6}?条)"],"dunhao":["(^[一二三四五六七八九十
+          ]+、)","(（[ 零一二三四五六七八九十百]+）)"],"none":["(^21d43jd73hk73jd93)"]},"SplitSequence":["zhangtiao","dunhao","none"],"TitleMaxLength":100,"RechunkHeadOverlapSizeForPattern":1,"RechunkTailOverlapSizeForPattern":4,"ReplaceWords":[["(","（"],[")","）"]]}'
+      rechunk_config:
+        head_overlap_size: 2
+        tail_overlap_size: 2
+        trim_by_symbols:
+        - 。
+        - ？
+        - ！
+        - |2+
+
+        - ；
+        - '!'
+        - ;
+        - '?'
+        - 、
+        - ，
+      splitter_config:
+        splitter: token
+        splitter_token_config:
+          enable_image: true
+          enable_table: true
+          mini_chunk_length: 50
+    qa:
+      merger_config:
+        merger: length
+        merger_length_config:
+          head_overlap_length: 0
+          page_content_length: 7800
+          table_head_overlap_length: 0
+          table_page_content_length: 7800
+          table_tail_overlap_length: 0
+          tail_overlap_length: 0
+      parser_config:
+        single_paragraph: true
+        split_sub_table: false
+      rechunk_config:
+        head_overlap_size: 2
+        tail_overlap_size: 2
+        trim_by_symbols:
+        - 。
+        - ？
+        - ！
+        - |2+
+
+        - ；
+        - '!'
+        - ;
+        - '?'
+      splitter_config:
+        splitter: sentence
+        splitter_sentence_config:
+          enable_image: true
+          enable_table: true
+          max_mini_chunk_length: 1000
+          sentence_symbols:
+          - 。
+          - ？
+          - ！
+          - |2+
+
+          - ；
+          - '!'
+          - ;
+          - '?'
+  doc_release_max_limit: ${DOC_RELEASE_MAX_LIMIT}
+  doc_to_qa_max_char_size: 1500000
+  embedding: ${APPLICATION_ROBOT_DEFAULT_EMBEDDING}
+  expire_time: 7
+  file_type_size: ${APPLICATION_ROBOT_DEFAULT_FILE_TYPE_SIZE}
+  filters:
+    match_refer:
+      filter:
+      - doc_type: 1
+        rouge_score:
+          f: 0.3
+          p: 0.35
+          r: 0.35
+        top_n: 3
+      - doc_type: 2
+        rouge_score:
+          f: 0.3
+          p: 0.35
+          r: 0.35
+        top_n: 3
+      top_n: 3
+    rerank:
+      top_n: 20
+    search_engine:
+      filter:
+      - confidence: 0.8
+        doc_type: 4
+        top_n: 5
+      top_n: 5
+    search_global:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 8
+        top_n: 1
+      top_n: 1
+    search_global_all:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 8
+        top_n: 99
+      top_n: 99
+    search_preview:
+      filter:
+      - confidence: 0.7
+        doc_type: 1
+        index_id: 2
+        top_n: 3
+      - confidence: 0.8
+        doc_type: 4
+        index_id: 7
+        top_n: 5
+      - confidence: 0.2
+        doc_type: 2
+        index_id: 4
+        top_n: 5
+      - confidence: 0
+        doc_type: 5
+        index_id: 0
+        top_n: 0
+      - confidence: 0
+        doc_type: 8
+        index_id: 0
+        top_n: 0
+      top_n: 15
+    search_preview_question:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 2
+        top_n: 1
+      skip_rechunk: ${APPLICATION_ROBOT_DEFAULT_FILTERS_SEARCH_PREVIEW_QUESTION_SKIP_RECHUNK}
+      top_n: 1
+    search_rejected_question_preview:
+      filter:
+      - confidence: 0.93
+        doc_type: 3
+        index_id: 6
+        top_n: 5
+      top_n: 5
+    search_rejected_question_release:
+      filter:
+      - confidence: 0.93
+        doc_type: 3
+        top_n: 5
+      top_n: 5
+    search_release:
+      filter:
+      - confidence: 0.7
+        doc_type: 1
+        top_n: 3
+      - confidence: 0.8
+        doc_type: 4
+        top_n: 5
+      - confidence: 0.2
+        doc_type: 2
+        top_n: 5
+      - confidence: 0
+        doc_type: 5
+        top_n: 0
+      - confidence: 0
+        doc_type: 8
+        top_n: 0
+      top_n: 15
+    search_release_question:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        top_n: 1
+      skip_rechunk: ${APPLICATION_ROBOT_DEFAULT_FILTERS_SEARCH_RELEASE_QUESTION_SKIP_RECHUNK}
+      top_n: 1
+  greeting: null
+  max_char_size: 15000000
+  max_file_size: 209715200
+  name: 企点智能客服
+  parse_strategy: 1
+  qa_release_max_limit: 50000
+  role_custom_models: ${APPLICATION_ROBOT_DEFAULT_ROLE_CUSTOM_MODELS}
+  role_description: null
+  search_vector:
+    confidence: 0.999
+    top_n: 3
+  transfer_keywords:
+  - 转人工
+  - 人工
+  - 人工客服
+sample_rule: ${APPLICATION_SAMPLE_RULE}
+sample_test: ${APPLICATION_SAMPLE_TEST}
+sec_api:
+  enable: ${GLOBAL_SEC_API_ENABLE}
+share_knowledge_config:
+  default_qa_extract_model: ${APPLICATION_SHARE_KNOWLEDGE_CONFIG_DEFAULT_QA_EXTRACT_MODEL}
+short_url_root_url: ${APPLICATION_SHORT_URL_ROOT_URL}
+splicing_intervene_doc_path: /tmp
+sse_conn_options: ${APPLICATION_SSE_CONN_OPTIONS}
+storage: ${APPLICATION_STORAGE}
+stream_save_doc:
+  max_file_size: 20971520
+  need_delete_realtime_doc: false
+  parse_timeout: 1
+  real_time_doc_stage_time: 180
+supported_doc_source:
+- 0
+- 1
+- 2
+- 3
+- 20
+- 21
+- 22
+- 23
+- 24
+- 27
+- 28
+- 29
+- 30
+- 100
+synonyms: ${APPLICATION_SYNONYMS}
+task_clean_enable: ${APPLICATION_TASK_CLEAN_ENABLE}
+task_clean_end_hour: ${APPLICATION_TASK_CLEAN_END_HOUR}
+task_clean_slow_threshold: ${APPLICATION_TASK_CLEAN_SLOW_THRESHOLD}
+task_clean_start_hour: ${APPLICATION_TASK_CLEAN_START_HOUR}
+task_delete_batch_interval: ${APPLICATION_TASK_DELETE_BATCH_INTERVAL}
+task_fetch_num: 100
+task_fetch_period: 5s
+task_fetch_timeout: 5s
+task_keep_rows: ${APPLICATION_TASK_KEEP_ROWS}
+task_prefix: knowledge:task
+tasks: ${APPLICATION_TASKS}
+text_2_sql_page_content_max_length: 10000
+third_doc_config: ${APPLICATION_THIRD_DOC_CONFIG}
+use_platform_storage_credential: true
+user_avatar: ${APPLICATION_USER_AVATAR}
+vector_sync:
+  concurrent: 3
+  limit: 1000
+  time_before: 5m
+video_audit_switch: ${APPLICATION_VIDEO_AUDIT_SWITCH}

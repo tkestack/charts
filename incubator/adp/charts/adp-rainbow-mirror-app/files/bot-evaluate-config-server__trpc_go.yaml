@@ -1,0 +1,238 @@
+client:
+  filter:
+  - cle-route-propagator
+  - opentelemetry
+  service:
+  - name: mysql.tcadp.evalution
+    target: ${MYSQL_TCADP_EVALUTION}
+  - name: tdsql.tcadp.evalution
+    target: ${TDSQL_TCADP_EVALUTION}
+  - name: redis.tcadp.evalution
+    namespace: ${NAMESPACE}
+    target: ${REDIS_TCADP_EVALUTION}
+    timeout: 5000
+  - callee: trpc.KEP.bot_admin_config_server.Login
+    protocol: trpc
+    target: ${TARGET_BOT_ADMIN_LOGIN}
+    timeout: 20000
+  - callee: trpc.adp.platform_content_moderation.Infosec
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${TARGET_CONTENT_MODERATION}
+    timeout: 3000
+  - callee: trpc.adp.app_admin_proxy.Api
+    protocol: trpc
+    target: ${TARGET_BOT_ADMIN_API}
+    timeout: 20000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    protocol: trpc
+    target: ${TARGET_BOT_ADMIN_API}
+    timeout: 20000
+  - name: trpc.http.cos.Access
+    namespace: ${COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${TARGET_COS_ACCESS}
+    timeout: ${CLIENT_COS_ACCESS_TIMEOUT}
+  - callee: trpc.KEP.code_interpreter_dispatcher.CodeExec
+    protocol: trpc
+    target: ${TARGET_CODE_EXEC}
+    timeout: 60000
+  - callee: trpc.KEP.ai-gateway.Api
+    network: tcp
+    protocol: http
+    target: ${TARGET_AI_GATEWAY}
+    timeout: 1200000
+  - callee: qbot.finance.finance.Finance
+    protocol: trpc
+    target: ${TARGET_FINANCE}
+    timeout: 30000
+  - name: redis.lke.limiter
+    network: tcp
+    protocol: redis
+    target: ${REDIS_LKE_LIMITER}
+    timeout: ${CLIENT_REDIS_LKE_LIMITER_TIMEOUT}
+  - callee: trpc.adp.platform_manager.Admin
+    name: trpc.adp.platform-manager.Admin
+    protocol: trpc
+    target: ${TARGET_PLATFORM_ADMIN}
+    timeout: 5000
+  - callee: trpc.adp.platform_manager.Login
+    protocol: trpc
+    target: ${TARGET_PLATFORM_LOGIN}
+    timeout: 6000
+  - callee: trpc.adp.platform_charger.Finance
+    network: tcp
+    protocol: trpc
+    target: ${TARGET_FINANCE}
+    timeout: 20000
+  - callee: trpc.adp.platform_metrology.Api
+    protocol: trpc
+    target: ${TARGET_DATA_STATISTICS}
+    timeout: 20000
+  - callee: trpc.adp.resource_gallery.Admin
+    protocol: trpc
+    target: ${TARGET_RESOURCE_GALLERY}
+    timeout: 20000
+  - callee: trpc.adp.chat_manage.Chat
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${SERVICE_CHAT_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${TARGET_PLATFORM_MANAGER_V2}
+    timeout: 20000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: ${COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${TARGET_COS_ACCESS}
+    timeout: ${CLIENT_COS_ACCESS_TIMEOUT}
+global:
+  container_name: ${POD_NAME}
+  enable_set: false
+  env_name: formal
+  full_set_name: adp
+  local_ip: ${POD_IP}
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: evaluate
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  data_path: /app/data/
+  filter:
+  - recovery
+  - i18n-adp
+  - opentelemetry
+  - cos_rewrite
+  server: app-evaluate
+  service:
+  - filter:
+    - session
+    - permission
+    - logMetaFilter
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-evaluate-config-server.Admin
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 50000
+  - filter:
+    - logMetaFilter
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-evaluate-config-server.Api
+    network: tcp
+    port: 9091
+    protocol: trpc
+    timeout: 50000
+  - filter:
+    - session
+    - permission
+    - logMetaFilter
+    ip: ${POD_IP}
+    name: trpc.adp.app_evaluate.v2.External
+    network: tcp
+    port: 9092
+    protocol: adp-capi
+    timeout: 50000
+  - filter:
+    - logMetaFilter
+    ip: ${POD_IP}
+    name: trpc.adp.app_evaluate.v2.Internal
+    network: tcp
+    port: 9093
+    protocol: trpc
+    timeout: 50000
+  - filter:
+    - session
+    - permission
+    - logMetaFilter
+    ip: ${POD_IP}
+    name: trpc.adp.app_evaluate.v2.Mcp
+    network: tcp
+    port: 9094
+    protocol: trpc
+    timeout: 50000

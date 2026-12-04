@@ -5,6 +5,7 @@ metadata:
   namespace: {{ .Release.Namespace }}
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -87,6 +88,10 @@ spec:
         - secretRef:
             name: infra-credentials
         env:
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: SSL_CERT_DIR
+          value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+        {{- end }}
         - name: DEPLOYMENT_ENVIRONMENT
           value: TKE
         - name: LOG_POD_NAME
@@ -167,6 +172,11 @@ spec:
             memory: "1Gi"
         {{- end }}
         volumeMounts:
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          mountPath: /etc/adp/extra-ca
+          readOnly: true
+        {{- end }}
         - mountPath: /data/log/apex
           name: volume-log
           subPathExpr: $(LOG_POD_NAME)/apex
@@ -185,6 +195,12 @@ spec:
       terminationGracePeriodSeconds: 70
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - configMap:
             defaultMode: 420
             name: infrastructure

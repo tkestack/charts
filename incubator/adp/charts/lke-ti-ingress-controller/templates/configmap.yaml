@@ -21,6 +21,8 @@ data:
       kubeconfig: ""         # the Kubernetes configuration file path, default is
       resync_interval: "6h" # how long should apisix-ingress-controller
       event_max_retry_times: 200
+      qps: 80
+      burst: 160
 
     apisix:
       base_url: "http://ti-gateway.{{ .Release.Namespace }}.svc.cluster.local:9080/apisix/admin" # the APISIX admin api / manager api

@@ -1,0 +1,153 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ti-qta
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: ti-qta
+    app.kubernetes.io/name: ti-qta
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  {{- if .Values.global.customAnnotations }}
+  annotations:
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+  {{- end }}
+spec:
+  {{- if eq .Values.global.clusterSize "minimal" }}
+  replicas: 1
+  {{- else if eq .Values.global.clusterSize "standard" }}
+  replicas: 1
+  {{- else }}
+  replicas: 1
+  {{- end }}
+  selector:
+    matchLabels:
+      app: ti-qta
+  template:
+    metadata:
+      labels:
+        app: ti-qta
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      {{- if .Values.kubectl.enabled }}
+      # 自带 SA（含 Role/RoleBinding），构建期不要注入 adp-reader，否则 kubectl 权限不足
+      serviceAccountName: ti-qta
+      # 显式声明，避免准入控制/默认策略关掉 SA token 挂载导致 kubectl 401
+      automountServiceAccountToken: true
+      {{- end }}
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: ti-qta
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "ti-qta").url "context" .) }}
+          imagePullPolicy: Always
+          # 上游形态：常驻执行舱，用例通过 kubectl exec 在容器内执行，
+          # 因此不监听端口、不做存活/就绪探针（探针会因无监听而反复重启）。
+          command: ["/bin/sleep"]
+          args: ["infinity"]
+          envFrom:
+            - configMapRef:
+                name: ti-qta-cm
+          env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
+            # 统一入口访问地址，取平台全局配置（与其余服务保持一致）
+            - name: CLB
+              value: "{{ .Values.global.clb }}"
+            - name: HTTP_SCHEME
+              value: "{{ .Values.global.scheme }}"
+            # 专有云：precheck_env.sh 不再进容器 kubectl 读 ConfigMap，
+            # 业务开关统一由 .Values.global 注入，脚本按环境变量判定。
+            # 异常 pod 检查范围跟随 release namespace（标准部署即 adp），
+            # 与 SA 的 Role 授权范围保持一致。
+            - name: PRECHECK_NAMESPACE
+              value: "{{ .Release.Namespace }}"
+            # dig 的缺省值刻意用空字符串 "" 而不是 false：
+            #   key 存在   -> 注入真实值（布尔或 toolID 字符串）
+            #   key 不存在 -> 注入 ""（缺失标识），脚本据此区分「配置没开」和「配置根本没有」
+            # 技能安全审核：analysisEnable=true 即开启
+            - name: QTA_SKILL_ANALYSIS_ENABLE
+              value: {{ dig "skill" "analysisEnable" "" (.Values.global | default dict) | quote }}
+            # 天御安全审核：仅看 auditSwitch（值为 false 表示开启）
+            - name: QTA_CONTENT_SECURITY_AUDIT_SWITCH
+              value: {{ dig "contentSecurity" "auditSwitch" "" (.Values.global | default dict) | quote }}
+            # 沙箱：三个 toolID 全部非空才开启
+            - name: QTA_AGENT_TOOL_ID_CLAW
+              value: {{ dig "agentRuntime" "instances" "clawAgs" "toolID" "" (.Values.global | default dict) | quote }}
+            - name: QTA_AGENT_TOOL_ID_SMART_DESK
+              value: {{ dig "agentRuntime" "instances" "smartDeskAgs" "toolID" "" (.Values.global | default dict) | quote }}
+            - name: QTA_AGENT_TOOL_ID_COMMON
+              value: {{ dig "agentRuntime" "instances" "commonAgs" "toolID" "" (.Values.global | default dict) | quote }}
+          {{- if eq .Values.global.clusterSize "minimal" }}
+          resources:
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+            requests:
+              cpu: "2"
+              memory: "2Gi"
+          {{- else if eq .Values.global.clusterSize "standard" }}
+          resources:
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+            requests:
+              cpu: "2"
+              memory: "2Gi"
+          {{- else }}
+          resources:
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+            requests:
+              cpu: "2"
+              memory: "2Gi"
+          {{- end }}
+          volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
+            # 用例执行日志落到宿主机，便于现场排查与采集
+            - mountPath: /data/TI20/qta/qta_log
+              name: qta-log
+              mountPropagation: "HostToContainer"
+            {{- if .Values.kubectl.enabled }}
+            - mountPath: {{ .Values.kubectl.mountPath }}
+              name: kubectl-bin
+              readOnly: true
+            {{- end }}
+      volumes:
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
+        - name: qta-log
+          hostPath:
+            path: /data/ti-platform/log/ti-qta/qta_log
+            type: DirectoryOrCreate
+        {{- if .Values.kubectl.enabled }}
+        - name: kubectl-bin
+          hostPath:
+            path: {{ .Values.kubectl.hostBinPath }}
+            type: {{ .Values.kubectl.hostPathType | quote }}
+        {{- end }}

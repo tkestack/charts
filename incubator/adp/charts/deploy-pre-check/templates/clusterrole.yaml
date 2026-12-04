@@ -16,4 +16,11 @@ rules:
 - apiGroups: ["metrics.k8s.io"]
   resources: ["nodes", "pods"]
   verbs: ["get", "list"]
+{{- if eq .Values.global.secrets.provider "vault" }}
+# Vault 模式：等待 initContainer 需读取 infra-credentials 判断 Secret 是否已同步就绪
+- apiGroups: [""]
+  resources: ["secrets"]
+  resourceNames: ["infra-credentials"]
+  verbs: ["get"]
+{{- end }}
 {{- end }}

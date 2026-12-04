@@ -1,0 +1,157 @@
+# config-operator 只访问 ConfigMap，按最小权限用 namespace 级 Role（不用 ClusterRole）。
+# 规则来自代码里的 +kubebuilder:rbac 标记（make manifests 生成）：
+#   configmaps       create/get/list/patch/update/watch
+#   events           create/patch
+#   leases           create/delete/get/list/patch/update/watch
+#
+# A 方案（《06》§T3⑦）：产物可能写到别的 namespace（values.yaml 的 targetNamespaces），
+# 那些 namespace 里只放 Role + RoleBinding，ServiceAccount 仍然只有 operator 所在 namespace 这一份——
+# Pod 的 serviceAccountName 引用的就是它，RoleBinding 的 subject 必须指回这个 namespace 的 SA，
+# 绑到目标 namespace 自己的 SA 上是无效的（kind 实测：cannot list configmaps in the namespace xxx）。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: adp-config-operator-controllers
+  namespace: {{ .Release.Namespace }}
+---
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: adp-config-operator-controllers
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get", "list", "patch", "update", "watch"]
+
+  - apiGroups: ["", "events.k8s.io"]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+
+---
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: adp-config-operator-controllers-role
+  namespace: {{ .Release.Namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: adp-config-operator-controllers
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  kind: Role
+  name: adp-config-operator-controllers
+  apiGroup: rbac.authorization.k8s.io
+{{- range $ns := .Values.targetNamespaces | default list }}
+---
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: adp-config-operator-controllers
+  namespace: {{ $ns }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create", "get", "list", "patch", "update", "watch"]
+
+  - apiGroups: ["", "events.k8s.io"]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+
+---
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: adp-config-operator-controllers-role
+  namespace: {{ $ns }}
+subjects:
+  # 指回 operator 所在的 namespace（Pod 用的是那边的 SA）
+  - kind: ServiceAccount
+    name: adp-config-operator-controllers
+    namespace: {{ $.Release.Namespace }}
+roleRef:
+  kind: Role
+  name: adp-config-operator-controllers
+  apiGroup: rbac.authorization.k8s.io
+{{- end }}
+{{- if .Values.webhook.enabled }}
+---
+# webhook 证书 Job 用的 ServiceAccount（《04》§3.2.5 前一段的 Job RBAC）。
+# 权限最小化：只写那一个 Secret、只读 ConfigMap / Deployment。
+#
+# 与《04》第 496 行的差异：方案里 Job 跑完就随 hook-delete-policy 清掉 SA / Role，
+# 这里有两个 hook Job（pre-install 生成证书、post-install 注入 caBundle），
+# 清掉后第二个 Job 就没有身份可用，所以改成常驻。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: adp-config-bootstrap
+  namespace: {{ .Release.Namespace }}
+---
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: adp-config-bootstrap
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create", "update", "patch", "get"]
+  # 注入 caBundle 前要 exec 进 operator Pod 读 adp_config_webhook_enabled 指标，
+  # 确认 webhook 真的起来了才敢把 failurePolicy 设成 Fail
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+---
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: adp-config-bootstrap
+  namespace: {{ .Release.Namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: adp-config-bootstrap
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  kind: Role
+  name: adp-config-bootstrap
+  apiGroup: rbac.authorization.k8s.io
+---
+# 注入 caBundle 要 patch ValidatingWebhookConfiguration（集群级对象），所以有一条集群级授权。
+# 用 resourceNames 锁死到本 chart 的那一个，不给其它 VWC 任何权限。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Values.appName }}-bootstrap
+rules:
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources: ["validatingwebhookconfigurations"]
+    resourceNames: ["{{ .Values.appName }}"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ .Values.appName }}-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: adp-config-bootstrap
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  kind: ClusterRole
+  name: {{ .Values.appName }}-bootstrap
+  apiGroup: rbac.authorization.k8s.io
+{{- end }}

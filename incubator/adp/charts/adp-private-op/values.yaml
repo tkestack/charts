@@ -1,16 +1,35 @@
 images:
   adp-private-op:
-    url: "{{ .Values.global.imageRegistry }}/tke-market/private-op:5_2608191042_stable_iaas_v4.0.3.0_4d4e4901_private"
-
-components:
-  adp-private-op:
-    replicas: 1
-    type: Deployment
-    resources:
-      adp-private-op:
-        limits:
-          cpu: "1"
-          memory: 1Gi
-        requests:
-          cpu: "1"
-          memory: 1Gi
+    url: "{{ .Values.global.imageRegistry }}/tke-market/private-op:29_2612032335_stable_v4.2.2.0_iaas_000009f5_iaas"
+replicas: 1
+adpprivateop:
+  resources:
+    limits:
+      cpu: "2"
+      memory: 4Gi
+    requests:
+      cpu: "1"
+      memory: 1Gi
+# ====== Loki / Tempo MCP ======
+# MCP SSE 服务端鉴权密钥。部署时请通过 values 覆盖，不要使用示例值。
+# 调用方需要将该值作为 X-API-Key 或 Authorization: Bearer 请求头传递。
+mcp:
+  apiKey: "UrgN-6kawC13Z9w92-G5BBrMaNoC1TT_tYAoLrAXGWc"
+  # MCP_READONLY：MCP 只读开关。"true" 时 MySQL/Redis MCP 只允许查询，K8s MCP 不提供
+  # k8s_exec_pod_command，传 confirm=true 也不放行；不影响 Web 控制台。客户环境请设为 "true"。
+  readOnly: "false"
+# ====== 运维管理功能开关 ======
+# 控制后端是否注册对应路由组以及前端菜单是否展示。
+# 由于 DB / Redis 控制台均存在数据风险，默认关闭，仅在需要时按集群单独打开。
+# 取值 "true" / "false"（字符串，最终注入到容器环境变量）
+features:
+  # OPS_DB_CONSOLE_ENABLED：DB 管理（SQL 控制台、数据/表结构 UI 编辑）
+  dbConsoleEnabled: "true"
+  # OPS_REDIS_CONSOLE_ENABLED：Redis 管理（键浏览、TTL/重命名/删除、命令执行）
+  redisConsoleEnabled: "true"
+  # OPS_ES_EDIT：ES 控制台编辑开关。默认 "false"（只读模式，仅允许 GET/HEAD 查询）；
+  # 设为 "true" 才允许 DevTools 写操作与索引删除（DELETE 等危险操作另有二次确认）。
+  # 注意：ES 管理功能默认启用，无需单独开关（菜单隐藏，点页面标题 5 次显示，与 DB/Redis 一致）。
+  esEditEnabled: "false"
+  # OPS_VERSION：产品版本号，格式如 v4.0.0.0 或 v3.4.1.1。当版本 >= v4.0.0.0 时自动开启 CustomPluginShareEnable 与 Skill 管理菜单；留空或低于 v4.0.0.0 则保持关闭。
+  version: "v4.0.0.0"

@@ -1,0 +1,275 @@
+ADMIN_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+AGENT_CONFIG_API_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+AGENT_CONFIG_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9011
+APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+ASSUME_ROLE_ROLE_ARN: ${platform.components.object_storage.main.cos_sts_role_arn}
+CONTENT_MODERATION_TARGET: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+COS_ACCESS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+COS_TARGET: dns://cos-internal.ap-guangzhou.tencentcos.cn
+DEFAULT_ICON_URL: https://${platform.components.object_storage.main.bucket}.cos.${platform.components.object_storage.main.region}.myqcloud.com/qbot/public/adp/skill/skill_icon/skill_default.jpg
+ENV_NAME: formal
+FORBIDDEN_FILE_EXTS_WHITELIST_BY_UIN: {}
+INNER_NOTICE_WEBHOOK_URLS:
+- https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=0b42e3b4-1dd3-4125-aed3-9973d61f92d1
+IS_XINAN_AUDIT: false
+LOG_WRITER: galileo
+MYSQL_DB_LLM_PLUGIN_HOST: ${platform.components.database.main.hosts}
+MYSQL_DB_LLM_PLUGIN_PASSWORD: ${platform.components.database.main.password}
+MYSQL_DB_LLM_PLUGIN_PORT: ${platform.components.database.main.port}
+MYSQL_DB_LLM_PLUGIN_USER: ${platform.components.database.main.user}
+NAMESPACE: Production
+PLATFORM_ACCOUNT_API_TARGET: polaris://trpc.adp.platform_account.Api
+PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+PLATFORM_MANAGER_API_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+PLATFORM_MANAGER_INTERNAL_V2_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9099
+PLATFORM_MANAGER_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+PLATFORM_PERMISSION_CONFIG_API_TARGET: ip://adp-platform-permission-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+RAINBOW_APP_ID: 3f090873-420d-4575-b9d2-cf6a72980a33
+RAINBOW_ENV_NAME: formal
+RAINBOW_GROUP: skill-config-server
+RESOURCE_GALLERY_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+RETRY_TASK:
+  backfill_disable: true
+  backfill_run_envs:
+  - ''
+  base_backoff: 2m
+  batch_size: 100
+  claim_stale_after: 3m
+  enable: true
+  interval: 2m
+  max_backoff: 30m
+  max_pending_duration: 12h
+  max_retry: 20
+  min_age: 1m
+SERVICE_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_AGENTCONFIGAPI_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_API_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+SERVICE_APP_ADMIN_PROXY_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_INFOSEC_TARGET: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_INTERNAL_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9011
+SERVICE_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SKILLHUB_API_KEY: sk_84056a1ac70ba3a0c5df3106f552e897
+SKILL_ADDRESS_MAP:
+  072eeb33-f9a9-4ca7-8f0c-c8f61f0e8296:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4923ae97-3af8-4a73-8391-34d4da3ad6fb/1db7b95f-fbd4-427e-9ab1-471238e736f8
+  0c10392a-59fa-4b5b-930a-a0c4c72ab478:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/3e03d04c-cc7e-4814-84af-585e120722c9/658827ba-8392-49ec-9acb-d0fdc29b4b7b
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/3e03d04c-cc7e-4814-84af-585e120722c9/f37425fc-f305-40fb-9f6b-e01906b031d4
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/3e03d04c-cc7e-4814-84af-585e120722c9/9f847474-a093-46df-9b96-324782b8b4de
+  153f6138-4d81-4b4b-bd87-f395781281c1:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/921ad3a1-0def-4b8a-aaa6-4e5be898f511/mcp
+  1c966d98-292e-436e-af1c-cc38d171f9c4:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/921ad3a1-0def-4b8a-aaa6-4e5be898f511/mcp
+  25088144-eddc-478b-941f-25b18ad0ba8a:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/2ff2d6ff-13de-43df-9706-400cb4608b54/abe70f18-5218-45ad-bf0d-61b4f8629830
+  2cf44299-6e23-48d9-a853-7feec8190b13:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/91efcd24-354e-43c5-bfab-dadb0c6ef8c3/mcp
+  35808eb3-7172-4dbd-aa59-6755f8c69512:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/e9c2d603-dcec-4ef5-8618-8a99b2035663/1f5abf87-56fb-4c78-b65a-b975753dcf6e
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/e9c2d603-dcec-4ef5-8618-8a99b2035663/3a33b2b2-136c-41ee-89b5-f43fb48aaa2d
+  430d6c79-3686-4bf1-9db4-546f507df88e:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/e40dad70-16de-483f-864d-1357c2b1996d/mcp
+  48432781-a23f-4ac3-bc6e-44f9dd0731dc:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4e7510ca-f704-4d83-9dce-ea59a65767d7/77917cfc-33ea-4998-95bd-384b9c0d4dc8
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  4afcd580-5915-4276-bafe-f70b2b15a31f:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/91efcd24-354e-43c5-bfab-dadb0c6ef8c3/mcp
+  50f28e9e-8cd1-4312-a99c-6e63db6e916c:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/5f2077f1-3511-4afe-9169-d971559d8d95/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  5638dc61-58e1-40b3-8b9d-5c93c6129f2e:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/d6d7ff14-db95-4bd0-9960-5b8f498d24eb/5bedda58-b5d6-4513-9a93-1a6cb7aeb456
+  5b09ea1f-d50d-4fd1-babf-d2300f5c0784:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/c03fd9aa-0984-461a-9a1c-de8c73137272/mcp
+  602c21ef-902e-4b0a-9fe6-acdd4a570dea:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/adae8c2c-572b-453f-a78e-cee4593413a1/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  63fa4318-fa1b-459c-bd97-bd0a2bd25aea:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/d4672062-ed07-45e5-a419-b9d8eb5f0473/mcp
+  6985330a-2d74-4ee9-b0b3-2a2f5fb4d920:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/ad556584-bbdc-476f-bae6-3508f93f9fe2/96e25d77-fd43-4793-a9cd-d1f7d46f0511
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/ad556584-bbdc-476f-bae6-3508f93f9fe2/a10287d9-9cc6-44f7-9139-16260498b02b
+  6b4afb83-58f3-4cb1-a61e-408489ca88fc:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/bd2865b7-082c-4cc2-8c9a-53021ad8b5c0/mcp
+  6c7358b5-7d21-4ec2-8d77-d54c8c3a7431:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/13e7b148-89cf-4b2d-a978-d8dbc8d51bc2/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/d4672062-ed07-45e5-a419-b9d8eb5f0473/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/0fba7541-f43c-40bd-be39-1096eb8f2971/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/b3644bcb-5aa3-4446-877c-e5029bcb57b7/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/651c15de-2756-40f5-9c91-442a48767065/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/35506aed-3c77-48e8-8c6b-fd2c49ab161e/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/503fa8d6-2fb9-48a0-a1fb-1c9dcd4c885e/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/51bc0717-b507-4e5a-b16f-3fd8b920a740/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/bbe5c35a-fbfd-45fd-bd9e-e02a3b83a847/mcp
+  6d80521b-0f5b-4cc7-9394-7c5c6d608265:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/921ad3a1-0def-4b8a-aaa6-4e5be898f511/mcp
+  74fe7416-4a73-4330-b180-746621197c05:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/921ad3a1-0def-4b8a-aaa6-4e5be898f511/mcp
+  760dc78e-149a-4165-b553-761db97ab2e3:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/0cb3fd17-344e-4317-8f6b-5482aa607a22/48eaac5d-0425-4996-8f9d-c59e07918345
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  7a5a1146-05b1-44d9-bb84-b6c4548c57ce:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/bea91c45-7e79-4a5c-a7e0-13d6b97f8ba0/mcp
+  84006e01-373e-47a8-8e5c-6a9a53e67dbc:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/0b616bb2-9e21-40e2-b571-a83542a8123d
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/05813dd1-dbf4-4314-badb-4985bb2594e6
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/6fd5da0f-5540-4ffd-a05c-805129f9857d
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/3b4b1f44-509d-4efa-988f-e16e2d36f409
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/04a95e35-b22c-41d8-be6a-0120768ec5aa
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/2506ec47-456e-430c-9904-42a30ae27f3c
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/88dce784-32d6-4689-a527-ec969d0f6228
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/f1686ad0-961b-43b0-b7d9-e7869f4c9325
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/5c357eae-c482-4f5c-bd2a-b3413bd3e1a5
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/5ea1b348-b422-4cb6-8291-88cfd4654d3a
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/a2a16fa5-da29-4025-888f-d5dd6be6779f
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/698ef384-7bcd-4548-8c79-ecd568685cf7
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/1b3c3b37-75bd-4b00-a924-a0e41a07c10c
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/852091c3-2406-48b6-aede-10a62ccc378b
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/611a599d-a99f-48bc-8581-443553ce3e86
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/c9d504cd-cd1c-4e35-b7d2-cb9ac4262ed4
+  8c953dc2-d96f-44a1-b6f3-f563c29e2804:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/61a2635f-62f8-4e44-94fd-38cf07a9cc71/c78ea687-08d9-40d4-9bf2-3bd2c2fa4b5a
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/61a2635f-62f8-4e44-94fd-38cf07a9cc71/6f7a8b9c-0d1e-4f2a-3456-789abcdef01a
+  91bbf3d5-b962-43b0-b479-fd73d14960e6:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/ac67e81d-429d-4b6b-997b-b49e5b3be0a0/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  92f4f942-eac9-426c-8602-e547a37b5959:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/74bd6d74-46e2-49b7-8feb-394c539610c8/737e1ed3-7273-4a03-9b9e-b6f4abe0304a
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/3c81a9ae-c31a-46fa-a8a5-c7f014748805/c378a4fe-090d-4e0a-ad6c-66633c4c3ab9
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  94c743d2-3c60-480b-bda0-497a0645acc9:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/80fbbf73-d074-4ad8-a537-3fa491a46829/eb820430-ffd9-4088-bccf-84a79958b5e8
+  9ba118e8-5616-4583-9128-e954ada659d7:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/388bf055-a024-45a8-82e2-402e85793173/mcp
+  b6a2d0fa-1049-4e5b-b996-9c308e98eafb:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/a5001b32-a316-4c3a-a906-78b1faa709b7/mcp
+  b87ba5d8-e7c3-4f28-85f6-5b51b245d275:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/36e1218c-2322-4cca-8b9d-a521edfb0a8f/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  bb01bd81-1f1c-4b34-9f61-dd57d6afb096:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9a3b4f2c-1d5e-4f8a-9b6c-7d3e5f2a1b4c/f2e5a9b3-c4d1-4e2f-8a7b-3c5d6e1f2a3b
+  bdcc1c8e-ae29-447e-baa2-b120f81b3496:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/e7681bc4-9fe6-4cf8-af72-caaeb2ec377d/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  c7b0b180-24b3-439b-b6d0-befe2ea92a6b:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/2eeb9d92-1bbf-4020-8020-4cd69d8b7a04/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/61a2635f-62f8-4e44-94fd-38cf07a9cc71/6f7a8b9c-0d1e-4f2a-3456-789abcdef01a
+  c7ea2973-f488-439e-be73-f71d74c35d87:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/0b616bb2-9e21-40e2-b571-a83542a8123d
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/05813dd1-dbf4-4314-badb-4985bb2594e6
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/6fd5da0f-5540-4ffd-a05c-805129f9857d
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/3b4b1f44-509d-4efa-988f-e16e2d36f409
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/04a95e35-b22c-41d8-be6a-0120768ec5aa
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/2506ec47-456e-430c-9904-42a30ae27f3c
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/88dce784-32d6-4689-a527-ec969d0f6228
+  cc8b019a-3af5-4198-b5aa-9c817b18bdb0:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/74bd6d74-46e2-49b7-8feb-394c539610c8/737e1ed3-7273-4a03-9b9e-b6f4abe0304a
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/74bd6d74-46e2-49b7-8feb-394c539610c8/4e379a5e-18a3-449d-b4a9-395569eb9ab8
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/74bd6d74-46e2-49b7-8feb-394c539610c8/15fb61b6-60a7-40a6-a6c4-9a6e8884821c
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/74bd6d74-46e2-49b7-8feb-394c539610c8/d27287ed-ebf4-430c-9f13-2e7991be367d
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/74bd6d74-46e2-49b7-8feb-394c539610c8/3935817f-fc0d-428e-a7b2-e9b38b54d64d
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/74bd6d74-46e2-49b7-8feb-394c539610c8/a3f5970d-de98-4915-8f28-d4e8d4b30788
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  d03c71f6-6d5f-4b0d-9def-e7685a2b832f:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/bbe5c35a-fbfd-45fd-bd9e-e02a3b83a847/mcp
+  d0697362-2f14-442a-b529-41c49826f4df:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/93b86329-9503-4219-8748-526883bdfe3d/ec6f8b82-2638-4153-b41c-ae40e5deebeb
+  d6c47b93-dcc1-4c84-a11b-dadd7e4c25ca:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/25738774-0a98-406f-abfc-58775e3caed4/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  e2bcb78d-082a-485e-96fa-211cfa93f6c5:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/b9936dab-dd67-446f-996b-021b67d604e8/mcp
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  ec0be326-0636-473d-8b6b-c6ed152695ad:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/9ebc029f-5567-493f-b823-0ad978a9bab1/b511190e-ab93-46ba-bee7-d852d53a28a9
+  ed8ea9b5-6a79-46cc-b85c-f9c8c2858723:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/v1/qbot/chat/sse
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}
+  efc5e814-573a-40c6-8f94-c22c188cd221:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/8ae7f924-1abf-498c-b4d4-3b2167b17821/d65ce89c-0f33-44f0-8c2f-0cd2edf99b83
+  f5fc841f-82fc-46ca-8152-d3bab786d52c:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/0b616bb2-9e21-40e2-b571-a83542a8123d
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/6fd5da0f-5540-4ffd-a05c-805129f9857d
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/3b4b1f44-509d-4efa-988f-e16e2d36f409
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/04a95e35-b22c-41d8-be6a-0120768ec5aa
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/2506ec47-456e-430c-9904-42a30ae27f3c
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/88dce784-32d6-4689-a527-ec969d0f6228
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/f1686ad0-961b-43b0-b7d9-e7869f4c9325
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/5c357eae-c482-4f5c-bd2a-b3413bd3e1a5
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/5ea1b348-b422-4cb6-8291-88cfd4654d3a
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/a2a16fa5-da29-4025-888f-d5dd6be6779f
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/698ef384-7bcd-4548-8c79-ecd568685cf7
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/1b3c3b37-75bd-4b00-a924-a0e41a07c10c
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/852091c3-2406-48b6-aede-10a62ccc378b
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/611a599d-a99f-48bc-8581-443553ce3e86
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/c9d504cd-cd1c-4e35-b7d2-cb9ac4262ed4
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/api/v1/4270baf0-d5a6-4b9f-b29a-38cebc821753/01403126-17a4-4f24-8e78-f27959e81dee
+  f7466afe-97a5-40ee-8926-61bbb0c09177:
+  - ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/plugin/mcp/921ad3a1-0def-4b8a-aaa6-4e5be898f511/mcp
+SKILL_ANALYSIS_ENABLE: ${platform.features.skill.analysis_enable}
+SKILL_DB_HOST: ${platform.components.database.main.hosts}
+SKILL_DB_PASSWORD: ${platform.components.database.main.password}
+SKILL_DB_PORT: ${platform.components.database.main.port}
+SKILL_DB_USER: ${platform.components.database.main.user}
+SKILL_REDIS_HOST: ${platform.components.redis.main.hosts}
+SKILL_REDIS_PASSWORD: ${platform.components.redis.main.password}
+SKILL_REDIS_PORT: ${platform.components.redis.main.port}
+STORAGE:
+  cos_map:
+    inner:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${ASSUME_ROLE_ROLE_ARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: 10m
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      retry_interval: 500ms
+      retry_times: 3
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    offline:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${ASSUME_ROLE_ROLE_ARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: 10m
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      retry_interval: 500ms
+      retry_times: 3
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    sandbox:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${ASSUME_ROLE_ROLE_ARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: 10m
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      retry_interval: 500ms
+      retry_times: 3
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  type: cos
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+WORK_BUDDY_SYNC_CRYPTO_KEY_V1: ${platform.security.credential.aes32}
+WORK_BUDDY_SYNC_UIN_WHITELIST: ${service.work_buddy_skill_sync.uin_whitelist}

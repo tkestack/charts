@@ -1,0 +1,98 @@
+{{- /*
+  天机阁（TPS）命名空间与依赖检查配套设施（global.tps.enabled=true 时渲染）。
+
+  背景：TPS 组件（迁移自 tad.adp-inf 极光包）写死部署在 opentelemetry / services 两个独立
+  命名空间（消费方地址已写死，如 opentelemetry-collector.opentelemetry.svc:12520）。
+  单 release（ns=adp）架构下，这里统一补齐：
+    1. Namespace 本体（keep 策略：卸载 adp release 不连带删 ns 及其中 PVC/数据）；
+    2. tps-pod-reader SA + Role + RoleBinding（wait-for-dependencies initContainer 需要
+       在本 ns 内 get/list pods，对齐 ti-common 的 adp-reader/adp-pod-reader 模式）；
+    3. helmfile-config / dependency-checker-script ConfigMap 的跨 ns 副本
+       （ConfigMap 不能跨命名空间挂载，opentelemetry/services 各拷一份，内容同源）。
+*/ -}}
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: opentelemetry
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+  annotations:
+    helm.sh/resource-policy: keep
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: services
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+  annotations:
+    helm.sh/resource-policy: keep
+---
+{{- range $ns := (list "opentelemetry" "services") }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tps-pod-reader
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tps-pod-reader
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "endpoints"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tps-pod-reader-binding
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: tps-pod-reader
+subjects:
+  - kind: ServiceAccount
+    name: tps-pod-reader
+    namespace: {{ $ns }}
+  {{- if eq $ns "services" }}
+  # alert-history-vector 的 wait-for-dependencies initContainer 需要读本 ns pods
+  - kind: ServiceAccount
+    name: alert-history-vector
+    namespace: {{ $ns }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: helmfile-config
+  namespace: {{ $ns }}
+  labels:
+    app: helmfile-config
+data:
+  helmfile.yaml: |
+{{ $.Files.Get "helmfile.yaml" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dependency-checker-script
+  namespace: {{ $ns }}
+  labels:
+    app: dependency-checker
+data:
+  check-dependencies.sh: |
+{{ $.Files.Get "scripts/check-dependencies.sh" | indent 4 }}
+---
+{{- end }}
+{{- end }}

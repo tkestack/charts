@@ -1,0 +1,134 @@
+client:
+  filter:
+  - cle-route-propagator
+  namespace: ${POD_NAMESPACE}
+  service:
+  - name: tdsql.tcadp.channel
+    target: ${CHANNEL_TDSQL_TARGET}
+  - name: redis.qbot.admin
+    network: tcp
+    password: ${CHANNEL_REDIS_PASSWORD}
+    protocol: redis
+    target: ${CHANNEL_REDIS_TARGET}
+  - callee: wx.nginx
+    network: tcp
+    protocol: http
+    target: ${NGINX_FORWARD_PROXY_TARGET}
+    timeout: 20000
+global:
+  container_name: ${POD_NAME}
+  enable_set: false
+  env_name: ${ENV_NAME}
+  full_set_name: adp
+  local_ip: ${POD_IP}
+  namespace: ${POD_NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  registry: null
+  selector:
+    polaris:
+      protocol: grpc
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    port: 8081
+  app: adp
+  bin_path: /usr/local/trpc/bin/
+  conf_path: /usr/local/trpc/conf/
+  data_path: /usr/local/trpc/data/
+  filter:
+  - recovery
+  - debuglog
+  - i18n-adp
+  - cle-route-propagator
+  - opentelemetry
+  - cos_rewrite
+  server: app-channel-token
+  service:
+  - idletime: 600000
+    name: trpc.KEP.channel-token-svr.ChannelTokenService
+    network: tcp
+    port: 8000
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - name: trpc.KEP.channel-token-svr.HTTP
+    network: tcp
+    port: 8001
+    protocol: http_no_protocol
+    timeout: 3000
+  - name: trpc.KEP.channel-token-svr.wechat-app-timer
+    network: '*/10 * * * *'
+    port: 9001
+    protocol: timer
+    timeout: 4000
+  - name: trpc.KEP.channel-token-svr.wecom-agent-timer
+    network: '*/10 * * * *'
+    port: 9003
+    protocol: timer
+    timeout: 4000
+  - ip: ${POD_IP}
+    name: trpc.KEP.channel-token-svr.dingtalk-agent-timer
+    network: '*/10 * * * *'
+    port: 9004
+    protocol: timer
+    timeout: 4000

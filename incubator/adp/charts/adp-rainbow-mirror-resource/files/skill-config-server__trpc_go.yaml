@@ -1,0 +1,243 @@
+client:
+  filter:
+  - tpstelemetry
+  - cle-route-propagator
+  namespace: ${NAMESPACE}
+  service:
+  - name: trpc.mysql.skill_config
+    target: dsn://${SKILL_DB_USER}:${SKILL_DB_PASSWORD}@tcp(${SKILL_DB_HOST}:${SKILL_DB_PORT})/db_llm_skill?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.redis.skill_config
+    target: redis://:${SKILL_REDIS_PASSWORD}@${SKILL_REDIS_HOST}:${SKILL_REDIS_PORT}/40
+  - name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.platform_manager.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.app_admin_proxy.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${ADMIN_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${NAMESPACE}
+    target: ${PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_content_moderation.Infosec
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${CONTENT_MODERATION_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.platform_manager.Api
+    namespace: ${NAMESPACE}
+    target: ${PLATFORM_MANAGER_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_permission_config.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_PERMISSION_CONFIG_API_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.platform_account.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_ACCOUNT_API_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.agent_config.v3.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${AGENT_CONFIG_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.agent_config.AgentConfigApi
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${AGENT_CONFIG_API_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.app_config.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${APP_CONFIG_ADMIN_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_INTERNAL_V2_TARGET}
+    timeout: 10000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 5000
+global:
+  container_name: ${POD_NAME}
+  enable_set: ${ENABLE_SET}
+  env_name: ${ENV_NAME}
+  full_set_name: ${FULL_SET_NAME}
+  local_ip: ${POD_IP}
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: rainbow-comm
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: skill
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      enable_servicerouter: true
+      enable_trans_meta: true
+      protocol: grpc
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  bin_path: /usr/local/trpc/bin/
+  conf_path: /usr/local/trpc/conf/
+  data_path: /usr/local/trpc/data/
+  filter:
+  - recovery
+  - i18n-adp
+  - validation
+  - debuglog
+  - cle-route-propagator
+  - cos_rewrite
+  - opentelemetry
+  server: skill-config-server
+  service:
+  - filter:
+    - session
+    - permission
+    - accesslog
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.skill_config.SkillConfig
+    network: tcp
+    port: 8000
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.skill_config.SkillConfigInner
+    network: tcp
+    port: 8001
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - filter:
+    - session
+    - permission
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.skill_config.Mcp
+    network: tcp
+    port: 8003
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.skill_config.v2.External
+    network: tcp
+    port: 9001
+    protocol: adp-capi
+    timeout: 30000
+  - ip: ${POD_IP}
+    name: trpc.adp.skill_config.TimerReconcileSkillAnalysisTasks
+    network: 0 */2 * * * * ?startAtOnce=0&scheduler=redis&holdTime=60
+    port: 8002
+    protocol: timer
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.skill_config.TimerSkillAutoUpgrade
+    network: 0 0 21 * * * ?startAtOnce=0&scheduler=redis&holdTime=180
+    port: 8004
+    protocol: timer
+    timeout: 300000
+  stream_filter: null

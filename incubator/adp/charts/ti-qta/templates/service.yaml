@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ti-qta-svc
+  namespace: {{ .Release.Namespace }}
+  labels:
+    name: ti-qta
+spec:
+  selector:
+    app: ti-qta
+  # 与上游（tad.adp）保持一致：NodePort，可用「任意节点 IP:nodePort」访问。
+  # 代价是端口需在节点上唯一且被安全组放通，并绕过 CLB 的证书/鉴权。
+  type: NodePort
+  ports:
+    - name: ti-qta-port
+      port: {{ .Values.servicePort | default 30501 | int }}
+      targetPort: {{ .Values.servicePort | default 30501 | int }}
+      {{- with .Values.nodePort }}
+      nodePort: {{ . | int }}
+      {{- end }}
+      protocol: TCP

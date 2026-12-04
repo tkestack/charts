@@ -1,0 +1,337 @@
+client:
+  filter:
+  - debuglog
+  - cle-route-propagator
+  - opentelemetry
+  namespace: ${NAMESPACE}
+  service:
+  - name: redis.plugin-config-server
+    target: redis://:${AGENT_REDIS_PASSWORD}@${AGENT_REDIS_HOST}:${AGENT_REDIS_PORT}/${PLUGIN_CONFIG_REDIS_DB}
+  - name: mysql.db_llm_plugin
+    target: dsn://${AGENT_DB_USER}:${AGENT_DB_PASSWORD}@tcp(${AGENT_DB_HOST}:${AGENT_DB_PORT})/db_llm_plugin?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.db_llm_prod_plugin
+    target: dsn://${AGENT_DB_USER}:${AGENT_DB_PASSWORD}@tcp(${AGENT_DB_HOST}:${AGENT_DB_PORT})/db_llm_plugin_prod?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.redis.agent_config
+    target: redis://:${AGENT_REDIS_PASSWORD}@${AGENT_REDIS_HOST}:${AGENT_REDIS_PORT}/${AGENT_CONFIG_REDIS_DB}
+  - name: trpc.mysql.agent_config
+    target: dsn://${AGENT_DB_USER}:${AGENT_DB_PASSWORD}@tcp(${AGENT_DB_HOST}:${AGENT_DB_PORT})/db_llm_plugin?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.mysql.agent_config_prod
+    target: dsn://${AGENT_DB_USER}:${AGENT_DB_PASSWORD}@tcp(${AGENT_DB_HOST}:${AGENT_DB_PORT})/db_llm_plugin_prod?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.qbot.admin
+    target: dsn://${AGENT_DB_USER}:${AGENT_DB_PASSWORD}@tcp(${AGENT_DB_HOST}:${AGENT_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.tcadp.agent.tdsql
+    target: dsn://${AGENT_TDSQL_USER}:${AGENT_TDSQL_PASSWORD}@tcp(${AGENT_TDSQL_HOST}:${AGENT_TDSQL_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.mysql.cloud_agent
+    target: dsn://${AGENT_TDSQL_USER}:${AGENT_TDSQL_PASSWORD}@tcp(${AGENT_TDSQL_HOST}:${AGENT_TDSQL_PORT})/db_llm_agent?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.mysql.cloud_agent_prod
+    target: dsn://${AGENT_TDSQL_USER}:${AGENT_TDSQL_PASSWORD}@tcp(${AGENT_TDSQL_HOST}:${AGENT_TDSQL_PORT})/db_llm_agent_prod?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - callee: trpc.adp.plugin_config.PluginConfigApi
+    namespace: ${NAMESPACE}
+    target: ${PLUGIN_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.workflow_config.WorkflowConfigApi
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${WORKFLOW_CONFIG_API_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.app_admin_proxy.Login
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${ADMIN_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_admin_proxy.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${ADMIN_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.kb_config.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${KB_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.widget_config.WidgetConfigInner
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${WIDGET_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.platform_manager.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_V2_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_config.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${APP_CONFIG_ADMIN_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.app_config.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${APP_CONFIG_API_TARGET}
+    timeout: 10000
+  - name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.skill_config.SkillConfigInner
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${SKILL_CONFIG_INNER}
+    timeout: 600000
+  - callee: trpc.adp.agent_exec_env.AgentExecEnv
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${AGENT_EXEC_ENV_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_metrology.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_METROLOGY_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.credential_config.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${CREDENTIAL_CONFIG_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.plugin_config.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLUGIN_CONFIG_V2_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.app_config.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${APP_CONFIG_V2_API_TARGET}
+    timeout: 30000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_TARGET}
+    timeout: 5000
+global:
+  env_name: ${RAINBOW_ENV_NAME}
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: rainbow-comm
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: agent-config
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector: {}
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+    read_timeout: 3000
+    write_timeout: 60000
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  filter:
+  - recovery
+  - debuglog
+  - i18n-adp
+  - cle-route-propagator
+  - opentelemetry
+  - cos_rewrite
+  log_path: /app/logs/
+  server: agent-config
+  service:
+  - filter:
+    - session
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.agent-config-server.AgentConfig
+    network: tcp
+    port: 8000
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.agent-config-server.AgentConfigApi
+    network: tcp
+    port: 8001
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - ip: ${POD_IP}
+    name: trpc.KEP.agent-config-server.TimerCheckAgentSchedulerTasks
+    network: 0 */2 * * * * ?startAtOnce=0&scheduler=redis&holdTime=150
+    nic: eth1
+    port: 8002
+    protocol: timer
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.KEP.agent-config-server.TimerMarkedInvalidAgentRecords
+    network: 0 0 2 * * *
+    nic: eth1
+    port: 8003
+    protocol: timer
+    timeout: 600000
+  - ip: ${POD_IP}
+    name: trpc.KEP.agent-config-server.TimerCleanDeletedAgentsMonthly
+    network: 0 0 3 1 * *
+    nic: eth1
+    port: 8004
+    protocol: timer
+    timeout: 600000
+  - filter:
+    - session
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.agent_config.v2.External
+    network: tcp
+    port: 9000
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.agent_config.v2.Api
+    network: tcp
+    port: 9001
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - filter:
+    - session
+    - permission
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.agent_config.v2.Mcp
+    network: tcp
+    port: 9002
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - filter:
+    - session
+    ip: ${POD_IP}
+    name: trpc.adp.agent_config.v3.External
+    network: tcp
+    nic: eth1
+    port: 9010
+    protocol: adp-capi
+    timeout: 30000
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.agent_config.v3.Internal
+    network: tcp
+    port: 9011
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - filter:
+    - session
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.agent_config.v3.Mcp
+    network: tcp
+    port: 9012
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - ip: ${POD_IP}
+    name: trpc.KEP.agent-config-server.TimerDailyConfigSnapshot
+    network: 0 50 23 * * * ?startAtOnce=0&scheduler=redis&holdTime=300
+    nic: eth1
+    port: 8005
+    protocol: timer
+    timeout: 7200000

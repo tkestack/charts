@@ -1,0 +1,192 @@
+client:
+  filter:
+  - cle-route-propagator
+  - opentelemetry
+  namespace: ${NAMESPACE}
+  service:
+  - callee: trpc.adp.chat_manage.Chat
+    name: trpc.adp.chat_manage.Chat
+    network: tcp
+    protocol: trpc
+    target: ${CLIENT_CHAT_TARGET}
+    timeout: 1000
+global:
+  container_name: ${POD_NAME}
+  local_ip: ${POD_IP}
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: global
+        path: /app/conf/
+  gateway:
+    accesslog: null
+    adp_auth:
+      allowed_host: ${ALLOWED_HOST}
+      enable_verify_route_env: false
+      secret_target: ${PLATFORM_ACCOUNT_API_TARGET}
+      secret_timeout_ms: 5000
+      verify_route_env: ''
+    capi_action_route:
+      apex_target: ${ROUTER_APEX_TARGET}
+    capi_error_fallback: null
+    cors: {}
+    metadata_mapper:
+      mappings:
+        proxy.metadata.SpaceID:
+        - request.body.space_id
+        - request.body.SpaceId
+        proxy.metadata.action: request.header.X-TC-Action
+        proxy.metadata.cam_context: request.header.X-TC-CamContext
+        proxy.metadata.client_ip: request.header.X-TC-ClientIP
+        proxy.metadata.language: request.header.X-TC-Language
+        proxy.metadata.login_sub_account_uin: request.body.LoginSubAccountUin
+        proxy.metadata.login_uin: request.body.LoginUin
+        proxy.metadata.login_user_type: request.cookie.login_user_type
+        proxy.metadata.region: request.header.X-TC-Region
+        proxy.metadata.request_id: request.header.X-TC-RequestId
+        proxy.metadata.request_source: request.header.X-TC-RequestSource
+        proxy.metadata.sub_account_uin: request.body.SubAccountUin
+        proxy.metadata.timestamp: request.header.X-TC-Timestamp
+        proxy.metadata.uin:
+        - request.body.uin
+        - request.body.Uin
+        proxy.metadata.version: request.header.X-TC-Version
+    oneid_verify: {}
+    portal_session:
+      cookie_domain: ''
+      cookie_same_site: Lax
+      cookie_secure: ${PORTAL_COOKIE_SECURE}
+      default_target_url: /adp/
+      login_platform: oneid
+      platform_cookie_name: adp_login_platform
+      session_backend: platform-account
+      session_cookie_name: adp_iam_token
+      session_target: ${PLATFORM_ACCOUNT_SESSION_TARGET}
+      session_timeout_ms: 5000
+      uin_cookie_name: uin
+    req_lifecycle:
+      log_user_agent: false
+    route_env:
+      adp_rainbow_provider: rainbow
+      describe_uin_target: ${CLIENT_CHAT_TARGET}
+    tc_action_route: null
+    timeout: null
+    token_auth:
+      allowed_actions:
+      - OpenPortal
+      verify_target: ${PLATFORM_ACCOUNT_API_TARGET}
+      verify_timeout_ms: 5000
+    traceid: null
+    trpcerr2body: null
+  log:
+    accesslog:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/access.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 9028
+    read_timeout: 3000
+    write_timeout: 60000
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  filter:
+  - recovery
+  - cle-route-propagator
+  - opentelemetry
+  log_path: /app/logs/
+  server: unified-gateway
+  service:
+  - filter:
+    - traceid
+    - req_lifecycle
+    - accesslog
+    - trpcerr2body
+    - metadata_mapper
+    ip: ${POD_IP}
+    max_request_body_size: 20M
+    name: trpc.adp.unified-gateway.capi
+    network: tcp
+    port: 8000
+    protocol: fasthttp
+    read_buffer_size: 32k
+    timeout: 0

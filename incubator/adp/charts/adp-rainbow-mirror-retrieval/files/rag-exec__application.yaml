@@ -1,0 +1,212 @@
+app:
+  knowledge_summary: null
+bot:
+  answer_from_knowledge_timeout: 2
+  bot_role_description: ${BOT_ROLE_DESCRIPTION}
+  busy_replies: ${BUSY_REPLIES}
+  channel_type_list: ${CHANNEL_TYPE_LIST}
+  clarify_confirm_reply: 请描述您的问题
+  content_limit: ${BOT_CONTENT_LIMIT}
+  empty_reply: 抱歉，目前我无法提供关于这个问题的答复。为了更好地帮助您，请您尝试提出其他问题或需求。
+  intent_achievements:
+    0:
+    - qa
+    - workflow
+    - self_awareness
+    - doc
+    - search_engine
+    - llm
+    - default
+  intent_threshold: ${INTENT_THRESHOLD}
+  multi_intent_reply: 在知识库中找到多个内容可以回答您的问题。请问您是想问哪个问题：
+  placeholder_conf:
+    start_placeholders: ${START_PLACEHOLDERS}
+  recommend_regex: ${BOT_RECOMMEND_REGEX}
+  rejected_reply: 这个问题我不是很清楚，我所提供的答案或建议可能会存在不准确的地方。建议您转到人工，由专业顾问为您提供服务。
+  response_channel_size: 1500
+  rewrite:
+    keyword_extract:
+      by_app: ${KEYWORD_EXTRACT_BY_APP}
+      default: ${KEYWORD_EXTRACT_DEFAULT}
+    rewrite_threshold: ${REWRITE_THRESHOLD}
+  role_command_regx:
+    capability_limit_regex: '#+\s*能力限制:\n(.*?)\n\n'
+    experience_regex: '#+\s*经历和背景:\n((?:.|\n)+?)\n\n#+\s*能力限制:'
+    personality_regex: '#+\s*性格特点:\n((?:.|\n)+?)\n\n#+\s*经历和背景:'
+    role_name_regex: '#+\s*角色名称: (.*)'
+    skills_regex: (#+\s*意图\s*\d+)：([\s\S]*?)(#+\s*意图描述)：([\s\S]*?)(#+\s*意图实现)：([\s\S]*?)#
+    speech_style_regex: '#+\s*言谈风格:\n((?:.|\n)+?)\n\n#+\s*性格特点:'
+  role_description: ${ROLE_DESCRIPTION}
+  search_threshold: ${SEARCH_THRESHOLD}
+  self_awareness_direct_reply_models: ${SELF_AWARENESS_DIRECT_REPLY_MODELS}
+  single_message_limit: ${SINGLE_MESSAGE_LIMIT}
+  summary_reject: 对不起，作为知识库问答应用里的人工智能，我无法帮您总结文档。请告诉我你需要了解的其他信息，我会尽力为你提供帮助。
+  throttles:
+    check: ${THROTTLES_CHECK}
+    streaming: ${THROTTLES_STREAMING}
+  timeout: 280
+clarify_confirm:
+  top_n: ${CLARIFY_CONFIRM_TOP_N}
+  white_list: ${CLARIFY_CONFIRM_WHITE_LIST}
+deep_seek_conf:
+  exclude_search_engine:
+  - mp
+  image_quiz_white_list: ${DEEP_SEEK_CONF_IMAGE_QUIZE_WHITE_LIST}
+  model_has_think: ${DEEP_SEEK_CONF_MODEL_HAS_THINK}
+  model_name: ${DEEP_SEEK_CONF_MODEL_NAME}
+  no_think_model_params: ${NO_THINK_MODEL_PARAMS}
+  no_think_prompt: ${NO_THINK_PROMPT}
+  qd_ds_start_time: ${DEEP_SEEK_CONF_QD_DS_START_TIME}
+  search_enable_free: ${SEARCH_ENABLE_FREE}
+  search_result_size: 9
+  search_secret_id: ${RAG_SEARCH_SECRET_ID}
+  search_secret_key: ${RAG_SEARCH_SECRET_KEY}
+error_downgrade_conf: ${ERROR_DOWNGRADE_CONF}
+finance:
+  default_qpm: ${RAG_DEFAULT_QPM}
+  default_tpm: ${RAG_DEFAULT_TPM}
+  ds_default_qpm: ${RAG_DS_DEFAULT_QPM}
+  ds_default_tpm: ${RAG_DS_DEFAULT_TPM}
+  model_config: null
+hunyuan_config:
+  enable_instruction_list: ${HUNYUAN_CONFIG_ENABLE_INSTRUCTION_LIST}
+  hunyuan_search: ${HUNYUAN_CONFIG_HUNYUAN_SEARCH}
+  hunyuan_search_hy3: ${HUNYUAN_CONFIG_HUNYUAN_SEARCH_HY3}
+  hunyuan_standard: ${HUNYUAN_CONFIG_HUNYUAN_STANDARD}
+  whitelist: ${HUNYUAN_CONFIG_WHITELIST}
+intent_model:
+  ds_faq_reject_model: ${DS_FAQ_REJECT_MODEL}
+  explicit_intent: ${EXPLICIT_INTENT}
+  guide_of_opt_cards: 请从下面几个选项中进行选择。
+  is_free: ${RAG_INTENT_MODEL_FREE}
+  is_qa_not_first: ${INTENT_MODEL_IS_QA_NOT_FIRST}
+  no_faq: ${INTENT_MODEL_NO_FQA}
+  rerank_score: -3
+  system_intent:
+    -1: 其他问题
+    1: 指令跟随回答
+    2: 代码问题
+    3: 数学计算
+    4: 逻辑推理
+    5: 自我认知
+    6: 聊天
+    7: 天气
+    8: 全文处理
+    9: 知识问答
+  system_intent_map: ${SYSTEM_INTENT_MAP}
+  system_intent_white_list: ${SYSTEM_INTENT_WHITE_LIST}
+  white_list: ${INTENT_MODEL_WHITE_LIST}
+is_private: true
+limiter:
+  report_judge_length: ${REPORT_JUDGE_LENGTH}
+local_cache: ${LOCAL_CACHE}
+mock:
+  enable_llm: false
+  enable_search: false
+  enable_workflow: false
+model:
+  prompt_length: ${MODEL_PROMPT_LENGHT}
+  prompt_list: ${MODEL_PROMPT_LIST}
+  white_list: ${MODEL_WHITE_LIST}
+multi_modal:
+  can_use_multi_modal_search: ${CAN_USE_MULTI_MODAL_SEARCH}
+  get_caption_prompt: 用200字以内描述这张图片
+  get_multi_prompt: 分别用200字以内描述以上图片
+  history_limit: 3
+  max_image_count: 20
+  max_image_count_limit: ${MAX_IMAGE_COUNT_LIMIT}
+  one_image_token_length: ${ONE_IMAGE_TOKEN_LENGTH}
+  only_cos_url: ${ONLY_COS_URL}
+  placeholder: <ut_im##age_here_index>%d</ut_im##age_here_index>
+  placeholderv2: 'Picture %d: <image>[Picture %d]'
+  rewrite_prefix: 用户的问题是：
+need_search_global_knowledge: ${NEED_SEARCH_GLOBAL_KNOWLEDGE}
+procedure:
+  agent: 运行Agent
+  file: 阅读文件
+  image: 调用图片理解
+  knowledge: 调用知识库
+  large_language_model: 大模型直接回复
+  model_generate: 大模型生成中
+  pot_math: 调用计算器
+  search_engine: 调用搜索引擎
+  task_flow: 调用任务流程
+  workflow: 调用工作流
+reference:
+  abnormal_bracket: ${ABNORMAL_BRACKET}
+  hunyuan_patterns:
+  - （passage (\d+)）
+  - 以上信息来源于【passage (\d+)】(。|和【passage (\d+)】。)
+  - \n引用的passage编号：(\d+)
+  - \n引用的passage编号是：(\d+)
+  - \n\*\*引用passage编号\*\*：\[(\d+)\]
+  - \[passage (\d+)\]
+  - \n引用的passage编号是：
+  - \n引用的passage编号为：
+  - \n\*\*引用passage编号：\*\*
+  hunyuan_switch: ${REFERENCE_HUNYUAN_SWITCH}
+  max_input_length: ${REFERENCE_MAX_INPUT_LENGTH}
+  patterns: ${REFERENCE_PATTERN}
+  repeat_bracket: ${REPEAT_BRACKET}
+  retrieval_docs_white_list: ${REFERENCE_RETRIEVAL_DOCS_WHITE_LIST}
+reject_answer_judge_length: ${REJECT_ANSWER_JUDGE_LENGTH}
+reply_trace_names:
+  basic_search: ${REPLY_TRACE_BASIC_SEARCH}
+  clarify_confirm: ${REPLY_TRACE_CLARIFY_CONFIRM}
+  doc: ${REPLY_TRACE_DOC}
+  doc_and_qa: ${REPLY_TRACE_DOC_AND_QA}
+  doc_multi_model: ${REPLY_TRACE_DOC_MULTI_MODEL}
+  doc_summary: ${REPLY_TRACE_DOC_SUMMARY}
+  ds_r1_summary: ${REPLY_TRACE_DS_R1_SUMMARY}
+  faq_reply: ${REPLY_TRACE_FAQ_REPLY}
+  general: ${REPLY_TRACE_GENERAL}
+  global_knowledge: ${REPLY_TRACE_GLOBAL_KNOWLEDGE}
+  hun_yuan_search: ${REPLY_TRACE_HUN_YUAN_SEARCH}
+  intent_recognize: ${REPLY_TRACE_INTENT_RECOGNIZE}
+  knowledge_search: ${REPLY_TRACE_KNOWLEDGE_SEARCH}
+  llm_direct: ${REPLY_TRACE_LLM_DIRECT}
+  multi_doc_summarize: ${REPLY_TRACE_MULTI_DOC_SUMMARIZE}
+  multi_modal_multi_turn_dialog: ${REPLY_TRACE_MULTI_MODAL_MULTI_TURN}
+  multi_modal_reading_comprehension: ${REPLY_TRACE_MULTI_MODAL_READING}
+  qa_direct_reply: ${REPLY_TRACE_QA_DIRECT_REPLY}
+  query_with_image: ${REPLY_TRACE_QUERY_WITH_IMAGE}
+  query_with_image_and_file: ${REPLY_TRACE_QUERY_WITH_IMAGE_AND_FILE}
+  query_with_text_image_file_by_mllm_comprehension: ${REPLY_TRACE_QUERY_WITH_TEXT_IMAGE_FILE}
+  reject_reply: ${REPLY_TRACE_REJECT_REPLY}
+  rewrite: ${REPLY_TRACE_REWRITE}
+  search_intl: ${REPLY_TRACE_SEARCH_INTL}
+  single_doc_full_text: ${REPLY_TRACE_SINGLE_DOC_FULL_TEXT}
+  sougou_search: ${REPLY_TRACE_SOUGOU_SEARCH}
+  summary_reject_reply: ${REPLY_TRACE_SUMMARY_REJECT_REPLY}
+  workflow: ${REPLY_TRACE_WORKFLOW}
+  yuanbao_search: ${REPLY_TRACE_YUANBAO_SEARCH}
+retrieval_config:
+  close_priority: []
+  max_kb_id_count: ${RETRIEVAL_CONFIG_MAX_KB_ID_COUNT}
+  ner_threshold: ${RETRIEVAL_CONFIG_NER_THRESHOLD}
+search_engine: ${SEARCH_ENGINE}
+space_limiter_account: ${SPACE_USER_ACCOUNT}
+sse:
+  data_channel: ${DATA_CHANNEL}
+stage_task_name:
+  basic_search: 2.2_basic_search
+  dialog_ppl: 1_dialog_ppl
+  intent_recognize: 3_intent_recognize
+  llm_reply: 5_llm_reply
+  query_rewrite: 2.3_query_rewrite
+  search_knowledge: 4_search_knowledge
+  search_pro_for_ds: 4_search_pro_for_ds
+  workflow: 5_workflow
+think_conf:
+  model_has_think: ${THINK_CONF_MODEL_HAS_THINK}
+thought_conf:
+  status_title:
+    processing: 思考中
+    stop: 思考已停止
+    success: 思考已完成
+  thought_icon: ${RAG_THOUGHT_ICON}
+use_placeholder_models: ${USE_PLACEHOLDER_MODELS}
+web_search: ${WEB_SEARCH}
+workflow_config:
+  close_token_report: ${WORKFLOW_CONFIG_CLOSE_TOKEN_REPORT}
+  model_name: ${WORKFLOW_CONFIG_MODEL_NAME}

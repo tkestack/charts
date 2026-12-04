@@ -1,0 +1,22 @@
+images:
+  node-exporter:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/node-exporter:v1.8.2"
+  kube-rbac-proxy:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/kube-rbac-proxy:v0.18.2"
+
+# 固定值（不分档），迁移自 TAD values.resources
+resources:
+  kubeRbacProxy:
+    limits:
+      cpu: 100m
+      memory: 128Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+  nodeExporter:
+    limits:
+      cpu: 250m
+      memory: 180Mi
+    requests:
+      cpu: 102m
+      memory: 180Mi

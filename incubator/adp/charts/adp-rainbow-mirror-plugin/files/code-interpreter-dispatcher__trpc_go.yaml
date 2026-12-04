@@ -1,0 +1,144 @@
+client:
+  filter:
+  - opentelemetry
+  namespace: ${POD_NAMESPACE}
+  service:
+  - name: redis.code-interpreter-dispatcher
+    target: ${REDIS_TARGET}
+  - name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_TARGET}
+    timeout: 50000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_TARGET}
+    timeout: 50000
+global:
+  container_name: ${POD_NAME}
+  enable_set: false
+  env_name: formal
+  full_set_name: adp
+  local_ip: ${POD_IP}
+  namespace: ${POD_NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: code-interpreter
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  registry: null
+  selector:
+    polaris:
+      protocol: grpc
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/bin/conf/
+  data_path: /app/bin/data/
+  filter:
+  - recovery
+  - i18n-adp
+  - opentelemetry
+  - cos_rewrite
+  server: plugin-code-interpret
+  service:
+  - ip: ${POD_IP}
+    name: trpc.KEP.code-interpreter-dispatcher.Dispatch
+    network: tcp
+    port: 8000
+    protocol: http_no_protocol
+    timeout: 60000
+  - idletime: 6000000
+    ip: ${POD_IP}
+    name: trpc.KEP.code-interpreter-dispatcher.CodeExec
+    network: tcp
+    port: 8001
+    protocol: trpc
+    server_async: true
+    timeout: 60000
+  - ip: ${POD_IP}
+    name: trpc.KEP.code-interpreter-dispatcher.syncNodes
+    network: '* 0/1 * * * ?startAtOnce=1&scheduler=syncNodes'
+    port: 9090
+    protocol: timer
+    timeout: 10000
+  stream_filter:
+  - recovery

@@ -1,0 +1,610 @@
+ADMIN_AUTH_KEY: a5bc6d7e5cbfa6882c105830bff4982e
+AIGETAWAY_DB_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_ai_gateway_adp?timeout=3s&parseTime=true
+AIGETWAY_REDIS_PASSWD: ${platform.components.redis.main.password}
+AIGETWAY_REDIS_TARGET: ip://${platform.components.redis.main.hosts}:${platform.components.redis.main.port}
+BASE_URL_MAP: null
+CACHE_TOKEN_MODEL_WHITELIST:
+- TCADP/glm-5.2
+- TCADP/glm-5
+- TCADP/glm-5.1
+- TCADP/glm-5.0-turbo
+- TCADP/kimi-k2.5
+- TCADP/kimi-k2.6
+- TCADP/minimax-m2.5
+- TCADP/minimax-m2.7
+- Deepseek/deepseek-v4-flash
+- Deepseek/deepseek-v4-pro
+- Hunyuan/hy3-preview
+- Hunyuan/hy3
+- TCADP/claude-opus-4.7-1m
+- TCADP/claude-sonnet-4.6
+- TCADP/claude-opus-4.6
+- TCADP/claude-opus-4.7
+- TCADP/claude-opus-4.8
+- TCADP/claude-opus-4.8-1m
+- TCADP/gpt-5.4
+- TCADP/gpt-5.5
+- TCADP/gemini-3.1-pro
+- TCADP/glm-5v-turbo
+- TCADP/qwen3.5-plus
+- Deepseek/deepseek-v4-pro-202606
+- Deepseek/deepseek-v4-flash-202605
+- TCADP/minimax-m3
+- TCADP/kimi-k3
+- TCADP/gpt-5.6-sol
+- TCADP/gpt-5.6-luna
+- TCADP/gpt-5.6-terra
+- TCADP/Custom-gp-56-sol
+- TCADP/Custom-gp-56-luna
+- TCADP/Custom-gp-54
+- TCADP/Custom-gp-56-terra
+- TCADP/Custom-gp-55
+- Hunyuan/hy3-260805
+- TCADP/glm-5.3
+- Deepseek/deepseek-v4-flash-vision-exp
+- Deepseek/deepseek-v4-pro-0813
+- Deepseek/deepseek-v4-flash-0731
+- TCADP/glm-5.3-flash
+- TCADP/glm-5.2-tpm
+- TCADP/glm-5.2-unit
+- Deepseek/deepseek-v4-flash-100050510054
+- Hunyuan/hy4-preview
+- Deepseek/deepseek-v4-pro-0813-vip
+- Hunyuan/hy3-unit
+- Hunyuan/hy3-260903
+- Deepseek/deepseek-v4-flash-0731-vip
+- TCADP/kimi-k2.8-preview
+- TCADP/gemini-3.6-flash
+- TCADP/Custom-ge-3.6-flash
+- TCADP/gemini-3.7-flash
+- TCADP/Custom-ge-3.7-flash
+- TCADP/gemini-3.8-flash
+- TCADP/Custom-ge-3.8-flash
+- TCADP/gpt-6-astra
+- TCADP/Custom-gp-6-astra
+- TCADP/glm-5.3-flashx
+- TCADP/gpt-6-luna
+- TCADP/gpt-6-sol
+- TCADP/Custom-gp-6-luna
+- TCADP/Custom-gp-6-sol
+- TCADP/claude-opus-5
+- TCADP/claude-opus-5.5
+- Deepseek/deepseek-v4.1-flash
+- Deepseek/deepseek-v4.1-flash-1017
+- TCADP/gpt-6.1-sol
+- TCADP/Custom-gp-61-sol
+- Deepseek/deepseek-v4.1-flash-unit
+- TCADP/minimax-m3.1-flash
+- TCADP/gemini-4-argon
+- TCADP/Custom-ge-4-argon
+- TCADP/qwen3.8-unit
+- TCADP/qwen3.8
+- TCADP/glm-5.2-postpaid
+- TCADP/glm-5.3-postpaid
+- TCADP/kimi-k3-postpaid
+- Deepseek/deepseek-v4-pro-0813-postpaid
+- TCADP/Custom-gp-6-astra-postpaid
+- TCADP/Custom-gp-6-sol-postpaid
+- TCADP/Custom-gp-6-luna-postpaid
+- TCADP/Custom-gp-61-sol-postpaid
+- TCADP/kimi-k3.1-pro
+- TCADP/gpt-6.1-terra
+- TCADP/Custom-gp-61-terra
+CODE_STATUS:
+  AccessDenied: 403
+  AccountOverdueError: 402
+  AuthenticationError: 401
+  Canceled: 200
+  InternalServiceError: 500
+  InvalidImage: 400
+  InvalidModel: 400
+  InvalidParameter: 400
+  InvalidRequest: 400
+  MissingParameter: 400
+  ModelInternalError: 502
+  ModelOverloaded: 429
+  ModelRejectAnswer: 403
+  NotFound: 404
+  RateLimit: 429
+  ServerOverloaded: 429
+  ThirdInvalidParameter: 400
+  ThirdModelInternalError: 502
+  Timeout: 504
+  UnavailableCandidates: 500
+  UnavailableInstances: 500
+DEFAULT_LANG: zh-CN
+ERRROR_MAPPING_DEFAULT: ThirdModelInternalError
+ERRROR_MAPPING_PROVIDERS:
+  anthropic:
+    status:
+      400: InvalidRequest
+      401: AuthenticationError
+      404: NotFound
+      429: RateLimit
+  anthropic-bedrock:
+    default: ModelInternalError
+    status:
+      400: InvalidRequest
+      401: AuthenticationError
+      403: AuthenticationError
+      404: NotFound
+      429: RateLimit
+      503: ModelOverloaded
+  converse-bedrock:
+    default: ModelInternalError
+    status:
+      400: InvalidRequest
+      401: AuthenticationError
+      403: AuthenticationError
+      404: NotFound
+      429: RateLimit
+      503: ModelOverloaded
+  openai:
+    code:
+      '20010': InvalidRequest
+      '20079': InvalidRequest
+      '413001': InvalidRequest
+      '7003': InvalidRequest
+    default: ModelInternalError
+    status:
+      400: InvalidRequest
+      401: AuthenticationError
+      404: NotFound
+      429: RateLimit
+  openai-aisearch:
+    code:
+      downstream reject answer: ModelRejectAnswer
+    default: ModelInternalError
+    status:
+      429: RateLimit
+  openai-baichuan:
+    code:
+      invalid_api_key: AuthenticationError
+      model_not_found: InvalidModel
+      request_parameters_error: InvalidParameter
+    status:
+      400: InvalidRequest
+      429: RateLimit
+  openai-bailian:
+    code:
+      authentication_error: ThirdModelInternalError
+      billing_not_active: ThirdModelInternalError
+      content_filter: ModelRejectAnswer
+      content_policy_violation: ModelRejectAnswer
+      context_length_exceeded: ContentTooLong
+      data_inspection_failed: ModelRejectAnswer
+      insufficient_quota: ThirdModelInternalError
+      invalid_api_key: ThirdModelInternalError
+      invalid_parameter: InvalidParameter
+      invalid_request_error: InvalidRequest
+      missing_parameter: MissingParameter
+      model_not_found: ThirdModelInternalError
+      quota_exceeded: RateLimit
+      rate_limit_exceeded: RateLimit
+      server_error: ThirdModelInternalError
+      service_unavailable: ThirdModelInternalError
+      timeout: ThirdModelInternalError
+    message:
+    - code: invalid_request_error
+      contains: max_tokens
+      to: ErrInvalidMaxTokens
+    - code: invalid_request_error
+      contains: messages
+      to: InvalidMessage
+    - code: invalid_request_error
+      contains: context length
+      to: ContentTooLong
+    - code: invalid_request_error
+      contains: maximum context length
+      to: ContentTooLong
+    - code: invalid_request_error
+      contains: exceeds the maximum
+      to: ContentTooLong
+    - code: content_filter
+      contains: sensitive
+      to: ModelRejectAnswer
+    - code: content_policy_violation
+      contains: policy
+      to: ModelRejectAnswer
+    status:
+      401: ThirdModelInternalError
+      403: ThirdModelInternalError
+      404: ThirdModelInternalError
+      429: RateLimit
+      500: ThirdModelInternalError
+      503: ModelOverloaded
+  openai-bedrock:
+    default: ModelInternalError
+    status:
+      400: InvalidRequest
+      401: AuthenticationError
+      403: AuthenticationError
+      404: NotFound
+      429: RateLimit
+      503: ModelOverloaded
+  openai-deepseek:
+    code:
+      '20012': ContentTooLong
+      '20059': ContentTooLong
+    default: ModelInternalError
+    message:
+    - code: '400001'
+      contains: exceeds the maximum
+      to: ContentTooLong
+    - code: '400001'
+      contains: maximum context length
+      to: ContentTooLong
+    status:
+      400: InvalidRequest
+      401: AuthenticationError
+      404: NotFound
+      429: ModelOverloaded
+  openai-gcp:
+    default: ModelInternalError
+    status:
+      400: InvalidRequest
+      401: AuthenticationError
+      403: AuthenticationError
+      404: NotFound
+      429: RateLimit
+  openai-gemini:
+    status:
+      400: InvalidRequest
+      403: AuthenticationError
+      404: NotFound
+      429: RateLimit
+  openai-hunyuan:
+    code:
+      '1001': InvalidParameter
+      '1002': InvalidParameter
+      '1006': InvalidModel
+      '2000': InvalidParameter
+      '4002': AuthenticationError
+      '4003': InvalidRequest
+      '4006': ModelOverloaded
+      RateLimit: RateLimit
+      invalid_image: InvalidImage
+      invalid_request: InvalidParameter
+      quota_exceeded: RateLimit
+      rate_limit_error: RateLimit
+      rate_limit_exceeded: RateLimit
+    default: ModelInternalError
+    message:
+    - code: invalid_request
+      contains: image download failed
+      to: InvalidImage
+    status:
+      429: RateLimit
+  openai-minimax:
+    code:
+      '1000': ThirdModelInternalError
+      '1001': ThirdModelInternalError
+      '1002': RateLimit
+      '1004': AuthenticationError
+      '1008': AccountOverdueError
+      '1013': ThirdModelInternalError
+      '1027': ThirdModelInternalError
+      '1039': RateLimit
+      '2013': InvalidParameter
+    default: ModelInternalError
+    status:
+      400: InvalidRequest
+      429: RateLimit
+  openai-moonshot:
+    status:
+      429: RateLimit
+    type:
+      exceeded_current_quota_error: RateLimit
+      invalid_authentication_error: AuthenticationError
+      invalid_request_error: InvalidParameter
+      resource_not_found_error: InvalidModel
+  openai-proxy:
+    code:
+      model_engin_error: ModelInternalError
+    default: ModelInternalError
+    message:
+    - code: InvalidParameter
+      contains: This model's maximum context length
+      to: InvalidResponseFormat
+    - code: InvalidParameter
+      contains: can only concatenate str
+      to: ContentTooLong
+    - code: InvalidParameter
+      contains: This model does not support multi-modal inputs
+      to: ErrNoSupportMultiModalMessage
+    - code: '402'
+      contains: balance greater than 0
+      to: AccountOverdueError
+    status:
+      401: AuthenticationError
+      402: AccountOverdueError
+      403: AccessDenied
+      404: NotFound
+      429: ModelOverloaded
+      500: ModelInternalError
+  openai-qwen:
+    code:
+      invalid_api_key: AuthenticationError
+      invalid_parameter_error: ThirdInvalidParameter
+      model_not_found: InvalidModel
+    message:
+    - code: invalid_parameter_error
+      contains: current user api does not support http call
+      to: ChatCompletionNotSupported
+    - code: invalid_parameter_error
+      contains: model only support stream mode
+      to: ChatCompletionNotSupported
+    status:
+      403: AccountOverdueError
+      429: RateLimit
+  openai-stepfun:
+    status:
+      429: RateLimit
+    type:
+      input_invalid: InvalidParameter
+      invalid_api_key: AuthenticationError
+      model_invalid: InvalidModel
+  openai-tencenttokenplan:
+    code:
+      '20012': CodingPlanInputTooLong
+      '20033': CodingPlanInvalidModel
+      '20059': CodingPlanInputTooLong
+      '20097': RateLimit
+      '20098': AccountOverdueError
+    message:
+    - code: '20097'
+      contains: hour
+      to: CodingPlanQuotaHourExceeded
+    - code: '20097'
+      contains: week
+      to: CodingPlanQuotaWeekExceeded
+    - code: '20097'
+      contains: month
+      to: CodingPlanQuotaMonthExceeded
+    status:
+      400: InvalidRequest
+      401: CodingPlanAuthFailed
+      404: NotFound
+      429: RateLimit
+  openai-vllm:
+    message:
+    - code: model_engin_error
+      contains: This model's maximum context length
+      to: ContentTooLong
+    - code: model_engin_error
+      contains: can only concatenate str
+      to: ModelInternalError
+    - code: model_engin_error
+      contains: This model does not support multi-modal inputs
+      to: ErrNoSupportMultiModalMessage
+    status:
+      401: AuthenticationError
+      403: ModelInternalError
+      404: NotFound
+      429: ModelOverloaded
+      500: ModelInternalError
+  openai-volcengine:
+    code:
+      ContentSecurityDetectionError: ModelRejectAnswer
+      InputImageRiskDetection: ModelRejectAnswer
+      InputImageSensitiveContentDetected: ModelRejectAnswer
+      InputTextRiskDetection: ModelRejectAnswer
+      InputTextSensitiveContentDetected: ModelRejectAnswer
+      InputVideoSensitiveContentDetected: ModelRejectAnswer
+      InternalServiceError: ThirdModelInternalError
+      InvalidArgumentError: InvalidParameter
+      InvalidArgumentError.InvalidImageDetail: InvalidParameter
+      InvalidArgumentError.InvalidPixelLimit: InvalidParameter
+      InvalidArgumentError.UnknownRole: InvalidParameter
+      InvalidEndpoint.ClosedEndpoint: UnavailableInstances
+      InvalidImageURL.EmptyURL: InvalidParameter
+      InvalidImageURL.InvalidFormat: InvalidParameter
+      InvalidParameter: InvalidParameter
+      InvalidSubscription: ThirdModelInternalError
+      MissingParameter: MissingParameter
+      OutofContextError: ContentTooLong
+      OutputImageRiskDetection: ModelRejectAnswer
+      OutputImageSensitiveContentDetected: ModelRejectAnswer
+      OutputTextRiskDetection: ModelRejectAnswer
+      OutputTextSensitiveContentDetected: ModelRejectAnswer
+      OutputVideoSensitiveContentDetected: ModelRejectAnswer
+      SensitiveContentDetected: ModelRejectAnswer
+      SensitiveContentDetected.SevereViolation: ModelRejectAnswer
+      SensitiveContentDetected.Violence: ModelRejectAnswer
+    message:
+    - code: InvalidParameter
+      contains: must contain the word 'json'
+      to: InvalidResponseFormat
+    - code: InvalidParameter
+      contains: exceeds the maximum length
+      to: ContentTooLong
+    - code: InvalidParameter
+      contains: exceed max message tokens
+      to: ContentTooLong
+    - code: InvalidParameter
+      contains: The parameter `max_tokens` specified in the request are not valid
+      to: ErrInvalidMaxTokens
+    - code: InvalidParameter
+      contains: 'The parameter `messages.role` specified in the request are not valid:'
+      to: ErrInvalidRole
+    - code: InvalidParameter
+      contains: Model do not support image input
+      to: ErrNoSupportMultiModalMessage
+    - code: InvalidParameter
+      contains: llm model received multi-modal messages
+      to: ErrNoSupportMultiModalMessage
+    - code: InvalidParameter
+      contains: No tool calls but found tool output
+      to: ToolCallFormatMismatch
+    - code: InvalidParameter
+      contains: is invalid
+      to: InvalidParameter
+    - code: InvalidParameter
+      contains: is missing
+      to: MissingParameter
+    - code: InvalidParameter
+      contains: is not found
+      to: InvalidParameter
+    status:
+      401: ThirdModelInternalError
+      403: ThirdModelInternalError
+      404: ThirdModelInternalError
+      429: RateLimit
+      500: ThirdModelInternalError
+  openai-yi:
+    code:
+      bad_request: InvalidRequest
+      invalid_api_key: AuthenticationError
+    status:
+      429: RateLimit
+  openai-zhipu:
+    code:
+      '1000': AuthenticationError
+      '1210': InvalidParameter
+      '1211': InvalidModel
+    status:
+      429: RateLimit
+FILE_TRANSFER_UNSAFE_DOMAINS:
+- ${platform.profile.endpoint.main_domain}
+FIRST_TOKEN_TIMEOUT:
+  mode: 1
+GLOBAL_SEC_API_ENABLE: ${platform.security.sec_api.enabled}
+MAX_COMPLETION_TOKENS_MODEL_WHITELIST:
+- gpt-5
+- gpt-5.1
+- gpt-5-mini
+- gpt-5-nano
+- gpt-4.1
+- gpt-4.1-mini
+- gpt-4o
+- gpt-4o-mini
+- gpt-5.5
+- gpt-5.5-pro
+- gpt-5.4
+- gpt-5.5-pro
+- gpt-5.4-mini
+- gpt-5.4-nano
+- gpt-image-2
+- gpt-image-1.5
+- chatgpt-image-latest
+- gpt-image-1-mini
+- gpt-audio-mini
+- gpt-5.2
+NAMESPACE: ${platform.profile.k8s_namespace}
+NON_STREAM_SKIPPED_PLUGINS: null
+NON_STREAM_TO_STREAM_MODELS:
+- TCADP/minimax-m2.5
+- TCADP/kimi-k2.6
+- TCADP/kimi-k2.5
+- Deepseek/deepseek-v4-flash
+- Deepseek/deepseek-v4-pro
+- Deepseek/deepseek-v4-flash-202605
+- Deepseek/deepseek-v4-pro-202606
+- Deepseek/deepseek-v3-250324
+- Deepseek/deepseek-v3.2
+- Deepseek/deepseek-v3.2-vip
+- Deepseek/deepseek-v3.2-vip-260512
+- TCADP/glm-5v-turbo
+- TCADP/glm-5
+- TCADP/glm-5.1
+- TCADP/glm-5.2
+- TCADP/qwen3.5-flash
+- Hunyuan/hy3-preview
+- Hunyuan/hy3
+- TCADP/qwen3.5-plus
+- Hunyuan/hy-vision-2.0-instruct
+- Youtu/yt-vita
+- Hunyuan/hunyuan-2.0-thinking
+- Hunyuan/hunyuan-2.0-instruct
+- Youtu/youtu-intent-pro
+- Youtu/youtu-mrc-pro
+- Youtu/youtu-rewrite
+- Hunyuan/hunyuan-role-latest
+- Hunyuan/hunyuan-turbos-vision
+- TCADP/minimax-m3
+- TCADP/kimi-k3
+- TCADP/gpt-5.6-sol
+- TCADP/gpt-5.6-terra
+- TCADP/gpt-5.6-luna
+- TCADP/Custom-gp-56-sol
+- TCADP/Custom-gp-56-luna
+- TCADP/Custom-gp-55
+- TCADP/Custom-gp-54
+- TCADP/Custom-gp-56-terra
+- TCADP/glm-5.3
+- Deepseek/deepseek-v4-flash-vision-exp
+- Deepseek/deepseek-v4-pro-0813
+- Deepseek/deepseek-v4-flash-0731
+- Hunyuan/hy4-preview
+- Deepseek/deepseek-v4-pro-0813-vip
+- Deepseek/deepseek-v4-flash-0731-vip
+- TCADP/kimi-k2.8-preview
+- TCADP/glm-5.3-flashx
+- Deepseek/deepseek-v4.1-flash
+- Deepseek/deepseek-v4.1-flash-1017
+- TCADP/gemini-3.6-flash
+- TCADP/Custom-ge-3.6-flash
+- TCADP/gemini-3.7-flash
+- TCADP/Custom-ge-3.7-flash
+- TCADP/gemini-3.8-flash
+- TCADP/Custom-ge-3.8-flash
+- TCADP/gpt-6-astra
+- TCADP/Custom-gp-6-astra
+- TCADP/claude-opus-5
+- TCADP/glm-5.3-flashx
+- TCADP/gpt-6-luna
+- TCADP/gpt-6-sol
+- TCADP/Custom-gp-6-luna
+- TCADP/Custom-gp-6-sol
+- TCADP/claude-opus-5.5
+- TCADP/gpt-6.1-sol
+- TCADP/Custom-gp-61-sol
+- TCADP/minimax-m3.1-flash
+- TCADP/gemini-4-argon
+- TCADP/Custom-ge-4-argon
+- TCADP/qwen3.8-unit
+- TCADP/qwen3.8
+- TCADP/kimi-k3.1-pro
+- TCADP/gpt-6.1-terra
+- TCADP/Custom-gp-61-terra
+NON_STREAM_TO_STREAM_PERMILLE: 1000
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+SERVICE_RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SOCKES_PROXY:
+  address: 21.148.87.147:1080
+  bypass_hosts:
+  - https://gateway.theturbo.ai
+  enable: false
+  password: ''
+  scheme: socks5
+  username: proxyuser
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+TRPC_GALILEO_ACCESS_POINT: 4
+TRPC_GO_CLIENT_NAMESPACE: Production
+TRPC_GO_GLOBAL_NAMESPACE: Production
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_PROVIDERS_RAINBOW_ADDRESS: null
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_PROVIDERS_RAINBOW_APPID: 3f090873-420d-4575-b9d2-cf6a72980a33
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_PROVIDERS_RAINBOW_ENV_NAME: formal
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_PROVIDERS_RAINBOW_GROUP: ai-gateway
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_PROVIDERS_RAINBOW_USER_ID: 3f090873-420d-4575-b9d2-cf6a72980a33
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_PROVIDERS_RAINBOW_USER_KEY: SENSITIVE_TRPC_GO_PLUGINS_CONFIG_RAINBOW_PROVIDERS_RAINBOW_USER_KEY
+TRPC_GO_PLUGINS_LOG_DEFAULT_0_LEVEL: debug
+TRPC_GO_PLUGINS_LOG_DEFAULT_1_LEVEL: info
+TRPC_SELECTOR_JOIN_POINT: default
+UIN_ACCOUNT_ROUTING:
+  accounts:
+    ioa:
+      api_key: SENSITIVE_UIN_ACCOUNT_ROUTING_ACCOUNTS_API_KEY
+  enable: true
+  rules:
+    '189925122118041600': ioa
+UNSAFE_DOMAINS:
+- v2.open.venus.oa.com
+- testapi.lkeap.cloud.tencent.com
+- hunyuanapi.woa.com
+ZHIYAN_PLUGIN_CONFIG_APIKEY: 11195#apm-log-fc1gc2ae6bed9cgf#10790_162090___apm

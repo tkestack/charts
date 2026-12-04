@@ -1,0 +1,277 @@
+adp_cloud:
+  auto_resolve_builtin_providers:
+  - Hunyuan
+  - Deepseek
+  - Youtu
+  - TCADP
+  - ADP
+  auto_resolve_enabled: true
+  auto_resolve_fallback_local: false
+  auto_resolve_timeout_ms: 3000
+  auto_resolve_url: https://atomic.internal.cloud.tencent.com/v1/model/resolve
+  client_version: 4.2.2.0
+  model_list_url: https://atomic.internal.cloud.tencent.com/v1/model/list
+  sync_timeout_ms: 30000
+api_key_access_log_config: ${API_KEY_ACCESS_LOG_CONFIG}
+api_key_config: ${API_KEY_CONFIG}
+auto_dispatch: ${AUTO_DISPATCH}
+cache_limit:
+  app_expire: 120h
+  corp_expire: 720h
+  intent_expire: 120h
+  model_expire: 120h
+  model_route_ttl: 5m
+  staff_expire: 120h
+cipher_config:
+  default_version: 1
+  iv: hBb3Ls3edFBzYyrpQzTGSA==
+  versions:
+    1: Od3J9Ig47ztUpmdqfkRcAqXhqE7dlWHYLOFK/NDA+yU=
+    2: 1ofPtcXorwOy8r74H9DYO5ZMxoTFWdTZVf0bxv5zKqQ=
+    3: woEahOi+Bo6ejhBm2DqJL9wcVzQmoOx+lEE0DjYAaVo=
+connectivity_test:
+  default_max_tokens: 100
+  uin_max_tokens: ${CONNECTIVITY_TEST_UIN_MAX_TOKENS}
+corp_assistant_var: ${CORP_ASSISTANT_VAR}
+experience_uin: 999999999
+file_volume:
+  capacity_hard_limit_gib: ${FILE_VOLUME_CAPACITY_HARD_LIMIT_GIB}
+  cfs_endpoint: ${FILE_VOLUME_CFS_ENDPOINT}
+  cfs_region: ${FILE_VOLUME_CFS_REGION}
+  cfs_secret_id: ${FILE_VOLUME_CFS_SECRET_ID}
+  cfs_secret_key: ${FILE_VOLUME_CFS_SECRET_KEY}
+  cloud_afs_url: ${FILE_VOLUME_CLOUD_AFS_URL}
+  default_cloud_pool_id: ${FILE_VOLUME_DEFAULT_CLOUD_POOL_ID}
+  default_ioa_pool_id: ${FILE_VOLUME_DEFAULT_IOA_POOL_ID}
+  file_hard_limit: ${FILE_VOLUME_FILE_HARD_LIMIT}
+  ioa_afs_url: ${FILE_VOLUME_IOA_AFS_URL}
+  ioa_cfs_secret_id: ${FILE_VOLUME_IOA_CFS_SECRET_ID}
+  ioa_cfs_secret_key: ${FILE_VOLUME_IOA_CFS_SECRET_KEY}
+  pools: ${FILE_VOLUME_POOLS}
+  preview_domain_map: ${COS_FILE_PREVIEW_DOMAIN_MAP}
+  preview_storage:
+    cos_map:
+      default:
+        app_id: ${COS_APP_ID}
+        bucket: ${COS_BUCKET}
+        credential_time: 60m
+        disable_internal: true
+        domain: myqcloud.com
+        expire_time: 7776000s
+        region: ${COS_REGION}
+        secret_id: ${COS_SECRET_ID}
+        secret_key: ${COS_SECRET_KEY}
+    type: cos
+  service_key: ${FILE_VOLUME_SERVICE_KEY}
+  ticket_key: ${FILE_VOLUME_TICKET_KEY}
+finance:
+  disabled: ${FINANCE_DISABLED}
+  search_disabled: ${SEARCH_DISABLED}
+gray_model_uin_white: ${GRAY_MODEL_UIN_WHITE}
+ioa_model_black: ${IOA_MODEL_BLACK}
+ioa_model_black_fallback: ${IOA_MODEL_BLACK_FALLBACK}
+ioa_model_black_mapping: ${IOA_MODEL_BLACK_MAPPING}
+ioa_model_black_scene_mapping: ${IOA_MODEL_BLACK_SCENE_MAPPING}
+language_all_switch: ${LANGUAGE_ALL_SWITCH}
+limit_config_info:
+  concurrency_key_expire: 1800
+  expire: 4m
+  max_unlock_retry: 3
+  try_lock_interval: 50ms
+managed_account_ids: ${MANAGED_ACCOUNT_IDS}
+model_hub:
+  check_models_before_delete: true
+  custom_model_allowed_params: ${CUSTOM_MODEL_ALLOWED_PARAMS}
+  embedding_limit:
+    default_vector_dimension: 1024
+    enable: true
+    max_vector_dimension: 4096
+  enable_scene_categories:
+  - multi_modal_qa
+  - multi_modal_understanding
+  - ai_optimize
+  - long_memory
+  - nl2sql
+  - graphrag
+  enum_option_labels:
+    deep_thinking: ${DEEP_THINKING_LABEL}
+    reasoning_effort: ${REASONING_EFFORT_LABEL}
+  exposed_model_parameters: ${EXPOSED_MODEL_PARAMETERS}
+  exposed_model_parameters_custom: ${EXPOSED_MODEL_PARAMETERS_CUSTOM}
+  exposed_model_properties: ${EXPOSED_MODEL_PROPERTIES}
+  legacy_billing_model_whitelist: ${LEGACY_BILLING_MODEL_WHITELIST}
+  model_access_control: ${MODEL_ACCESS_CONTROL}
+  model_category_to_tags:
+    agent_thought:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+    corp_assistant:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+    embedding:
+    - KeyModelTagVectorModel
+    generate:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+    multi_modal_embedding:
+    - KeyModelTagImageVector
+    openclaw:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+    rerank:
+    - KeyModelTagRerankingModel
+    rewrite:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+    standard_thought:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+    thought:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+    widget:
+    - KeyModelTagTextReasoning
+  model_finance_free_white: ${MODEL_FINANCE_FREE_WHITE}
+  model_params:
+  - default: 0.7
+    max: 2
+    min: 0
+    name: temperature
+    type: float
+  - default: 1
+    max: 1
+    min: 0
+    name: top_p
+    type: float
+  - default: 1024
+    max: 10000
+    min: 0
+    name: seed
+    type: int
+  - default: 0
+    max: 2
+    min: -2
+    name: presence_penalty
+    type: float
+  - default: 0
+    max: 2
+    min: -2
+    name: frequency_penalty
+    type: float
+  - default: 1
+    max: 2
+    min: 1
+    name: repetition_penalty
+    type: float
+  - default: 65536
+    max: 262144
+    min: 1
+    name: max_tokens
+    type: int
+  model_properties:
+    input_length: 57344
+    model_length: 64k
+  model_reply_format: ${MODEL_REPLY_FORMAT}
+  model_sync:
+    extra_model_names: ${EXTRA_MODEL_NAMES}
+  model_tags:
+  - KeyModelTagOmniModal
+  model_type: llm
+  temporary_free_models: ${TEMPORARY_FREE_MODELS}
+  uin_sid_cache_ttl: ${UIN_SID_CACHE_TTL}
+model_package_types: ${MODEL_PACKAGE_TYPES}
+model_providers: ${MODEL_PROVIDERS}
+model_uin_white: ${MODEL_UIN_WHITE}
+openclaw_config:
+  async_config: ${OPENCLAW_CREATE_ASYNC_CONFIG}
+  channel_config: ${OPENCLAW_CHANNEL_CONFIG}
+  credential:
+    secret_id: ''
+    secret_key: ''
+  default_name: ${OPENCLAW_DEFAULT_NAME}
+  icon_url_regex: ${OPENCLAW_ICON_REGEX}
+  instance:
+    create_regions: ${OPENCLAW_CREATE_REGIONS}
+    package_bundle_map: ${OPENCLAW_PACKAGE_BUNDLE_MAP}
+    password: ${OPENCLAW_INSTANCE_PASSWORD}
+    region_map: ${OPENCLAW_CREATE_REGION_MAP}
+  model_config: ${OPENCLAW_MODEL_CONFIG}
+  provider_guide_config: ${PROVIDER_GUIDE_CONFIG}
+  skill_desc_max_length: 100
+  skill_required_config: ${SKILL_REQUIRED_CONFIG}
+  skill_template_config: ${OPENCLAW_SKILL_TEMPLATE_CONFIG}
+  watch_skill_status_max_seconds: ${WATCH_SKILL_STATUS_MAX_SECONDS}
+  wx_kf: ${OPENCLAW_WX_KF}
+overseas_model_whitelist:
+  whitelist_uins: ${OVERSEAS_MODEL_WHITELIST_UINS}
+permission_app_category:
+- app_type: knowledge_qa
+  logo: /qbot/public/app-icon-knowledge_qa.png
+  name: 知识库问答
+  permission_id: lkeRepository
+- app_type: summary
+  logo: /qbot/public/app-icon-summary.png
+  name: 知识摘要
+  permission_id: lkeSummary
+- app_type: classify
+  logo: /qbot/public/app-icon-classify.png
+  name: 标签提取
+  permission_id: lkeClassify
+prompt_version:
+  max_limit: 50
+  max_version: 20
+quota:
+  public_key: ${QUOTA_PUBLIC_KEY}
+  token: ${QUOTA_SIGNED_TOKEN}
+quota_model: ${QUOTA_MODEL}
+resource_config: ${RESOURCE_CONFIG}
+robot_default:
+  app_default_model:
+    knowledge_qa: ${APP_DEFAULT_MODEL_KNOWLEDGE_QA}
+  app_embedding_model: ${APP_EMBEDDING_MODEL}
+  app_fileparse_model: ${APP_FILEPARSE_MODEL}
+  app_openclaw_model: ${APP_OPENCLAW_MODEL}
+  app_rerank_model: ${APP_RERANK_MODEL}
+  app_rewrite_model: ${APP_REWRITE_MODEL}
+  app_thought_model:
+    agent: ${APP_THOUGHT_MODEL_AGENT}
+    standard: ${APP_THOUGHT_MODEL_STANDARD}
+  app_widget_model: ${APP_WIDGET_MODEL}
+  corp_assistant_model: ${CORP_ASSISTANT_MODEL}
+  default_model_config: ${DEFAULT_MODEL_CONFIG}
+  extra_model_config: ${EXTRA_MODEL_CONFIG}
+  llm_support_ai_call: ${LLM_SUPPORT_AI_CALL}
+  llm_word_limit: ${LLM_WORD_LIMIT}
+  search_model_free: ${SEARCH_MODEL_FREE}
+site:
+  accounts: ${SITE_ACCOUNTS}
+  audit: ${SITE_AUDIT}
+  basic:
+    site_id_prefix: ${SITE_ID_PREFIX}
+  conversation: ${SITE_CONVERSATION}
+  default_accounts: ${SITE_DEFAULT_ACCOUNTS}
+  domain: ${SITE_DOMAIN}
+  quota: ${SITE_QUOTA}
+  rate_limit: ${SITE_RATE_LIMIT}
+  reconcile:
+    disable: true
+    stuck_gauge_disable: true
+  whitelist: ${SITE_WHITELIST}
+tione:
+  disabled: ${TIONE_DISABLED}
+  region: ${TIONE_REGION}
+  secret_id: ${TIONE_SECRET_ID}
+  secret_key: ${TIONE_SECRET_KEY}
+  service_role_name: ADP_QCSLinkedRoleInTIONE
+  sts_host: ${TIONE_STS_HOST}
+  tione_enable_white: ${TIONE_ENABLE_WHITE}
+  tione_host: ${TIONE_HOST}
+  tione_regions: ${TIONE_REGIONS}
+  tione_white_uin: ${TIONE_WHITE_UIN}

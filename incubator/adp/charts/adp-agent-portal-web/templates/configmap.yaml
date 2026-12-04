@@ -1,0 +1,160 @@
+kind: ConfigMap
+apiVersion: v1
+metadata:
+  name: adp-agent-portal-web
+  namespace: {{ .Release.Namespace }}
+data:
+  config.js: |
+    /**
+     * Portal 运行期配置 · 专有云默认模板
+     * -------------------------------------------------
+     * 作为 ConfigMap 的 config.js 挂载到 /web/html/agentportal/config.js，覆盖镜像内的空配置。
+     * 现场按客户修改后重启 Pod 生效，无需重新构建。字段定义见 src/config/types.ts。
+     *
+     * 不在这里配置的内容：
+     * - 部署形态、页面路径、监控开关：构建时由 .env.dcloud 确定，运行期改不了。
+     * - hosts：只用于公有云独立站的域名推导，专有云不需要。
+     *
+     * 地址一律写同源相对路径，大多数客户可原样使用本模板。
+     */
+    window.__ADP_CONFIG__ = {
+      // 品牌：不配则用内置 AgentPortal 品牌。图片可放客户自有地址，或随镜像放在 /agentportal/brand/ 下
+      brand: {
+        // name: '贵司智能体门户',
+        // logoMark: '/agentportal/brand/logo-mark.svg',
+        // favicon: '/agentportal/brand/favicon.svg',
+        // welcomeIcon: '/agentportal/brand/welcome.svg',
+      },
+
+      // 主题：TDesign token，key 自动补 --td- 前缀
+      theme: {
+        // 'brand-color': '#0052d9',
+      },
+
+      // OneID 登录：apiBaseUrl 留空走同源接口，经 CLB 入口转发到 portal-gateway
+      auth: {
+        enabled: true,
+        apiBaseUrl: '',
+        identityConsoleUrl: '',
+      },
+
+      api: {
+        useMock: false,
+      },
+
+      links: {
+        // ADP 控制台与 Portal 共用入口，同源跳转
+        builderUrl: '/adp/',
+        // 文档类外链：专有云默认置空，不配则对应入口不显示。需要时填客户自己的内网文档地址
+        // termsUrl / privacyUrl：工作台免责声明；helpUrl：用户菜单「帮助」
+        // exploreHelpUrl：智能体探索「了解详情」
+        // wecomPublishTermsUrl / wecomPrivacyTermsUrl / wechatTermsUrl：远程终端协议
+        // wecomSdkUrl：企微快捷填写脚本，留空走构建产物里的同源脚本
+        // termsUrl: '',
+        // privacyUrl: '',
+        // helpUrl: '',
+        // exploreHelpUrl: '',
+        // wecomPublishTermsUrl: '',
+        // wecomPrivacyTermsUrl: '',
+        // wechatTermsUrl: '',
+        // wecomSdkUrl: '',
+      },
+    };
+
+  nginx.conf: |
+    user root root;
+    worker_processes 2;
+    error_log /web/logs/nginx_error.log crit;
+    worker_rlimit_nofile 65535;
+    events
+    {
+      use epoll;
+      worker_connections 65535;
+    }
+    http {
+      include mime.types;
+      default_type application/octet-stream;
+      log_format main  '$remote_addr - $remote_user [$time_local] "$request" '
+          '$status $body_bytes_sent "$http_referer" '
+          '"$http_user_agent" $http_x_forwarded_for';
+
+      server_names_hash_bucket_size 128;
+      client_header_buffer_size 32k;
+      large_client_header_buffers 4 32k;
+      client_max_body_size 8m;
+
+      sendfile on;
+      tcp_nopush on;
+      keepalive_timeout 60;
+      tcp_nodelay on;
+
+      gzip on;
+      gzip_comp_level 2;
+      gzip_min_length 1k;
+      gzip_buffers 4 16k;
+      gzip_http_version 1.0;
+      gzip_proxied any;
+      gzip_vary on;
+      gzip_types
+        application/javascript
+        application/x-javascript
+        text/javascript
+        text/css
+        application/json
+        image/svg+xml;
+
+      server {
+          listen 30016;
+          access_log on;
+          server_name localhost;
+          # 外部经 Ingress 以 https 和标准端口访问，跳转只能带相对路径，否则会带上 http 和 30016
+          absolute_redirect off;
+          resolver kube-dns.kube-system.svc.cluster.local valid=10s;
+          root /web/html;
+
+          # 页面不经过 ti-gateway，由这里补上网关原本附加的安全头；location 内一旦有 add_header 就不再继承，需重复声明
+          add_header X-Frame-Options SAMEORIGIN;
+          add_header X-XSS-Protection 1;
+
+          # Health check endpoint
+          location = / {
+            access_log off;
+            return 200 'ok';
+            add_header Content-Type text/plain;
+          }
+
+          # config.js 来自 ConfigMap，index.html 引用带 hash 的资源，二者都不能缓存
+          location = /agentportal/config.js {
+            add_header Cache-Control "no-cache";
+            add_header X-Frame-Options SAMEORIGIN;
+            add_header X-XSS-Protection 1;
+          }
+          location = /agentportal/index.html {
+            add_header Cache-Control "no-cache";
+            add_header X-Frame-Options SAMEORIGIN;
+            add_header X-XSS-Protection 1;
+          }
+          location = /agentportal {
+            return 301 /agentportal/;
+          }
+          # 接口与页面同挂 /agentportal，整站流量经 ti-gateway 进入本 nginx，再原路径转发 adp-portal-gateway；
+          # 网关 router.yaml 按带 /agentportal 前缀的路径匹配，不能去掉前缀。用变量让 nginx 在网关未部署时也能启动
+          location ~ ^/agentportal/(account|api|cgi/capi|portal/v2|spi|v1/auth/callback)(/.*)?$ {
+            set $portal_gateway_upstream http://adp-portal-gateway.{{ .Release.Namespace }}.svc.cluster.local:8000;
+            proxy_pass $portal_gateway_upstream$request_uri;
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+            # 对话与文档解析是 SSE 长连接
+            proxy_buffering off;
+            proxy_read_timeout 1800s;
+            proxy_send_timeout 1800s;
+          }
+          location /agentportal/ {
+            try_files $uri $uri/ /agentportal/index.html;
+          }
+        }
+    }

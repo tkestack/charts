@@ -1,0 +1,356 @@
+client:
+  filter:
+  - client_track
+  - cle-route-propagator
+  service:
+  - name: mysql.db_llm_robot_task
+    target: dsn://${MYSQL_USR_RW}:${MYSQL_PWD_RW}@tcp(${MYSQL_ADDR})/${MYSQL_TASK_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.db_llm_robot_task_prod
+    target: dsn://${MYSQL_USR_RW}:${MYSQL_PWD_RW}@tcp(${MYSQL_ADDR})/${MYSQL_TASK_PROD_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.db_llm_robot_workflow
+    target: dsn://${MYSQL_USR_RW}:${MYSQL_PWD_RW}@tcp(${MYSQL_ADDR})/${MYSQL_WORKFLOW_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.db_llm_robot_workflow_prod
+    target: dsn://${MYSQL_USR_RW}:${MYSQL_PWD_RW}@tcp(${MYSQL_ADDR})/${MYSQL_WORKFLOW_PROD_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.db_llm_robot_task.delete
+    target: dsn://${MYSQL_USR_DEL}:${MYSQL_PWD_DEL}@tcp(${MYSQL_ADDR})/${MYSQL_TASK_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.db_llm_robot_task_prod.delete
+    target: dsn://${MYSQL_USR_DEL}:${MYSQL_PWD_DEL}@tcp(${MYSQL_ADDR})/${MYSQL_TASK_PROD_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.db_llm_robot_workflow.delete
+    target: dsn://${MYSQL_USR_DEL}:${MYSQL_PWD_DEL}@tcp(${MYSQL_ADDR})/${MYSQL_WORKFLOW_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.db_llm_robot_workflow_prod.delete
+    target: dsn://${MYSQL_USR_DEL}:${MYSQL_PWD_DEL}@tcp(${MYSQL_ADDR})/${MYSQL_WORKFLOW_PROD_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: redis.bot-task-config-server
+    target: redis://:${REDIS_PWD}@${REDIS_ADDR}/${REDIS_DB}
+  - name: redis-cluster.workflow-exec
+    target: redis://:${REDIS_CLUSTER_PWD}@${REDIS_CLUSTER_ADDR}/${REDIS_CLUSTER_DB}
+  - name: tdsql.db_llm_robot_workflow_exec
+    target: dsn://${TDSQL_USR}:${TDSQL_PWD}@tcp(${TDSQL_ADDR})/${TDSQL_WORKFLOW_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: tdsql.db_llm_robot_workflow_exec_readonly
+    target: dsn://${TDSQL_USR_READ_ONLY}:${TDSQL_PWD_READ_ONLY}@tcp(${TDSQL_ADDR})/${TDSQL_WORKFLOW_DB}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_TARGET}
+    timeout: 5000
+  - callee: trpc.KEP.bot_admin_config_server.Login
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${ADMIN_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_admin_proxy.Login
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${ADMIN_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${ADMIN_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_admin_proxy.Api
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${ADMIN_API_TARGET}
+    timeout: 20000
+  - callee: qbot.finance.finance.Finance
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${FINANCE_TARGET}
+    timeout: 300000
+  - callee: trpc.adp.platform_charger.Finance
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${FINANCE_TARGET}
+    timeout: 300000
+  - callee: trpc.smartassistant.vectordbmanager.VectorObj
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${VDB_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.kb_retrieval.DirectIndex
+    namespace: ${NAMESPACE}
+    target: ${KB_RETRIEVAL_DIRECTINDEX_TARGET}
+    timeout: 60000
+  - callee: customer_service.robot.robot_config.RobotConfig
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${QIDIAN_TARGET}
+    timeout: 60000
+  - callee: trpc.KEP.bot_workflow_dm_server.WorkflowDm
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    target: ${WORKFLOW_EXEC_TARGET}
+    timeout: 600000
+  - callee: trpc.adp.workflow_exec.WorkflowExec
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    target: ${WORKFLOW_EXEC_TARGET}
+    timeout: 600000
+  - callee: trpc.KEP.bot_knowledge_config_server.Api
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${KB_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.kb_config.Api
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${KB_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.KEP.plugin_config_server.PluginConfigApi
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLUGIN_CONFIG_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.plugin_config.PluginConfigApi
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    target: ${PLUGIN_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.plugin_config.v2.Internal
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    target: ${PLUGIN_CONFIG_V2_INTERNAL_TARGET}
+    timeout: 60000
+  - callee: trpc.KEP.code_interpreter_dispatcher.CodeExec
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${CODE_EXEC_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.plugin_code_interpret.CodeExec
+    protocol: trpc
+    target: ${CODE_EXEC_TARGET}
+    timeout: 600000
+  - callee: trpc.KEP.agent_config_server.AgentConfigApi
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${AGENT_CONFIG_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.agent_config.AgentConfigApi
+    protocol: trpc
+    target: ${AGENT_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.ai-gateway.api
+    network: tcp
+    protocol: http
+    target: ${AI_GATEWAY_TARGET}
+    timeout: 4500000
+  - callee: trpc.KEP.bot_data_statistics_server.Api
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${DATA_STAT_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_metrology.Api
+    protocol: trpc
+    target: ${DATA_STAT_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.resource_gallery.Login
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_LOGIN_TARGET}
+    timeout: 600000
+  - callee: trpc.adp.resource_gallery.Admin
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 600000
+  - callee: trpc.adp.credential_config.Internal
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${CREDENTIAL_CONFIG_INTERNAL_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.platform_manager.Login
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.platform_manager.Admin
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.widget_config.WidgetConfigInner
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${WIDGET_CONFIG_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.app_config.Admin
+    env_name: ${ENV}
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${APP_CONFIG_ADMIN_TARGET}
+    timeout: 10000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_TARGET}
+    timeout: 5000
+global:
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: rainbow-comm
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: task
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    clues:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/clues.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  registry: null
+  selector:
+    polaris:
+      enable_servicerouter: true
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ''
+    port: 8081
+    write_timeout: 600000
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  data_path: /app/data/
+  filter:
+  - recovery
+  - i18n-adp
+  - cle-route-propagator
+  - opentelemetry
+  - cos_rewrite
+  server: workflow-config
+  service:
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-task-config-server.TimerCheckTaskFlowMigration
+    network: 0 */2 * * * * ?startAtOnce=0&scheduler=redis&holdTime=60
+    port: 8005
+    protocol: timer
+    timeout: 120000
+  - filter:
+    - session
+    - permission
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.workflow_config.WorkflowConfig
+    network: tcp
+    port: 8000
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.workflow_config.WorkflowConfigApi
+    network: tcp
+    port: 8001
+    protocol: trpc
+    server_async: true
+    timeout: 0
+  - filter:
+    - session
+    - permission
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.workflow_config.v2.External
+    network: tcp
+    port: 8002
+    protocol: adp-capi
+    server_async: true
+    timeout: 0

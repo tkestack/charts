@@ -1,0 +1,117 @@
+AGENT_CONFIG_V3_INTERNAL_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9011
+CHANNEL_CALLBACK_URL_TEMPLATE: https://${platform.profile.endpoint.main_domain}/online/channel/callback/
+CHANNEL_MYSQL_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CHANNEL_REDIS_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/2
+CHANNEL_TDSQL_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CHANNEL_WECOM_CALLBACK_URL: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/online/channel/callback/wecom/
+CHANNEL_WECOM_ROBOT_CALLBACK_URL: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/online/channel/callback/wecomrobot/
+CHANNEL_WXKF_CALLBACK_URL: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/online/channel/callback/wxkf/
+CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+COMPONENT_APP_ID: ${platform.external_dependencies.wx_open.component_app_id}
+COS_ACCESS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+COS_BUCKET: ${platform.components.object_storage.main.bucket}
+COS_NAMESPACE: Production
+COS_REGION: ${platform.components.object_storage.main.region}
+ENV_NAME: formal
+ETCD_CONFIG:
+  dial_timeout: 5
+  drain_timeout: 30
+  endpoints:
+  - etcd.${platform.profile.k8s_namespace}.svc.cluster.local:2379
+  health_check_interval: 5
+  lease_ttl: 3
+  max_local_retries: 5
+  rebalance_timeout: 10
+  retry_base_delay: 1000
+  retry_max_delay: 16000
+  takeover_timeout: 45
+EXTRA_DOWNLOAD_HOSTS: []
+FATAL_ERROR_CONFIG:
+  dingtalk:
+  - authFailed
+  feishu:
+  - '1000040345'
+  - '1000040346'
+  ilink: []
+  wecom_robot_ws:
+  - '853000'
+FORWARD_PROXY_IP: adp-app-channel-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+HR_GATEWAY_APP_NAME: ''
+HR_GATEWAY_APP_TOKEN: ''
+HR_GATEWAY_ENABLED: false
+HR_GATEWAY_TARGET: ''
+IS_PRIVATE: true
+MSG_MERGE_CHANNEL_ID_BLACK_LIST: []
+MSG_MERGE_CHANNEL_TYPE_WHITE_LIST:
+- 10000
+- 10001
+- 10002
+- 10004
+- 10005
+- 10009
+- 10011
+- 10012
+- 10013
+- 10014
+- 10015
+- 10016
+MSG_MERGE_ENABLED: true
+NAMESPACE: Production
+NGINX_FORWARD_PROXY_TARGET: ip://adp-app-channel-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+RAINBOW_ENV_NAME: formal
+RAINBOW_GROUP: channel-msg-svr
+REDIRECT_URL: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/app/knowledge/release/channel?appid=%d&appType=knowledge_qa&spaceId=default_space
+REDIRECT_URL_WITH_SPACE_ID: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/app/knowledge/release/channel?appid=%d&appType=knowledge_qa&spaceId=%s
+SERVICE_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_AGENTCONFIG_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_APP_ADMIN_PROXY_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_BOT_ADMIN_CONFIG_SERVER_ADMIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_BOT_ADMIN_CONFIG_SERVER_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_BOT_KNOWLEDGE_CONFIG_SERVER_API_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_CHANNELTOKENSERVICE_TARGET: ip://adp-app-channel-token.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_CHATHTTP_TARGET: ip://adp-chat-manage.${platform.profile.k8s_namespace}.svc.cluster.local:9099
+SERVICE_CHAT_TARGET: ip://adp-chat-manage.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+SERVICE_KB_CONFIG_API_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_NGINX_TARGET: ip://adp-app-channel-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_TASKCONFIG_TARGET: ip://adp-workflow-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_WORKFLOWCONFIG_TARGET: ip://adp-workflow-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_WX_NGINX_TARGET: ip://adp-app-channel-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+STORAGE:
+  cos_map:
+    realtime:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  subPath: ${platform.components.object_storage.main.cos_sub_path}
+  type: cos
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+TRPC_AI_CLIENT_TARGET: dns://${platform.profile.endpoint.main_domain}:${platform.profile.endpoint.port}
+TRPC_INTERNAL_AI_CLIENT_TARGET: dns://${platform.profile.endpoint.main_domain}:${platform.profile.endpoint.port}
+TRPC_KEP_CHANNEL_MSG_SVR_HTTP_TOKEN: ''
+TRPC_KEP_CHANNEL_MSG_SVR_TRPC_TOKEN: ''
+TRPC_KEP_TRPC_KEP_CHANNEL_MSG_SVR_API_TOKEN: ''
+WECOM_ROBOT_BUBBLE_PUSH_THRESHOLD: 20000
+WECOM_ROBOT_MSG_MAX_BYTES: 20000
+WECOM_ROBOT_STREAM_MAX_DURATION_SEC: 590
+WX_AUTHORIZE_CALLBACK: /channel/callback/wx/test/authorize
+WX_AUTHORIZE_CALLBACK_HOST: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}
+WX_NGINX_L5: adp_channel_https_forward_proxy

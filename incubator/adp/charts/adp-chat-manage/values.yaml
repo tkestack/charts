@@ -1,4 +1,10 @@
 images:
   adp-chat-manage:
-    url: "{{ .Values.global.imageRegistry }}/tke-market/chat-manage:26_2611091625_stable_iaas_v4.0.3.0_e2faea2d_iaas"
+    url: "{{ .Values.global.imageRegistry }}/tke-market/chat-manage:99_2612031943_stable_v4.2.2.0_iaas_72261ec6_iaas"
 replicas: 1
+# 专有云新链路 ${service.X} 默认值（《01》§3.6.1 C1，取现网 global 同名项的值；旧链路仍读 global.*）
+ChatServer:
+  max_concurrence: 10
+  tipwords_opt_hunyuan_version: ''
+delete_data:
+  chat_server_retention_days: 30

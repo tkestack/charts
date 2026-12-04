@@ -1,12 +1,23 @@
-# Helmfile for ADP 专有云部署
-# 管理多个 Helm Charts 的部署编排
+# helmfile.yaml for ADP 专有云部署（声明式依赖图，不由 helmfile CLI 执行）
+#
+# 部署形态：adp umbrella 单 release（helm upgrade -i adp . / helmfile 不再作为执行入口）。
+# 本文件的角色（与 4030 adp-private-assemble-language/k8s/helmfile.yaml 一致）：
+#   1. 业务服务依赖 DAG 的声明式数据源 —— 构建期打进 helmfile-config ConfigMap，
+#      供每个业务 Pod 的 wait-for-dependencies initContainer（check-dependencies.sh）
+#      用 yq 解析 releases[].needs 并轮询依赖 Pod Ready；
+#   2. list-disabled-charts.sh 的打包开关来源（installed: true/false 字面量）。
+# 注：条目不含 namespace 字段（无消费方；部署命名空间由 helm -n adp 决定，
+#     initContainer 依赖检查按 .Release.Namespace 查找依赖 Pod）。
+# ⚠️ 必须为纯 YAML：不得出现 {{ }} 模板指令，否则 yq 解析失败、needs 静默失效。
+# ⚠️ 不得对本文件执行 helmfile sync/apply —— 会把每个子 chart 装成独立 release，
+#    破坏单 release 架构。
 #
 # ┌─────────────────────────────────────────────────────────────────────────┐
 # │ 部署依赖三层保证机制                                                      │
 # │                                                                         │
-# │ 1. Helmfile needs  - Release 级拓扑排序                                 │
-# │    被需要的 release 先完成 helm install --wait，然后才部署依赖它的 release │
-# │    同层服务（needs 同一上游）并行部署，互相不等待                          │
+# │ 1. needs 依赖图声明（本文件）→ initContainer 运行时检查                   │
+# │    单 release 内无 Release 级拓扑排序；启动顺序由每个业务 Pod 的           │
+# │    wait-for-dependencies initContainer 按本 DAG 轮询依赖 Pod 实现         │
 # │                                                                         │
 # │ 2. Helm wait: true - Pod 级就绪等待                                     │
 # │    helm install 不返回，直到 Deployment 的 Pod 达到 Ready 状态           │
@@ -26,17 +37,26 @@
 # │     ↓ needs: deploy-pre-check                                          │
 # │                                                                         │
 # │ Layer 0: 基础设施（无 needs）                                            │
-# │   ti-common, etcd                                                      │
+# │   ti-common, etcd, reloader                                            │
+# │     （reloader 必须早于 config-operator 就绪，否则漏掉其改 CM 的热更新事件）│
 # │     ↓                                                                  │
-# │ Layer 1: ti-base 基座服务（needs: etcd）                                 │
-# │   lke-access-manager, lke-aiconf-manager, lke-ti-auth-web,             │
-# │   lke-ti-gateway, lke-ti-ingress-controller, lke-ti-perm-auth          │
+# │ Layer 0.4: 配置输入（纯 ConfigMap 无 Pod，已并入 adp umbrella 子 chart）  │
+# │   config-layers（init/custom/override）+ adp-rainbow-mirror-<12模块>     │
+# │     （随 adp 单 release 同一次 apply，operator reconcile 兜底最终一致）    │
+# │     ↓                                                                  │
+# │ Layer 0.5: 配置 Operator（etcd + reloader 之后,所有服务依赖根）           │
+# │   adp-config-operator  needs: etcd + reloader                          │
+# │     （读 init/mirror 渲染 output CM，下游服务统一 needs 它）             │
+# │     ↓                                                                  │
+# │ Layer 1: ti-base 基座服务（needs: adp-config-operator）                  │
+# │   lke-ti-auth-web, lke-ti-gateway, lke-ti-ingress-controller           │
 # │     ↓                                                                  │
 # │ Layer 2: 管理后台                                                        │
-# │   lke-bot-admin-config-server  needs: ti-perm-auth                    │
+# │   lke-bot-admin-config-server  needs: adp-platform-account（Layer 3 后）│
 # │     ↓                                                                  │
 # │ Layer 3: 核心配置                                                        │
-# │   adp-app-config  needs: etcd（几乎所有业务服务的依赖根）                 │
+# │   adp-app-config  needs: adp-config-operator（几乎所有业务服务的依赖根） │
+# │   adp-platform-account  needs: adp-app-config（4210 起取代 lke-ti-perm-auth）│
 # │     ↓                                                                  │
 # │ Layer 4: 业务服务（needs: adp-app-config，同层并行部署）                   │
 # │   adp-agent-exec, adp-apex, adp-chat-manage, adp-platform-metrology,    │
@@ -52,14 +72,14 @@
 # │   entity-extractor-server-sand-box, web-parser-server,                  │
 # │   adp-markmap-service, adp-widget-config, adp-platform-authenticator,   │
 # │   adp-platform-permission-config, adp-agent-file-system,                │
-# │   adp-agent-sandbox, adp-agent-secret-vault                             │
+# │   adp-agent-sandbox, adp-agent-secret-vault, adp-agent-gateway          │
 # │     ↓                                                                  │
 # │ Layer 5: 二级依赖服务（needs 非直接指向 adp-app-config）                  │
 # │   adp-kb-retrieval       needs: adp-kb-config                          │
 # │   adp-plugin-gateway     needs: adp-plugin-config + adp-plugin-exec     │
 # │   adp-workflow-exec      needs: adp-workflow-config                    │
-# │   adp-app-channel-leader needs: etcd                                   │
-# │   adp-time-scheduler     needs: etcd + adp-chat-manage +               │
+# │   adp-app-channel-leader needs: adp-config-operator                    │
+# │   adp-time-scheduler     needs: adp-config-operator + adp-chat-manage +  │
 # │                                  adp-agent-config +                    │
 # │                                  adp-resource-gallery                  │
 # │     ↓ needs（全部 Layer 5 服务）                                         │
@@ -70,13 +90,10 @@
 # │   common-config-map, log-cleaner                                       │
 # └─────────────────────────────────────────────────────────────────────────┘
 
-# 依赖检查器全局配置（TKE initContainer 使用）
+# 依赖检查器全局配置（TKE initContainer 使用，check-dependencies.sh 解析）
 dependencyChecker:
-  # 检查间隔（秒）
   checkInterval: 5
-  # 最大重试次数（120次 * 5秒 = 10分钟）
   maxRetries: 120
-  # 是否启用详细日志
   verbose: true
 
 # Helmfile 全局配置
@@ -114,8 +131,7 @@ releases:
   # 失败则中止整个安装
   - name: deploy-pre-check
     chart: ./charts/deploy-pre-check
-    namespace: default
-    installed: {{ env "DEPLOY_PRE_CHECK_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
 
@@ -126,8 +142,7 @@ releases:
   #   current == target → 跳过       （已是目标版本）
   - name: deploy-data-init
     chart: ./charts/deploy-data-init
-    namespace: default
-    installed: {{ env "DEPLOY_DATA_INIT_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 3600
     needs:
@@ -140,83 +155,146 @@ releases:
   # 公共资源（RBAC、ConfigMap 等共享资源）
   - name: ti-common
     chart: ./charts/ti-common
-    namespace: default
-    installed: {{ env "TI_COMMON_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
 
   # 基础存储服务（分布式锁、配置注册发现）
   - name: etcd
     chart: ./charts/etcd
-    namespace: default
-    installed: {{ env "ETCD_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
 
+  # ConfigMap/Secret 热更新控制器（stakater/reloader）
+  # 必须早于 adp-config-operator 就绪：operator 在 Layer 0.5 reconcile 会更新业务服务消费的产物 CM，
+  # 而 reloader 只对"自己运行期间"发生的 CM 变更触发滚动重启（不追溯启动前的变更）。
+  # 若 reloader 晚于 operator 起来，升级时这次 CM 变更事件会被漏掉 → 下游服务不重启、配置不生效。
+  # 故 reloader 无 needs（Layer 0 最先并行启动），并由 adp-config-operator needs 它建立「reloader 先就绪」的硬序。
+  - name: reloader
+    chart: ./charts/reloader
+    installed: true
+    wait: true
+    timeout: 300
+
   #############################################################################
-  # Layer 1: ti-base 基座服务（全部 needs: etcd）
+  # Layer 0.4: 配置输入（adp-config-operator 的上游，纯 ConfigMap、无 Pod）
+  # - adp-init-config：L3 平台/服务默认输入（role=init）
+  # - adp-custom-config / adp-service-cm-override：L4/L5 空骨架（role=custom/override，客户 kubectl edit）
+  # - adp-rainbow-mirror-<模块>：公有云配置镜像（role=mirror），只 glob files/ 出 CM
+  # 这些 chart 已作为子 chart 并入 adp umbrella（构建期复制进 dist/adp/charts/），
+  # 随 adp 单 release 同一次 apply 下发，不再单列独立 release（大体积 json 已随镜像分发，
+  # 无 1MB 顾虑）。operator controller 的 reconcile/relist 保证最终一致，无需 needs 排序。
+  #############################################################################
+
+  # ⚠️ 以下 15 个为纯 ConfigMap chart（无 Pod），仅作依赖图声明：
+  #    任何带 Pod 的 release 都【不得】needs 它们（check-dependencies.sh 按 app=<名> 查 Pod，
+  #    查不到会等 10 分钟超时失败）。
+  # 「配置先于 adp-config-operator 就绪」的保证（不依赖 needs）：
+  #   1. Helm 单 release 内按 Kind 排序创建，ConfigMap 固定先于 operator 的 Deployment 下发；
+  #   2. CM 创建即就绪，无启动窗口；
+  #   3. 极端时序下由 operator controller 的 reconcile/relist 兜底收敛，
+  #      后续 CM 变更由 reloader 触发下游滚动重启。
+
+  # L3 平台/服务默认输入（role=init）
+  - name: adp-init-config
+    chart: ./charts/adp-init-config
+    installed: true
+
+  # L4 客户稀疏覆盖骨架（role=custom，resource-policy: keep）
+  - name: adp-custom-config
+    chart: ./charts/adp-custom-config
+    installed: true
+
+  # L5 产物文件覆盖骨架（role=override，resource-policy: keep）
+  - name: adp-service-cm-override
+    chart: ./charts/adp-service-cm-override
+    installed: true
+
+  # 公有云配置镜像（role=mirror，12 个模块）
+  - name: adp-rainbow-mirror-agent
+    chart: ./charts/adp-rainbow-mirror-agent
+    installed: true
+  - name: adp-rainbow-mirror-app
+    chart: ./charts/adp-rainbow-mirror-app
+    installed: true
+  - name: adp-rainbow-mirror-chat
+    chart: ./charts/adp-rainbow-mirror-chat
+    installed: true
+  - name: adp-rainbow-mirror-doc-parse
+    chart: ./charts/adp-rainbow-mirror-doc-parse
+    installed: true
+  - name: adp-rainbow-mirror-gateway
+    chart: ./charts/adp-rainbow-mirror-gateway
+    installed: true
+  - name: adp-rainbow-mirror-kb
+    chart: ./charts/adp-rainbow-mirror-kb
+    installed: true
+  - name: adp-rainbow-mirror-model
+    chart: ./charts/adp-rainbow-mirror-model
+    installed: true
+  - name: adp-rainbow-mirror-platform
+    chart: ./charts/adp-rainbow-mirror-platform
+    installed: true
+  - name: adp-rainbow-mirror-plugin
+    chart: ./charts/adp-rainbow-mirror-plugin
+    installed: true
+  - name: adp-rainbow-mirror-resource
+    chart: ./charts/adp-rainbow-mirror-resource
+    installed: true
+  - name: adp-rainbow-mirror-retrieval
+    chart: ./charts/adp-rainbow-mirror-retrieval
+    installed: true
+  - name: adp-rainbow-mirror-workflow
+    chart: ./charts/adp-rainbow-mirror-workflow
+    installed: true
+
+  #############################################################################
+  # Layer 0.5: 配置 Operator（etcd + reloader 之后启动，其余所有服务的依赖根）
+  # adp-config-operator 读取 init + mirror（+ 客户 custom）渲染出业务服务消费的产物 CM。
+  # 下游服务统一 needs: adp-config-operator，形成
+  #   etcd + reloader → adp-config-operator → 全量业务服务 的依赖链。
+  #############################################################################
+  - name: adp-config-operator
+    chart: ./charts/adp-config-operator
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - etcd
+      - reloader
+
+  #############################################################################
+  # Layer 1: ti-base 基座服务（全部 needs: adp-config-operator）
   # 网关、认证、权限等基础设施服务，部署在业务服务之前
   #############################################################################
-
-  # 访问管理服务
-  - name: lke-access-manager
-    chart: ./charts/lke-access-manager
-    namespace: default
-    installed: {{ env "LKE_ACCESSMANAGERSERVER_ENABLED" | default "true" }}
-    wait: true
-    timeout: 600
-    needs:
-      - etcd
-
-  # AI 配置管理服务
-  - name: lke-aiconf-manager
-    chart: ./charts/lke-aiconf-manager
-    namespace: default
-    installed: {{ env "LKE_AICONFMANAGERSERVER_ENABLED" | default "true" }}
-    wait: true
-    timeout: 600
-    needs:
-      - etcd
 
   # 认证前端服务
   - name: lke-ti-auth-web
     chart: ./charts/lke-ti-auth-web
-    namespace: default
-    installed: {{ env "LKE_TI_AUTH_WEB_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
-      - etcd
+      - adp-config-operator
 
   # 网关服务（APISIX 路由网关，所有外部请求入口）
   - name: lke-ti-gateway
     chart: ./charts/lke-ti-gateway
-    namespace: default
-    installed: {{ env "LKE_TI_GATEWAY_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
-      - etcd
+      - adp-config-operator
 
   # Ingress 控制器
   - name: lke-ti-ingress-controller
     chart: ./charts/lke-ti-ingress-controller
-    namespace: default
-    installed: {{ env "LKE_TI_INGRESS_CONTROLLER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
-      - etcd
-
-  # 权限认证服务
-  - name: lke-ti-perm-auth
-    chart: ./charts/lke-ti-perm-auth
-    namespace: default
-    installed: {{ env "LKE_TI_PERM_AUTH_ENABLED" | default "true" }}
-    wait: true
-    timeout: 600
-    needs:
-      - etcd
+      - adp-config-operator
 
   #############################################################################
   # Layer 2: 管理后台
@@ -224,15 +302,15 @@ releases:
 
   # 管理后台配置服务
   # needs 填依赖 Pod 的 app label（check-dependencies.sh 用 app=<needs名> 查 Pod）
-  # lke-ti-perm-auth chart 的 Pod app label = serviceName = ti-perm-auth，故 needs 应为 ti-perm-auth
+  # 4210 起权限认证由 adp-platform-account 承接（lke-ti-perm-auth 已移除部署），
+  # 其 Pod app label = adp-platform-account
   - name: lke-bot-admin-config-server
     chart: ./charts/lke-bot-admin-config-server
-    namespace: default
-    installed: {{ env "ADMIN_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
-      - ti-perm-auth
+      - adp-platform-account
 
   #############################################################################
   # Layer 3: 核心配置（needs: etcd）
@@ -242,12 +320,11 @@ releases:
   # 应用核心配置服务
   - name: adp-app-config
     chart: ./charts/adp-app-config
-    namespace: default
-    installed: {{ env "ADP_APP_CONFIG_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
-      - etcd
+      - adp-config-operator
 
   #############################################################################
   # Layer 4: 业务服务（needs: adp-app-config）
@@ -257,8 +334,7 @@ releases:
   # --- Agent 相关 ---
   - name: adp-agent-exec            # Agent 执行引擎
     chart: ./charts/adp-agent-exec
-    namespace: default
-    installed: {{ env "CHAT_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -266,8 +342,7 @@ releases:
 
   - name: adp-agent-config          # Agent 配置管理
     chart: ./charts/adp-agent-config
-    namespace: default
-    installed: {{ env "ADP_AGENT_CONFIG_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -275,8 +350,7 @@ releases:
 
   - name: adp-agent-file-system     # Agent 文件系统
     chart: ./charts/adp-agent-file-system
-    namespace: default
-    installed: {{ env "ADP_AGENT_FILE_SYSTEM_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -284,8 +358,7 @@ releases:
 
   - name: adp-agent-sandbox         # Agent 沙箱
     chart: ./charts/adp-agent-sandbox
-    namespace: default
-    installed: {{ env "ADP_AGENT_SANDBOX_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -293,8 +366,15 @@ releases:
 
   - name: adp-agent-secret-vault    # Agent 密钥保险库
     chart: ./charts/adp-agent-secret-vault
-    namespace: default
-    installed: {{ env "ADP_AGENT_SECRET_VAULT_ENABLED" | default "true" }}
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - adp-app-config
+
+  - name: adp-agent-gateway         # Agent 出口凭证代理（沙箱 NetworkPolicy upstream）
+    chart: ./charts/adp-agent-gateway
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -303,8 +383,7 @@ releases:
   # --- API 编排与路由 ---
   - name: adp-apex                  # API 编排/路由层
     chart: ./charts/adp-apex
-    namespace: default
-    installed: {{ env "CHAT_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -313,26 +392,23 @@ releases:
   # --- 会话与消息 ---
   - name: adp-chat-manage           # 会话管理
     chart: ./charts/adp-chat-manage
-    namespace: default
-    installed: {{ env "BOT_AGENT_SERVER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
       - adp-app-config
 
-  - name: adp-app-channel-msg       # 渠道消息
-    chart: ./charts/adp-app-channel-msg
-    namespace: default
-    installed: {{ env "ADP_APP_CHANNEL_MSG_ENABLED" | default "true" }}
+  - name: adp-app-channel           # 渠道消息
+    chart: ./charts/adp-app-channel
+    installed: true
     wait: true
     timeout: 600
     needs:
       - adp-app-config
 
-  - name: adp-app-channel-proxy-svr # 渠道代理
-    chart: ./charts/adp-app-channel-proxy-svr
-    namespace: default
-    installed: {{ env "ADP_APP_CHANNEL_PROXY_SVR_ENABLED" | default "true" }}
+  - name: adp-app-channel-proxy     # 渠道代理
+    chart: ./charts/adp-app-channel-proxy
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -340,8 +416,7 @@ releases:
 
   - name: adp-app-channel-token     # 渠道令牌
     chart: ./charts/adp-app-channel-token
-    namespace: default
-    installed: {{ env "ADP_APP_CHANNEL_TOKEN_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -349,8 +424,7 @@ releases:
 
   - name: adp-app-evaluate          # 应用评价
     chart: ./charts/adp-app-evaluate
-    namespace: default
-    installed: {{ env "ADP_APP_EVALUATE_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -358,8 +432,7 @@ releases:
 
   - name: adp-app-memory            # 应用记忆
     chart: ./charts/adp-app-memory
-    namespace: default
-    installed: {{ env "ADP_APP_MEMORY_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -367,8 +440,7 @@ releases:
 
   - name: adp-app-shorturl          # 短链接
     chart: ./charts/adp-app-shorturl
-    namespace: default
-    installed: {{ env "ADP_APP_SHORTURL_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -377,8 +449,7 @@ releases:
   # --- AI 与模型 ---
   - name: adp-ai-gateway            # AI 网关
     chart: ./charts/adp-ai-gateway
-    namespace: default
-    installed: {{ env "ADP_AI_GATEWAY_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -386,8 +457,7 @@ releases:
 
   - name: adp-model-token-count     # 模型 Token 计数
     chart: ./charts/adp-model-token-count
-    namespace: default
-    installed: {{ env "ADP_MODEL_TOKEN_COUNT_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -396,8 +466,7 @@ releases:
   # --- 知识库 ---
   - name: adp-kb-config             # 知识库配置
     chart: ./charts/adp-kb-config
-    namespace: default
-    installed: {{ env "ADP_KB_CONFIG_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -405,8 +474,7 @@ releases:
 
   - name: adp-rag-exec              # RAG 执行引擎
     chart: ./charts/adp-rag-exec
-    namespace: default
-    installed: {{ env "ADP_RAG_EXEC_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -415,8 +483,7 @@ releases:
   # --- 插件 ---
   - name: adp-plugin-code-interpret # 代码解释器插件
     chart: ./charts/adp-plugin-code-interpret
-    namespace: default
-    installed: {{ env "ADP_PLUGIN_CODE_INTERPRET_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -424,8 +491,7 @@ releases:
 
   - name: adp-plugin-code-kernel    # 代码内核插件
     chart: ./charts/adp-plugin-code-kernel
-    namespace: default
-    installed: {{ env "ADP_PLUGIN_CODE_KERNEL_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -433,8 +499,7 @@ releases:
 
   - name: adp-plugin-config         # 插件配置
     chart: ./charts/adp-plugin-config
-    namespace: default
-    installed: {{ env "ADP_PLUGIN_CONFIG_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -442,8 +507,7 @@ releases:
 
   - name: adp-plugin-cos-util       # 插件 COS 工具
     chart: ./charts/adp-plugin-cos-util
-    namespace: default
-    installed: {{ env "ADP_PLUGIN_COS_UTIL_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -451,8 +515,7 @@ releases:
 
   - name: adp-plugin-exec           # 插件执行
     chart: ./charts/adp-plugin-exec
-    namespace: default
-    installed: {{ env "ADP_PLUGIN_EXEC_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -461,8 +524,7 @@ releases:
   # --- 工作流 ---
   - name: adp-workflow-config       # 工作流配置
     chart: ./charts/adp-workflow-config
-    namespace: default
-    installed: {{ env "ADP_WORKFLOW_CONFIG_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -471,8 +533,7 @@ releases:
   # --- 平台服务 ---
   - name: adp-platform-metrology    # 平台计量
     chart: ./charts/adp-platform-metrology
-    namespace: default
-    installed: {{ env "BOT_DATA_STATISTICS_SERVER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -480,8 +541,7 @@ releases:
 
   - name: adp-platform-charger      # 平台计费
     chart: ./charts/adp-platform-charger
-    namespace: default
-    installed: {{ env "ADP_PLATFORM_CHARGER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -489,8 +549,7 @@ releases:
 
   - name: adp-platform-content-moderation  # 内容审核
     chart: ./charts/adp-platform-content-moderation
-    namespace: default
-    installed: {{ env "ADP_PLATFORM_CONTENT_MODERATION_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -498,8 +557,7 @@ releases:
 
   - name: adp-platform-manager      # 平台管理
     chart: ./charts/adp-platform-manager
-    namespace: default
-    installed: {{ env "ADP_PLATFORM_MANAGER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -508,8 +566,7 @@ releases:
   # 私有化新版运维平台
   - name: adp-private-op
     chart: ./charts/adp-private-op
-    namespace: default
-    installed: {{ env "ADP_PRIVATE_OP_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -517,8 +574,17 @@ releases:
 
   - name: adp-platform-authenticator  # 平台认证
     chart: ./charts/adp-platform-authenticator
-    namespace: default
-    installed: {{ env "ADP_PLATFORM_AUTHENTICATOR_ENABLED" | default "true" }}
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - adp-app-config
+
+  # 平台账号（私有化 tad.adp 4210 起取代 lke-ti-perm-auth；含 v1_private 旧协议兼容层与 v2 接口）
+  # lke-ti-perm-auth 已移除部署，本服务默认安装并承接其依赖方（如 lke-bot-admin-config-server）
+  - name: adp-platform-account
+    chart: ./charts/adp-platform-account
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -526,8 +592,7 @@ releases:
 
   - name: adp-platform-permission-config  # 平台权限配置
     chart: ./charts/adp-platform-permission-config
-    namespace: default
-    installed: {{ env "ADP_PLATFORM_PERMISSION_CONFIG_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -536,8 +601,7 @@ releases:
   # --- 文件与资源 ---
   - name: adp-crawler               # 爬虫服务
     chart: ./charts/adp-crawler
-    namespace: default
-    installed: {{ env "ADP_CRAWLER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -545,8 +609,7 @@ releases:
 
   - name: adp-file-converter        # 文件转换
     chart: ./charts/adp-file-converter
-    namespace: default
-    installed: {{ env "ADP_FILE_CONVERTER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -554,8 +617,7 @@ releases:
 
   - name: adp-resource-gallery      # 资源画廊
     chart: ./charts/adp-resource-gallery
-    namespace: default
-    installed: {{ env "ADP_RESOURCE_GALLERY_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -564,8 +626,31 @@ releases:
   # --- 前端与展示 ---
   - name: adp-web-app               # Web 应用前端
     chart: ./charts/adp-web-app
-    namespace: default
-    installed: {{ env "ADP_WEB_APP_ENABLED" | default "true" }}
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - adp-app-config
+
+  - name: adp-agent-portal-web      # Agent Portal 前端
+    chart: ./charts/adp-agent-portal-web
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - adp-app-config
+
+  - name: adp-portal-gateway        # Agent Portal 网关
+    chart: ./charts/adp-portal-gateway
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - adp-app-config
+
+  - name: adp-unified-gateway       # ADP 统一网关（CAPI、OneID 与平台回调入口）
+    chart: ./charts/adp-unified-gateway
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -573,8 +658,7 @@ releases:
 
   - name: adp-widget-config         # Widget 配置
     chart: ./charts/adp-widget-config
-    namespace: default
-    installed: {{ env "WEB_WIDGET_CONFIG_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -582,8 +666,7 @@ releases:
 
   - name: adp-markmap-service       # 思维导图服务
     chart: ./charts/adp-markmap-service
-    namespace: default
-    installed: {{ env "ADP_MARKMAP_SERVICE_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -592,8 +675,7 @@ releases:
   # --- 工具服务 ---
   - name: adp-pyright               # Python 类型检查服务
     chart: ./charts/adp-pyright
-    namespace: default
-    installed: {{ env "ADP_PYRIGHT_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -601,8 +683,7 @@ releases:
 
   - name: entity-extractor-server   # 实体抽取服务
     chart: ./charts/entity-extractor-server
-    namespace: default
-    installed: {{ env "ENTITY_EXTRACTOR_SERVER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -610,8 +691,7 @@ releases:
 
   - name: entity-extractor-server-sand-box  # 实体抽取沙箱
     chart: ./charts/entity-extractor-server-sand-box
-    namespace: default
-    installed: {{ env "ENTITY_EXTRACTOR_SERVER_SAND_BOX_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -619,8 +699,7 @@ releases:
 
   - name: web-parser-server         # Web 解析服务
     chart: ./charts/web-parser-server
-    namespace: default
-    installed: {{ env "WEB_PARSER_SERVER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -634,8 +713,7 @@ releases:
   # 知识库检索（needs: adp-kb-config → Layer 4）
   - name: adp-kb-retrieval
     chart: ./charts/adp-kb-retrieval
-    namespace: default
-    installed: {{ env "ADP_KB_RETRIEVAL_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -644,8 +722,7 @@ releases:
   # 插件统一网关，提供 MCP/HTTP 协议接入（needs: adp-plugin-config + adp-plugin-exec）
   - name: adp-plugin-gateway
     chart: ./charts/adp-plugin-gateway
-    namespace: default
-    installed: {{ env "ADP_PLUGIN_GATEWAY_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -655,8 +732,7 @@ releases:
   # 工作流执行引擎（needs: adp-workflow-config → Layer 4）
   - name: adp-workflow-exec
     chart: ./charts/adp-workflow-exec
-    namespace: default
-    installed: {{ env "ADP_WORKFLOW_EXEC_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
@@ -665,27 +741,39 @@ releases:
   # 渠道 Leader 选举（needs: etcd，逻辑上属于渠道服务组）
   - name: adp-app-channel-leader
     chart: ./charts/adp-app-channel-leader
-    namespace: default
-    installed: {{ env "ADP_APP_CHANNEL_LEADER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
-      - etcd
+      - adp-config-operator
 
   # 定时调度器（多依赖：etcd + adp-chat-manage + adp-agent-config + adp-resource-gallery）
   # FIXME: needs 中 adp-app-channel 不存在，实际应为 adp-app-channel-msg / proxy-svr / token / leader
   - name: adp-time-scheduler
     chart: ./charts/adp-time-scheduler
-    namespace: default
-    installed: {{ env "ADP_TIME_SCHEDULER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
     needs:
-      - etcd
+      - adp-config-operator
       - adp-chat-manage
-      - adp-app-channel
+      - adp-app-channel-leader
       - adp-agent-config
       - adp-resource-gallery
+
+  - name: adp-agent-portal          # portal
+    chart: ./charts/adp-agent-portal
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - adp-app-config
+      - adp-agent-config
+      - adp-agent-exec
+      - adp-chat-manage
+      - adp-resource-gallery
+      - adp-platform-manager
+      
 
   #############################################################################
   # Post-Install Hook 阶段
@@ -699,8 +787,7 @@ releases:
   # needs 指向 Layer 5 全部服务，确保所有服务 Ready 后才执行
   - name: deploy-data-init-post
     chart: ./charts/deploy-data-init
-    namespace: default
-    installed: {{ env "DEPLOY_DATA_INIT_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 3600
     needs:
@@ -714,40 +801,86 @@ releases:
   # 独立服务（无 needs，不参与依赖链，可任意时机部署）
   #############################################################################
 
+  # QTA 测试工具服务（专有云独有服务）
+  # 本期前提：不依赖库表，直接读镜像内自带配置，故无 needs；
+  # 接入网关路由后如引入依赖，再补 needs。
+  - name: ti-qta
+    chart: ./charts/ti-qta
+    installed: true
+    wait: true
+    timeout: 600
+
   # 公共 ConfigMap
   - name: common-config-map
     chart: ./charts/common-config-map
-    namespace: default
-    installed: {{ env "COMMON_CONFIG_MAP_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 600
 
   # 宿主机日志清理 DaemonSet
   - name: log-cleaner
     chart: ./charts/log-cleaner
-    namespace: default
-    installed: {{ env "LOG_CLEANER_ENABLED" | default "true" }}
+    installed: true
     wait: true
     timeout: 300
 
+  #############################################################################
+  # Layer TPS：天机阁可观测性（迁移自 tad.adp-inf 极光包 adp-inf-tps-*）
+  # 独立于业务链路，与业务服务相互不 needs（业务只向 collector 发 OTLP，发不出不阻塞）。
+  # TPS 组件写死部署在 opentelemetry / services 命名空间（消费方地址已写死），
+  # 跨 ns 依赖用 "app标签@命名空间" 语法。
+  #############################################################################
 
+  # TPS 注册中心 etcd + Prometheus HTTP SD（同 chart，httpsd 等 etcd 就绪）
+  # 注：TPS 的 ClickHouse/Redis 复用外置中间件（global.components.clickhouse/redis），不在集群内部署
+  - name: tps-prometheus-httpsd
+    chart: ./charts/tps-prometheus-httpsd
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - otel-etcd
 
-#############################################################################
-# 模板配置（可选）
-#############################################################################
-templates:
-  # 默认配置模板
-  default: &default
-    missingFileHandler: Warn
-    values:
-      - ./values.yaml
-    verify: false
+  - name: tps-clickhouse-apiserver
+    chart: ./charts/tps-clickhouse-apiserver
+    installed: true
+    wait: true
+    timeout: 600
+  - name: tps-collector
+    chart: ./charts/tps-collector
+    installed: true
+    wait: true
+    timeout: 600
 
-#############################################################################
-# 全局 Hooks（可选）
-#############################################################################
-helmfiles:
-# 如果有其他 helmfile 需要包含
-# - path: ./helmfiles/monitoring.yaml
-#   selectors:
-#     - name=prometheus
+  # Prometheus + Grafana + exporters + scrape-gen + alert-provisioner
+  - name: tps-otel-other
+    chart: ./charts/tps-otel-other
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - otel-prometheus-httpsd
+      - otel-clickhouse-apiserver
+
+  # 告警历史（vector → CK）：依赖 grafana（内置 AM 数据源）与 CK（建表 Job 自行重试）
+  - name: tps-alert-history
+    chart: ./charts/tps-alert-history
+    installed: true
+    wait: true
+    timeout: 600
+    needs:
+      - tpstelemetry-grafana@opentelemetry
+
+  # 集群对象指标采集器（kube-system）
+  - name: tps-kube-state-metrics
+    chart: ./charts/tps-kube-state-metrics
+    installed: true
+    wait: true
+    timeout: 600
+
+  # 节点指标采集 DaemonSet（services）
+  - name: tps-node-exporter
+    chart: ./charts/tps-node-exporter
+    installed: true
+    wait: true
+    timeout: 600

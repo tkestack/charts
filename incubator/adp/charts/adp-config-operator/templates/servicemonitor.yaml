@@ -1,0 +1,39 @@
+{{- /* 专有云集群未必装 Prometheus Operator（monitoring.coreos.com）或 TCS 监控 CRD（ServiceMonitor）。
+       无条件创建会让 helm install 报 "no matches for kind ServiceMonitor" 导致整个 release 失败。
+       故加 CRD 存在性守卫：
+         - TCS 底座（lookup 到 tce 的 Service）：沿用原假设直接渲染（TCS 自带监控 CRD）；
+         - 非 TCS（专有云）：仅当集群存在 servicemonitors.monitoring.coreos.com CRD 时才渲染。
+       helm template（无集群连接）时 lookup 均为空 → 非 TCS 分支不渲染，无害；
+       install 时按集群实际 CRD 自适应：有监控栈则建 SM，没有则静默跳过（不影响 operator 本体）。 */ -}}
+{{- $tcs := (lookup "v1" "Service" "tce" "ocloud-tcenter-yunapi3-auth-server") }}
+{{- $render := true }}
+{{- if not $tcs }}
+  {{- if not (lookup "apiextensions.k8s.io/v1" "CustomResourceDefinition" "" "servicemonitors.monitoring.coreos.com") }}
+    {{- $render = false }}
+  {{- end }}
+{{- end }}
+{{- if $render }}
+ {{- if $tcs }}
+apiVersion: infrastore.tce.io/v1  #底座为TCS时的APIversion
+ {{- else }}
+apiVersion: monitoring.coreos.com/v1
+ {{- end }}
+kind: ServiceMonitor
+metadata:
+  labels:
+    prometheus: kube-prometheus
+  name: {{ .Values.appName }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpoints:
+    - path: /metrics
+      port: tcp-8080
+      interval: 10s
+      scheme: http
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  selector:
+    matchLabels:
+      app: {{ .Values.appName }}
+{{- end }}

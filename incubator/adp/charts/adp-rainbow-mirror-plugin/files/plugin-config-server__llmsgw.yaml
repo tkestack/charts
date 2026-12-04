@@ -1,0 +1,117 @@
+client:
+  endpoint: apis.ap-guangzhou.tencentcloudapi.woa.com
+  region: ap-nanjing
+  secret_id: ''
+  secret_key: ''
+create_default:
+  HttpHostType: targetHost
+  InvokeLimitConfig:
+    FunnelMaxNum: 20000
+    FunnelRate: 1
+    SlidingWindowMaxNum: 20000
+    SlidingWindowSize: 1
+    TimeWindow: 20000
+    TimeWindowInterval: 1
+    Timeout: 0
+    TokenBucketMaxNum: 20000
+    TokenBucketRate: 1
+    Type: tokenBucket
+  InvokeLimitConfigStatus: false
+  McpSecurityRules: []
+  Mode: proxy
+  TargetHostRank: 10
+  TargetSelect: random
+  Timeout: 60
+create_open: false
+instance:
+  app_id: aga-a54ccc08
+  app_sse_url_format: ''
+  app_streamable_url_format: ''
+  instance_id: ins-fbdfd9be
+instance_refresh_minutes: 5
+instances:
+- McpSecurityRules:
+  - Act: watch
+    ID: mr-9d5edd8b
+    Status: open
+  - Act: watch
+    ID: mr-53b1017c
+    Status: open
+  - Act: watch
+    ID: mr-7df50d2b
+    Status: open
+  - Act: watch
+    ID: mr-4171f83a
+    Status: open
+  - Act: watch
+    ID: mr-3eed5842
+    Status: open
+  - Act: watch
+    ID: mr-f5606593
+    Status: open
+  - Act: watch
+    ID: mr-1f99e085
+    Status: open
+  - Act: watch
+    ID: mr-18c602a7
+    Status: open
+  - Act: watch
+    ID: mr-d847502a
+    Status: open
+  - Act: watch
+    ID: mr-bf176f5a
+    Status: open
+  - Act: watch
+    ID: mr-095c4eed
+    Status: open
+  - Act: watch
+    ID: mr-5a454840
+    Status: open
+  - Act: watch
+    ID: mr-02707404
+    Status: open
+  - Act: watch
+    ID: mr-47953fcf
+    Status: open
+  - Act: watch
+    ID: mr-97418874
+    Status: open
+  - Act: watch
+    ID: mr-604cef24
+    Status: open
+  - Act: watch
+    ID: mr-039aa464
+    Status: open
+  PluginConfigs:
+  - Description: 知识引擎大模型安全网关mcp请求插件，针对请求进行权限校验、自定义限流等
+    Level: 1
+    PluginFormValues:
+    - Field: requestUrl
+      Value: https://lke.testsite.woa.com/gateway/check
+    - Field: responseUrl
+      Value: https://lke.testsite.woa.com/gateway/report
+    - Field: onErrorAction
+      Value: null
+    PluginID: plg-7829fa01
+    PluginName: 知识引擎大模型安全网关mcp请求插件
+    Status: true
+  app_id: aga-16bc2d77
+  app_key: xxxxxxxxxxxxxxxxxx
+  app_sse_url_format: http://21.248.96.28/_llmsgw_/sse?llmsgw_server=%s&llmsgw_app=%s&llmsgw_key=%s
+  app_streamable_url_format: http://21.248.96.28/_llmsgw_/mcp?llmsgw_server=%s&llmsgw_app=%s&llmsgw_key=%s
+  endpoint: apis.ap-guangzhou.tencentcloudapi.woa.com
+  instance_id: ins-177599c2
+  region: ap-nanjing
+  secret_id: null
+  secret_key: null
+invoke_open: false
+max_mcp_per_instance: ${LLMSGW_MAX_MCP_PER_INSTANCE}
+mcp_type_version:
+  0: '2024-11-05'
+  1: '2025-06-18'
+modern_mcp_version: '2026-07-28'
+scf_default:
+  http_host_type: customHost
+  scf_proxy: scf.ap-guangzhou-1.regioninvoke.oldhttpobj.production.polaris
+  url_suffixes:
+  - .in.ap-guangzhou.tencentscf.com

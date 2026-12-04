@@ -1,0 +1,692 @@
+ACCESS_MANAGER_TARGET: ip://adp-access-manager.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+ACCESS_POINT: 4
+ACCOUNT:
+  apis:
+    account_host: adp-aiconf-manager.${platform.profile.k8s_namespace}:10001
+  type: ti
+ADMIN_BYPASS:
+  default_corp_biz_id: 1781137320016347136
+  default_corp_id: 2
+  default_staff_biz_id: 1781137320049901568
+  default_staff_id: 1
+  enable: true
+AGENT_BACKGROUND: null
+AHEAD_RENEW_TIME: 6h
+AI_CONF_MANAGER_TARGET: ip://adp-aiconf-manager.${platform.profile.k8s_namespace}.svc.cluster.local:10002
+AI_GATEWAY_ADMIN_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+AI_GATEWAY_API_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+APPROVAL:
+  app_publish_approval_url: https://adp.cloud.tencent.com/webim_exp/?type=dev#/chat
+  max_approver_count: 3
+  max_comment_length: 500
+  max_get_approval_count: 1000
+  max_remark_length: 800
+  max_rule_count: 20
+  max_rule_desc_length: 300
+  max_rule_name_length: 50
+  max_scene_group_count: 10
+  max_scene_resource_count: 100
+  skip_approving_actions:
+  - DescribeReleaseInfo
+  - ListReleaseConfigPreview
+  - ListTaskFlowPreview
+  - ListAppAgentReleasePreview
+  - ListRejectedQuestionPreview
+  - ListReleaseSynonymsPreview
+  - ListReleaseLabelPreview
+  - ListReleaseDb
+  - ListReleaseDbTable
+  - DescribeReleaseSummary
+  - DescribeScopedReleasePreview
+  - DescribeReleasePreviewList
+APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+APP_CONFIG_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+APP_CONFIG_V2_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9002
+ASSUME_ROLE_ROLE_ARN: ${platform.components.object_storage.main.cos_sts_role_arn}
+AUDIT_LOG_ES:
+  index_name:
+    audit_log: audit_log
+    share_resource: share_resource
+  log:
+    enabled: true
+    request_body: true
+    request_enabled: true
+  name: trpc.elasticsearch.lke.audit_log
+  password: ${platform.components.elasticsearch.main.password}
+  timeout: 8000
+  url: http://${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+  user: ${platform.components.elasticsearch.main.user}
+AUDIT_LOG_KAFKA_ADDR: ${platform.components.kafka.main.hosts}
+AUDIT_LOG_KAFKA_GROUP: ''
+AUDIT_LOG_KAFKA_TOPIC: ''
+AUDIT_LOG_PRODUCER: kafka://${platform.components.kafka.main.hosts}?topic=adp_audit_log_prod&clientid=platform-manager-prod&compression=none&trpcMeta=true
+AUTHENTICATOR_TARGET: ip://adp-platform-authenticator.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLB: ${platform.profile.endpoint.main_domain}
+CLIENT_CLIENT_SERVICE_ELASTIC_DATA_STATISTICS_TARGET: ip://${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+CLIENT_CLIENT_SERVICE_MONGO_DATA_STATISTICS_TARGET: ''
+CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_REDIS_LKE_LIMITER_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/4
+CLIENT_CLIENT_SERVICE_REDIS_QBOT_ADMIN_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379
+CLIENT_CLIENT_SERVICE_TDSQL_QBOT_ADMIN_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=10s&readTimeout=30s&writeTimeout=30s&parseTime=true&loc=Local
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_AUDIT_LOG_PRODUCER_TARGET: kafka://${platform.components.kafka.main.hosts}?topic=adp_audit_log_prod&clientid=platform-manager-prod&compression=none&trpcMeta=true
+CLIENT_NAMESPACE: Production
+CONTENTSECURITY_REGION: ${platform.components.content_audit.main.region}
+CORP_LIMIT:
+  1864611313395171328: 1000
+  1904898754515304448: 100
+  1965601435483138880: 100
+  1965969339800397952: 500
+  1971385463555073664: 30
+  1978697088003381248: 30
+  1980187115816151296: 1000
+COS_ACCESS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+COS_BLACK_CORP_LIST:
+- 2103508635018506432
+COS_BUCKET: ${platform.components.object_storage.main.bucket}
+COS_REGION: ${platform.components.object_storage.main.region}
+COS_SECRET_ID: ${platform.components.object_storage.main.access_key}
+COS_SECRET_KEY: ${platform.components.object_storage.main.secret_key}
+DEFAULT_LANG: zh-CN
+EMBEDDING_MAX_LEN: 4090
+ENV_NAME: ''
+ES_CONFIG:
+  index_name:
+    content_recognition: content_recognition
+    content_recognition_stats: content_recognition_stats
+  log:
+    enabled: true
+    request_body: true
+    request_enabled: true
+  name: trpc.elasticsearch.lke.admin
+  password: ${platform.components.elasticsearch.main.password}
+  timeout: 8000
+  url: http://${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+  user: ${platform.components.elasticsearch.main.user}
+EXP_COOKIE_DOMAIN: ${platform.profile.endpoint.main_domain}
+FILE_MANAGER_TARGET: ip://adp-platform-file-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+FINANCE_DISABLED: ${platform.features.platform.finance.disabled}
+FINANCE_SEARCH_DISABLED: ${platform.features.platform.finance.search.disabled}
+FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+FUNCTION_PERMISSION:
+  deny_functions:
+    openclaw:
+    - DescribeExperienceCenterAppList
+    - DescribeExpInfo
+    - DescribePromptTemplateList
+    - CreatePromptTemplate
+    - ModifyPromptTemplate
+    - DeletePromptTemplate
+    - AddFavoritePromptTemplate
+    - DeleteFavoritePromptTemplate
+    - CreatePromptTemplateLabel
+    - DeletePromptTemplateLabel
+    - ModifyResourceRule
+    - CreateSmartMsgLogCategory
+    - CreateAlarmStrategy
+    - ModifyAlarmStrategy
+    - DeleteAlarmStrategy
+    - EnableAlarmStrategy
+    - ExportAlarmStrategyHistory
+    - ModifyConcurrencyRule
+  deny_modules:
+    openclaw:
+    - trpc.KEP.bot-admin-config-server.Admin
+    - trpc.adp.app_config.Admin
+    - trpc.adp.kb_config.Admin
+    - trpc.adp.app_config.AppConfigExternal
+    - trpc.adp.workflow_config.WorkflowConfig
+    - trpc.adp.widget_config.WidgetConfig
+    - trpc.KEP.bot-evaluate-config-server.Admin
+  whitelist_functions:
+    openclaw:
+    - ListModelProvider
+    - ModifyModelProvider
+    - ModifyProviderModelStatus
+    - DescribeModelProviderApps
+    - DeleteModelProvider
+GLOBAL_SEC_API_ENABLE: ${platform.security.sec_api.enabled}
+HUN_YUAN_API_KEY: ${platform.external_dependencies.hunyuan.api_key}
+INFOSEC_BIZ_TYPE_DEFAULT: QD_DS
+INNER_CLOUDCC_TARGET: ''
+INSTANCE_ID: ''
+IOA_LOGIN:
+  enable_check_inner: false
+  enable_ioa_login: false
+  tof_expiration_gap: 3m
+  tof_token: xxxx
+  white_list: []
+IS_INTL: false
+IS_INTL_TKE: false
+IS_PRIVATE: true
+IS_TKE: true
+JOINPOINT: default
+KB_CONFIG_ADMIN_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_CONFIG_API_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+KB_CONFIG_API_V2_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9192
+LICENSE:
+  apis:
+    host: ti-license.ti-base.svc.cluster.local:8081
+    secret_id: ${platform.profile.license.app_id}
+    secret_key: ${platform.profile.license.secret_key}
+    server: ti-auth
+    version: '2021-02-05'
+  app_license_ids:
+    classify: 260
+    knowledge_qa: 258
+    summary: 259
+  atomic_license_ids:
+    context_rewriting: 263
+    document_parsing: 261
+    embedding: 262
+  expire_time: 60
+  model_license_ids:
+    cs-normal-70b: 252
+    cs-normal-merge: 285
+    lke-deepseek-r1-0528: 270
+    lke-deepseek-v3-0324: 271
+  model_license_map:
+    cs-normal-70b: 252
+    cs-normal-merge: 285
+    lke-deepseek-r1-0528: 270
+    lke-deepseek-v3-0324: 271
+  timeout: 30
+  type: youtu
+LICENSE_CONFIG:
+  batch_limit: 200
+  cache_duration: 300
+  enabled: false
+  skip_action:
+  - DescribeAccountPackageVersion
+LICENSE_HOST:
+  adp: https://adp.internal.cloud.tencent.com:443/v1/adp/platform/CheckLicense
+LIMIT_CONFIG_INFO_DS_TPM: 1000000
+LLM_CHAT_TARGET: ip://llm-manager-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+LLM_MANAGER_TARGET: ip://llm-manager-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+LOGIN_TYPE:
+- 0
+- 4
+- 5
+- 6
+MEMORY_API_TARGET: ip://adp-app-memory.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+MONGO_DATA_STATISTICS_TARGET: mongodb://admin-config-server:v5F_1agqqmchufaJedzn@11.145.58.189:27017/lke-data-statistics?authSource=admin
+MSG_LOG_ES_WHITE_ALL_OPEN: true
+MSG_LOG_ES_WHITE_LIST:
+- 100034812856
+- 100038737751
+- 100021406304
+- 100027977822
+- 91000000003
+- 3045335642
+- 100039384462
+- 100013620161
+- 100036047764
+- 100042573848
+- 100041566819
+- 100001556918
+- 100011268724
+- 100041121653
+- 100044078473
+- 100028448903
+- 100009128758
+- 100004528167
+- 3369900897
+- 100006623454
+- 770967167
+- 100018381202
+- 100041133456
+- 100007045414
+- 100018021932
+- 100009327165
+- 100040729858
+- 100002840660
+- 100034032793
+- 3034334170
+- 100044160085
+- 100043950747
+- 100025633213
+- 100012301793
+- 100018930774
+- 100008634787
+- 278408910
+- 100042040627
+- 100011600512
+- 100043656306
+- 100043747429
+- 100006491589
+- 100001001014
+- 100037980417
+- 100030513581
+- 100043020912
+- 100044088176
+- 100021969964
+- 100025601703
+- 82091188
+- 100033725386
+- 100041498772
+- 100019970872
+- 100042924071
+- 100009510649
+- 100039928546
+- 2159973417
+- 100036153435
+- 3025264800
+- 100039538871
+- 100029914462
+- 100016010414
+- 100014906661
+- 100044376699
+- 100040599573
+- 100009128625
+- 3471874057
+- 100023403515
+- 100025168225
+- 100034859488
+- 100001127589
+- 100007022265
+- 100035988884
+- 3105307924
+- 480307326
+- 100006447818
+- 100011104664
+- 100043719022
+- 3205597606
+- 100007258682
+- 100031385875
+- 100015594159
+- 100014556879
+- 100031104408
+- 909619400
+- 100008846850
+- 100041269865
+- 100000016354
+- 100000059916
+- 100000060301
+- 100000061166
+- 100000062750
+- 100000083924
+- 100000092040
+- 100000190094
+- 100000270433
+- 100000287663
+- 100000296224
+- 100000344080
+- 100000430775
+- 100000431824
+- 100000445247
+- 100000459674
+- 100000467840
+- 100000483613
+- 100000489186
+- 100000491268
+- 100000523387
+- 100000532373
+- 100000558463
+- 100000563302
+- 100000581785
+- 100000609289
+- 100000619298
+- 100000658963
+- 100000670170
+- 100000672710
+- 100000674481
+- 100000784486
+- 100000794430
+- 100000795753
+- 100000823335
+- 100000849340
+- 100000911449
+- 100000943346
+- 100000949692
+- 100000975888
+- 100001051232
+- 100001068199
+- 100001125673
+- 100001129056
+- 100001140404
+- 100001141670
+- 100001166104
+- 100001173849
+- 100001211216
+- 100001244088
+- 100001254147
+- 100001264917
+- 100001310031
+- 100001310080
+- 100001426576
+- 100001453215
+- 100001475120
+- 100001475605
+- 100001528951
+- 100001540382
+- 100001566778
+- 100001626128
+- 100002305996
+- 100002594429
+- 100002643314
+- 100002662104
+- 100002724801
+- 100002732125
+- 100002826127
+- 100002864904
+- 100002871816
+- 100002981078
+- 100003000840
+- 100003054009
+- 100003083491
+- 100003108669
+- 100003156082
+- 100003171760
+- 100003181791
+- 100003284990
+- 100003301239
+- 100003381896
+- 100003401887
+- 100003405565
+- 100003435751
+- 100003462750
+- 100003568146
+- 100003570297
+- 100003583482
+- 100003648037
+- 100003888170
+- 100004014189
+- 100004029373
+- 100004041703
+- 100004117156
+- 100004247813
+- 100004263313
+- 100004272312
+- 100004332246
+- 100004336019
+MSG_RECORD_ES: ${platform.components.elasticsearch.main.user}:${platform.components.elasticsearch.main.password}
+MSG_RECORD_ES_ADDR: ${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+MYSQL_ADMIN_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+NOTIFY_CONFIG:
+  sink_enabled:
+    ding_talk: 0
+    feishu: 0
+    tencent_email: 0
+    tencent_sms: 0
+    webhook: 0
+    wecom: 0
+OBJECT_STORAGE: ${platform.components.object_storage.main.storage_config}
+OCP_ADDR: http://gocp.woa.com/ocp/api/v1/get_config
+PLATFORM_ACCOUNT_API_TARGET: ip://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+PLATFORM_ACCOUNT_V2_INTERNAL_TARGET: ip://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9102
+PLATFORM_AUTHENTICATOR_TARGET: ip://adp-platform-authenticator.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+PLATFORM_MANAGER_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+PLATFORM_MEREOLOGY_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+PLATFORM_PERMISSION_CONFIG_API_TARGET: ip://adp-platform-permission-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+PLUGIN_CONFIG_API_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+PLUGIN_CONFIG_INTERNAL_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8005
+PORTAL_CONFIG:
+  encrypt_key_version: v1
+  encrypt_keys:
+  - key: 9mXk3vQ7pL2nR8sT4wH1yU6jC5bN0aF2eD3gI7oK9rM=
+    version: v1
+  portal_begin_time: 1790596800
+  portal_host: adp-portal-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+  portal_product: adp
+  portal_region: ap-guangzhou
+  portal_scheme: http
+  portal_version: '2026-05-20'
+PUBLIC_KEY: |
+  -----BEGIN PUBLIC KEY-----
+  MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAurReoU7qNrUu+hVIiCLM
+  yXfOUZIODPMuR9xphD8S+/Df8DDj40lVOgU3sh0sghFmkhva71fji+N+a279wsjd
+  MDBd5ZO7hBApxOdm82TUVnx1be+PhvIkChDKIbOlZJ+GG/gbZsrbCzR+1yHI6h5u
+  DmumU4WRGpBg28/6quJ2nl1GUWJAjNCtGdPozJ0Q2Gm0nq1MrQPf5fjBzxJ2GI83
+  iM8We8MyeNQO/iAbr+iUqG1XsjD4QqDUUqcgBYRGexS0HHuGYrDWEUvkBnsgqdpR
+  zVgqxxJhsDCz7IiqFaTugJJDIoH2/uPJ4rAwSxko481Li1VCKpQQ6KN2mM7cMEeK
+  nGakkgkI0OI5znUgC5vBoprUkEO0pk1JcaIrEnEZm5pZCrBJsSbCLQLbiDReSe7q
+  XTO54hyFiHv1huweQB5psL/2O0WvKcSM4H4zgAWSSEatxZ/MKD8ESmjgLcUg6KFo
+  8aGyRNJLv3+nE7qMLagJDtt0Gqinutu/SXwurj75+Xb2DQWD5JGvkwvvlt5Muvcd
+  2HjdhWqwM5sR37a58YK3Rd/M+XqFpOjgXQ1si3m1CyXGAOscgm4/p5pFBgUOjmfI
+  tyqsHyMMdAugX6Duo20FkKZwC/gPtAeNYso/Vxt0wRifIrJZPUkdTTOPcmtx+a+6
+  +8Dhq8soyKlm51Dc6ia0cUECAwEAAQ==
+  -----END PUBLIC KEY-----
+QBOT_INFOSEC_TARGET: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+RAINBOW_APP_ID: ''
+RAINBOW_ENV_NAME: ''
+REDIS_ADMIN_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379
+REDIS_LIMITER_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/4
+REPLY_METHOD:
+  1: 10
+  10: 0
+  11: 9
+  12: 4
+  13: 8
+  14: 7
+  15: 10
+  16: 6
+  17: 6
+  18: 10
+  19: 10
+  2: 11
+  20: 0
+  3: 1
+  4: 3
+  5: 2
+  6: 0
+  7: 1
+  8: 10
+  9: 0
+RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_ACCESS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+SERVICE_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_AICONFMANAGER_TARGET: ip://adp-aiconf-manager.${platform.profile.k8s_namespace}.svc.cluster.local:10002
+SERVICE_AI_GATEWAY_ADMIN_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_AI_GATEWAY_API_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_APP_CONFIG_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_AUTHENTICATOR_TARGET: ip://adp-platform-authenticator.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_CHAT_TARGET: ip://llm-manager-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+SERVICE_CLOUDCC_TARGET: ip://trpc-to-inner-fake-nonexist.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_INTERNAL_TARGET: ip://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_KB_CONFIG_API_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_MANAGEROBJ_TARGET: ip://adp-platform-file-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_PLATFORM_PERMISSION_CONFIG_ADMIN_TARGET: ip://adp-platform-permission-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_PLATFORM_PERMISSION_CONFIG_API_TARGET: ip://adp-platform-permission-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_PLUGINCONFIGAPI_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_SKILLCONFIGINNER_TARGET: ip://adp-skill-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_TASK_CONFIG_TARGET: ip://adp-workflow-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_WIDGETCONFIGINNER_TARGET: ip://adp-widget-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SES: null
+SESSION_EXPR: 720h
+SKILL_CONFIG_INNER_TARGET: ip://adp-skill-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SKIP_PERM_ACTION:
+- CreateTrialCorp
+STATISTICS_KAFKA_ADDR: ${platform.components.kafka.main.hosts}
+STATISTICS_KAFKA_GROUP: event_report_consumer
+STATISTICS_KAFKA_TOPIC: adp_event_report_prod
+STATISTICS_PRODUCER: kafka://${platform.components.kafka.main.hosts}?topic=adp_event_report_prod&compression=none&partitioner=random&requiredAcks=-1
+SURVEY_CONFIG:
+  adp_product_id: 3085
+  channel_id: 1824677913904
+  endpoint: portal.ap-guangzhou.tencentcloudapi.woa.com
+  scheme: HTTPS
+  secret_id: SENSITIVE_SURVEY_CONFIG_SECRET_ID
+  secret_key: SENSITIVE_SURVEY_CONFIG_SECRET_KEY
+  version: '2023-04-13'
+TASK_CONFIG_TARGET: ip://adp-workflow-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+TDSQL_ADMIN_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=10s&readTimeout=30s&writeTimeout=30s&parseTime=true&loc=Local
+THIRD_PARTY:
+  googledrive:
+    client_id: ${platform.external_dependencies.oauth.googledrive.client_id}
+    client_secret: ${platform.external_dependencies.oauth.googledrive.client_secret}
+    force_approval: true
+    redirect_url: ${platform.external_dependencies.oauth.googledrive.redirect_url}
+    scopes:
+    - https://www.googleapis.com/auth/drive.readonly
+    user_info_url: ${platform.external_dependencies.oauth.googledrive.user_info_url}
+  microsoft:
+    client_id: ${platform.external_dependencies.oauth.microsoft.client_id}
+    client_secret: ${platform.external_dependencies.oauth.microsoft.client_secret}
+    scopes:
+    - Files.Read
+    - Sites.Read.All
+    - User.Read
+    - offline_access
+    user_info_url: https://graph.microsoft.com/v1.0/me
+  notion:
+    client_id: ${platform.external_dependencies.oauth.notion.client_id}
+    client_secret: ${platform.external_dependencies.oauth.notion.client_secret}
+    end_point_auth: https://api.notion.com/v1/oauth/authorize
+    end_point_token: https://api.notion.com/v1/oauth/token
+  pool_size: 100
+  query_limit: 1000
+  queue_size: 1000
+  sharepoint:
+    client_id: ${platform.external_dependencies.oauth.sharepoint.client_id}
+    client_secret: ${platform.external_dependencies.oauth.sharepoint.client_secret}
+    scopes:
+    - Files.Read
+    - User.Read
+    - offline_access
+    user_info_url: https://graph.microsoft.com/v1.0/me
+  wechat:
+    access_token_url: https://api.weixin.qq.com/sns/oauth2/access_token
+    app_id: ${platform.external_dependencies.oauth.wechat.app_id}
+    app_secret: ${platform.external_dependencies.oauth.wechat.app_secret}
+    auth_url: https://open.weixin.qq.com/connect/qrconnect
+    user_info_url: https://api.weixin.qq.com/sns/userinfo
+  wechat_mobile:
+    access_token_url: /qbot/public/sns/oauth2/access_token
+    app_id: ${platform.external_dependencies.oauth.wechat.app_id}
+    app_secret: ${platform.external_dependencies.oauth.wechat.app_secret}
+    auth_url: /qbot/public/connect/oauth2/authorize
+    scope: snsapi_userinfo
+    user_info_url: /qbot/public/sns/userinfo
+TIAN_YU:
+  default_category:
+    high: '81004'
+    low: '81006'
+    middle: '81005'
+  default_policies:
+  - category: '81004'
+    desc: KeyDefaultContentSecurityHighDesc
+    name: KeyDefaultContentSecurityHigh
+    type: 1
+  - category: '81005'
+    desc: KeyDefaultContentSecurityMiddleDesc
+    name: KeyDefaultContentSecurityMiddle
+    type: 1
+  - category: '81006'
+    desc: KeyDefaultContentSecurityLowDesc
+    is_default: true
+    name: KeyDefaultContentSecurityLow
+    type: 1
+  disable_channel: false
+  endpoint: cms.internal.tencentcloudapi.com
+  keywords_content_max_length: 20
+  keywords_lib_name_max_length: 20
+  label_black_list:
+    image:
+    - 29999
+    - GeneratedContentRisk
+    text:
+    - 29999
+    - GeneratedContentRisk
+  label_order:
+  - Illegal
+  - 20006
+  - Terror
+  - 24001
+  - Porn
+  - 20002
+  - Sexy
+  - Abuse
+  - 20007
+  - Polity
+  - Teenager
+  - Value
+  - 28001
+  - Ad
+  - 20105
+  label_white_list:
+    image:
+    - Polity
+    - Porn
+    - Illegal
+    - Abuse
+    - Terror
+    - Sexy
+    - Teenager
+    - Value
+    - Ad
+    text:
+    - Polity
+    - Porn
+    - Illegal
+    - Abuse
+    - Terror
+    - Value
+  region: ${CONTENTSECURITY_REGION}
+  risk_responses:
+  - is_default: true
+    risk_input_response: KeyRiskResponseTypeSeriousInput
+    risk_output_response: KeyRiskResponseTypeSeriousOutput
+    risk_response_type: 1
+  - risk_input_response: KeyRiskResponseTypeMildInput
+    risk_output_response: KeyRiskResponseTypeMildOutput
+    risk_response_type: 2
+  - risk_input_response: KeyRiskResponseTypeLivelyInput
+    risk_output_response: KeyRiskResponseTypeLivelyOutput
+    risk_response_type: 3
+  secret_id: ${platform.components.content_audit.main.secret_id}
+  secret_key: ${platform.components.content_audit.main.secret_key}
+  target: https://atomic.internal.cloud.tencent.com:443
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+TRIAL:
+  app_max_char_size: 1000000
+  ban_permission_list:
+  - lkeRepository.config.output.questionClarify
+  - lkeClassify
+  - lkeClassify.config.tag
+  - lkeClassify.config.chat
+  - lkeClassify.config.basic
+  - lkeClassify.config.model.version
+  - lkeClassify.release.call.secret
+  - lkeClassify.release.call.reception
+  - lkeClassify.release.do
+  - lkeSummary
+  - lkeSummary.config.chat
+  - lkeSummary.config.basic
+  - lkeSummary.config.model.version
+  - lkeSummary.config.output.requirement
+  - lkeSummary.config.output.method
+  - lkeSummary.release.call.secret
+  - lkeSummary.release.call.reception
+  - lkeSummary.release.do
+  corp_app_quota: 1000
+  corp_max_char_size: 3000000
+  corp_max_token_usage: 500000
+  corp_period: 1440h
+  enable_white_list: false
+  white_list_key: LKE_INNER_USER
+TRPC_TO_INNER_TARGET: ip://trpc-to-inner-fake-nonexist.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+UNKNOWN_CATE_MARK: 未分类
+UNSAFE_DOMAINS:
+- qidian-qbot-1251316161.cos.ap-guangzhou.myqcloud.com
+- hunyuanapi.woa.com
+WHITELIST_FULL_ENABLE_MAP:
+  ADP_AGENT_FILE_VOLUME: true
+WHITE_LIST_TELEPHONE:
+- 15750973379
+- 18611669256
+- 17875428193
+WHITE_LIST_USER_ID:
+- 2
+- 12
+- 23
+WIDGET_CONFIG_TARGET: ip://adp-widget-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001

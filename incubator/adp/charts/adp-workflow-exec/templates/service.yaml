@@ -23,6 +23,13 @@ spec:
       port: 8081
       protocol: TCP
       targetPort: 8081
+    # trpc.adp.workflow_exec.v2.External：对外 CAPI 接口，经 unified-gateway 访问
+    # 端口名用 tcp-<port>：k8s Service 端口名受 IANA_SVC_NAME 限制（≤15 字符），
+    # 本文件既有的 adp-workflow-exec-<port> 已 22 字符，不再沿用该风格
+    - name: tcp-8006
+      port: 8006
+      protocol: TCP
+      targetPort: 8006
   selector:
     app: adp-workflow-exec
   sessionAffinity: None

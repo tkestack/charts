@@ -1,0 +1,209 @@
+client:
+  filter:
+  - opentelemetry
+  - cle-route-propagator
+  service:
+  - name: mysql.qbot.admin
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_TARGET}
+  - name: mysql.qbot.admin.read
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_READ_TARGET}
+  - name: tdsql.qbot.qbot
+    target: ${CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_TARGET}
+  - name: tdsql.qbot.qbot.read
+    target: ${CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_READ_TARGET}
+  - name: tdsql.qbot.qbot.delete
+    target: ${CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_DELETE_TARGET}
+  - name: redis.qbot.admin
+    target: ${CLIENT_CLIENT_SERVICE_REDIS_QBOT_ADMIN_TARGET}
+    timeout: 5000
+  - name: basic.interface.trpc_to_inner.Cloudcc
+    namespace: ${CLIENT_CLIENT_SERVICE_BASIC_INTERFACE_TRPC_TO_INNER_CLOUDCC_NAMESPACE}
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_BASIC_INTERFACE_TRPC_TO_INNER_CLOUDCC_TARGET}
+    timeout: 5000
+  - name: trpc.http.cos.Access
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.app_config.Admin
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_ADMIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_manager.Login
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_manager.Admin
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.app_config.Api
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_manager.Api
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.kb_config.Api
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.kb_config.Admin
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_ADMIN_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.plugin_config.PluginConfigApi
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_API_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.plugin_config.v2.Internal
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.credential_config.Internal
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_CREDENTIAL_CONFIG_INTERNAL_TARGET}
+    timeout: 30000
+  - name: elastic.data.statistics
+    namespace: ${CLIENT_CLIENT_SERVICE_ELASTIC_DATA_STATISTICS_NAMESPACE}
+    protocol: http
+    target: ip://${CLIENT_CLIENT_SERVICE_ELASTIC_DATA_STATISTICS_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.kb_config.v2.Internal
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_V2_INTERNAL_TARGET}
+    timeout: 30000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_account.External
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_ACCOUNT_EXTERNAL_TARGET}
+    timeout: 3000
+global:
+  container_name: ${POD_NAME}
+  enable_set: false
+  env_name: ${TRPC_GO_GLOBAL_ENV_NAME}
+  local_ip: ${POD_IP}
+  namespace: ${TRPC_GO_GLOBAL_NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: global
+        path: /app/conf/
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: platform-file-manager
+        type: rainbow
+      default_lang: ${TRPC_GO_PLUGINS_I18N_I18N_ADP_DEFAULT_LANG}
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector: {}
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  filter:
+  - recovery
+  - i18n-adp
+  - validation
+  - accesslog
+  - debuglog
+  - opentelemetry
+  - cle-route-propagator
+  - cos_rewrite
+  server: platform-file-manager
+  service:
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.kb_file_manager.External
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_file_manager.Internal
+    network: tcp
+    port: 9091
+    protocol: trpc
+    timeout: 60000
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.platform_file_manager.External
+    network: tcp
+    port: 9092
+    protocol: adp-capi
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_file_manager.Internal
+    network: tcp
+    port: 9093
+    protocol: trpc
+    timeout: 60000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_file_manager.CosProxy
+    network: tcp
+    port: 8001
+    protocol: http_no_protocol
+  stream_filter:
+  - opentelemetry

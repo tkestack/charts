@@ -1,0 +1,168 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- /*
+  alert-provisioner —— 一次性 Job：把基线告警规则灌入 Grafana（grafana.db）
+
+  设计要点：
+  1. 迁移后使用 helm post-install/post-upgrade hook（TAD 侧 hook 无人执行，改用 dataInputs；
+     helm 下单 release 会执行 hook），并保留 initContainer wait-grafana 轮询 /api/health。
+  2. 镜像自建（provision.py 已烤进镜像、不放 ConfigMap，避免两份版本漂移）。
+  3. payload ConfigMap 只放数据：离线生成的规则 JSON + alert_overrides。
+  4. 只灌规则：contact points / notification policies 不再由本 Job 灌入，
+     通道完全交给 Grafana 出厂配置 + 运维在 UI 维护。
+*/}}
+{{- $rootPath := .Values.tps.grafana.rootPath }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alert-provisioner-payload
+  namespace: opentelemetry
+  labels:
+    app: alert-provisioner
+data:
+  # 注意：必须用 nindent 而不是 indent —— 模板里 action 前面的缩进会成为内容第一行
+  # 的额外缩进（16 空格），而后续行只有 8 空格，缩进不一致会让 YAML 块标量提前结束、
+  # 把 JSON 里含冒号的行当成新的映射而解析失败。
+  alert-rules-grafana.json: |-
+    {{- .Files.Get "alert/alert-rules-grafana.json" | nindent 8 }}
+  notification-templates.json: |-
+    {{- .Files.Get "alert/notification-templates.json" | nindent 8 }}
+  alert_overrides.json: |-
+    {{- default dict .Values.grafana.alert.alert_overrides | toJson | nindent 8 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: alert-provisioner
+  namespace: opentelemetry
+  labels:
+    app: alert-provisioner
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  backoffLimit: 5        # 依赖未就绪时由 K8s 重建 Pod 重试
+  template:
+    metadata:
+      labels:
+        app: alert-provisioner
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      restartPolicy: OnFailure
+      # 等 Grafana 真正可用后再启动 provisioner。
+      # 做法：经 Service 轮询 /api/health（Service 只转发到 Ready 的 Pod），
+      # 一次返回 200 且 database=ok 即放行；每 5s 检查一次，失败不计次数，
+      # 超过 WAIT_TIMEOUT 秒仍不可用则退出 1，交给 backoffLimit。
+      # 复用 provisioner 镜像（已有 python3，标准库即可），不引入额外镜像。
+      initContainers:
+      - name: wait-grafana
+        image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "alert-provisioner").url "context" .) }}
+        env:
+        - name: GRAFANA_URL
+          value: "http://tpstelemetry-grafana.opentelemetry:3000/{{ $rootPath }}"
+        - name: WAIT_TIMEOUT
+          value: "600"
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 200m
+            memory: 128Mi
+        command:
+        - python3
+        - -c
+        - |
+          import json, os, sys, time, urllib.request
+          url = os.environ["GRAFANA_URL"].rstrip("/") + "/api/health"
+          deadline = time.time() + int(os.environ.get("WAIT_TIMEOUT", "600"))
+          while time.time() < deadline:
+              try:
+                  with urllib.request.urlopen(url, timeout=5) as r:
+                      body = json.loads(r.read() or b"{}")
+                      healthy = r.status == 200 and body.get("database") == "ok"
+                      reason = "HTTP %s database=%s" % (r.status, body.get("database"))
+              except Exception as e:
+                  healthy, reason = False, "%s: %s" % (type(e).__name__, e)
+              print("wait-grafana %s -> %s" % (url, reason), flush=True)
+              if healthy:
+                  sys.exit(0)
+              time.sleep(5)
+          print("wait-grafana: Grafana 在超时时间内未就绪", flush=True)
+          sys.exit(1)
+      containers:
+      - name: alert-provisioner
+        image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "alert-provisioner").url "context" .) }}
+        # 一次性 Job 无对外端口，用 exec 探测容器可正常拉起解释器
+        livenessProbe:
+          exec:
+            command: ["python3", "-c", "import sys; sys.exit(0)"]
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+        # 资源声明照抄同构先例 alert-history-init-clickhouse（一次性 init Job，占用极低）
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        env:
+        # Grafana 配置了 serve_from_sub_path=true（root_url 含子路径 root_path），
+        # 所有 API 必须带该子路径前缀，否则会落到前端 SPA 兜底页（返回 HTML 而非 JSON）。
+        # root_path 为空时末尾会多一个 "/"，provision.py 的 rstrip("/") 会清掉。
+        - name: GRAFANA_URL
+          value: "http://tpstelemetry-grafana.opentelemetry:3000/{{ $rootPath }}"
+        - name: GRAFANA_USER
+          valueFrom: { secretKeyRef: { name: tpstelemetry-grafana, key: admin-user } }
+        - name: GRAFANA_PASS
+          valueFrom: { secretKeyRef: { name: tpstelemetry-grafana, key: admin-password } }
+        - name: FOLDER_TITLE
+          value: {{ (((.Values.grafana).alert).provisioning).folder | default "基线告警" | quote }}
+        - name: PRODUCT_DOMAIN
+          value: {{ ((.Values.global | default dict).clb) | default "" | quote }}
+        - name: ALERT_ENVIRONMENT
+          value: {{ (((.Values.grafana).alert).alert_environment) | default "auto" | quote }}
+        - name: HOME_ONLY
+          value: {{ (((.Values.grafana).alert).home_only) | default false | quote }}
+        - name: TIER_FILTER
+          value: {{ (((.Values.grafana).alert).tier_filter) | default (list) | toJson | quote }}
+        - name: TIER_EXCLUDE
+          value: {{ (((.Values.grafana).alert).tier_exclude) | default (list) | toJson | quote }}
+        # 告警历史落库通道：Grafana 把告警通知 POST 到这个地址，由 vector 转存 ClickHouse。
+        # 这是 Job 唯一还会碰的通道类对象——它不是客户通知通道（企微/邮件），
+        # 而是平台自身的告警历史管道；且只在缺失时补建，不改运维已有的配置。
+        # 置空（""）则整块跳过：不建通道、不建路由。
+        - name: ALERT_HISTORY_URL
+          value: {{ (((((.Values.grafana).alert).provisioning).alert_history_url) | default "http://alert-history-vector.services:8888/alert_history") | quote }}
+        volumeMounts:
+        - name: rules-payload
+          mountPath: /payload
+        command: ["python3","/app/provision.py"]
+      volumes:
+      - name: rules-payload
+        configMap:
+          name: alert-provisioner-payload
+{{- end }}

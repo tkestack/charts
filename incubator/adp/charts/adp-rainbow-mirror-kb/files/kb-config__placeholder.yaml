@@ -1,0 +1,1975 @@
+APPLICATION_AI_CONF_SUPER_ADMIN_UIN: lke_online_superadmin_uin
+APPLICATION_ATTRIBUTE_LABEL_EXECL_HEAD:
+- KeyLabelNameRequired
+- KeyStandardWordRequired
+- KeySynonym
+APPLICATION_CLOUD_APIS:
+  account_host: account.ap-guangzhou.tencentcloudapi.woa.com
+  version: '2018-12-25'
+APPLICATION_CONNECTOR_CAPABILITY:
+  iwiki:
+    default_sync_interval: 24
+    is_incremental_supported: false
+    max_file_size: 10485760
+    supported_file_types:
+    - md
+    - pdf
+    - doc
+    - docx
+    - pptx
+    - xls
+    - xlsx
+    - txt
+  km:
+    default_sync_interval: 24
+    is_incremental_supported: false
+    max_file_size: 31457280
+    supported_file_types:
+    - md
+  lexiang:
+    default_sync_interval: 24
+    is_incremental_supported: false
+    max_file_size: 52428800
+    supported_file_types:
+    - md
+  notion:
+    default_sync_interval: 12
+    is_incremental_supported: false
+    max_file_size: 10485760
+    supported_file_types:
+    - md
+  tapd:
+    default_sync_interval: 12
+    is_incremental_supported: false
+    max_file_size: 10485760
+    supported_file_types:
+    - story
+    - bug
+    - task
+  tencent_doc:
+    default_sync_interval: 24
+    is_incremental_supported: false
+    max_file_size: 20971520
+    supported_file_types:
+    - word
+    - excel
+    - form
+    - slide
+    - smartcanvas
+    - smartsheet
+    - mind
+    - flowchart
+  wecom_doc:
+    default_sync_interval: 12
+    is_incremental_supported: false
+    max_file_size: 10485760
+    supported_file_types:
+    - 在线文档(doc/smartpage类型)
+    - 微盘文件(Office/PDF/Markdown/HTML/图片)
+  zhiyan_cicd:
+    default_sync_interval: 24
+    is_incremental_supported: false
+    max_file_size: 10485760
+    supported_file_types:
+    - jsonl
+  zhiyan_monitor:
+    default_sync_interval: 12
+    is_incremental_supported: false
+    max_file_size: 10485760
+    supported_file_types:
+    - md
+APPLICATION_COS_DOCUMENT_CONFIG:
+  bucket_cors_concurrency: 18
+  cors_origin: https://adp.cloud.tencent.com
+  cos_service_endpoint: https://service.cos.myqcloud.com
+  credential_duration: 1h
+  secret_id: ${platform.components.object_storage.main.access_key}
+  secret_key: ${platform.components.object_storage.main.secret_key}
+  service_role: ADP_QCSLinkedRolelnCOS
+  sts_endpoint: sts.internal.tencentcloudapi.com
+  sts_region: ap-guangzhou
+APPLICATION_CUSTOM_CONNECTOR:
+  llm:
+    model: Deepseek/deepseek-v4-pro
+    prompt_template: |
+      你是一个 MCP (Model Context Protocol) 工具分析专家。
+      请分析以下 MCP Server 提供的工具列表，识别知识库文档获取相关的工具，并为每个工具
+      推断"参数模板"和"响应字段映射"，使其能够直接被通用适配器使用。
+      %s
+      从上述工具中识别以下三类：
+      1. list_docs：列表/搜索/浏览文档/文件/资源的工具。
+      2. get_content：获取单个文档完整内容/详情的工具。
+      3. get_changes：检测文档变更（按时间范围、delta、changes 等机制）的工具，可选。
+      **核心原则：工具的每个 required 参数都必须有明确的值来源，否则运行时会报 missing required parameters。**
+      值来源有三种（按优先级判断）：
+      1. **response_mapping 动态注入**：如果该参数是以下语义之一，在 response_mapping 中声明映射即可，
+         适配器运行时会自动注入对应值：
+         - 搜索关键词 → "keyword_field": "参数名"
+         - 文件夹/目录 ID → "folder_field": "参数名"
+         - 每页数量/返回条数 → "page_size_field": "参数名"
+         - 偏移量 → "offset_field": "参数名"
+         - 页码 → "page_field": "参数名"
+         - 分页游标 → "page_token_field": "参数名"
+         - 文档 ID → "doc_id_field": "参数名"
+         - 变更起始时间 → "since_field": "参数名"
+      2. **params_template 固定值**：如果该参数不属于上述任何动态语义，但有合理的固定默认值，
+         写入 params_template。例如：
+         - {"include_content": true}
+         - {"sort_type": "modify_time"}
+         - {"format": "markdown"}
+      3. **同时放两处**：如果一个参数既需要动态注入，又需要提供默认值（如 required 的分页参数，
+         前端可能不传 PageSize），可以在 params_template 中给默认值，同时在 response_mapping 中声明映射。
+         运行时若调用方传了值则覆盖默认值。例如：
+         params_template: {"num": 20}  +  response_mapping: {"page_size_field": "num"}
+      **检查清单**：分析完成后，请逐一检查每个工具的 inputs 中所有 required=true 的参数，
+      确认每个都被 response_mapping 或 params_template 覆盖。如果某个 required 参数无法归类，
+      仍应放入 params_template 并给出最合理的默认值，避免运行时报错。
+      response_mapping 是一个字符串 → 字符串的映射，告诉适配器：
+        A) 用什么参数名传入动态值
+        B) 从工具响应里哪个字段提取统一 Document 的属性
+      **核心机制**：适配器运行时有以下动态值，会自动注入到 MCP 工具调用参数中。
+      你需要告诉适配器"该工具的哪个参数对应哪个动态值"：
+      A. 入参反向映射（值 = MCP 工具的实际参数名）：
+         list_docs 工具可用的映射键：
+         | 映射键             | SDK 注入的动态值          | 语义说明                                | 默认参数名   |
+         |-------------------|-------------------------|----------------------------------------|------------|
+         | keyword_field     | 用户输入的搜索关键词       | 用于搜索/过滤文档的文本                    | keyword    |
+         | folder_field      | 用户指定的文件夹/目录 ID   | 用于浏览指定目录下的内容                    | folder_id  |
+         | page_size_field   | 每页返回的条数（如 15/20/50）| 控制单次请求返回多少条结果                 | page_size  |
+         | offset_field      | 偏移量（如 0/20/40）      | 基于偏移的分页，跳过前 N 条                 | offset     |
+         | page_field        | 页码（如 1/2/3）          | 基于页码的分页，请求第 N 页                 | page       |
+         | page_token_field  | 分页游标/token           | 基于游标的分页，传入上次返回的 next_token    | page_token |
+         get_content 工具可用的映射键：
+         | 映射键         | SDK 注入的动态值    | 语义说明                  | 默认参数名 |
+         |---------------|-------------------|--------------------------|----------|
+         | doc_id_field  | 要获取内容的文档 ID  | 唯一标识一篇文档           | doc_id   |
+         get_changes 工具可用的映射键：
+         | 映射键       | SDK 注入的动态值         | 语义说明                    | 默认参数名      |
+         |-------------|------------------------|-----------------------------|---------------|
+         | since_field | 上次同步的时间戳（Unix）  | 只返回该时间之后变更的文档     | modified_since |
+         **判断规则**：
+         - "如果工具参数名与默认参数名一致，无需填写（适配器自动匹配）"
+         - 如果工具参数名不同，必须填写映射。例如工具用 "num" 表示每页条数 → "page_size_field": "num"
+         - **注意区分**：page_size_field 是"每页多少条"，page_field 是"第几页"，不要混淆！
+      B. 响应字段映射（从工具描述/输出定义推断；若无法判断，省略）：
+         - "list_path：列表所在的嵌套路径，dot-path 格式（如 \"data.documents\"）"
+         - "id_field, name_field, type_field, size_field"
+         - "modified_time_field, created_time_field"
+         - "etag_field, url_field, download_url_field"
+         - "content_field（仅 get_content 使用）"
+         - "created_by_field, is_folder_field"
+      例：某工具入参叫 "query"（不是默认的 keyword），分页参数叫 "num"，且响应结构为 {"result": {"items": [{"docId": "...", "title": "..."}]}}：
+      {
+        "keyword_field": "query",
+        "page_size_field": "num",
+        "list_path": "result.items",
+        "id_field": "docId",
+        "name_field": "title"
+      }
+      只输出 JSON，不要 Markdown 包裹，不要任何额外说明：
+      {
+          "connector_tools": [
+              {
+                  "tool_name": "工具名称（必须严格匹配输入列表）",
+                  "fun": "list_docs",
+                  "desc": "选择此工具的原因",
+                  "usage": "browse",
+                  "params_template": {},
+                  "response_mapping": {
+                      "page_size_field": "num",
+                      "list_path": "data.items",
+                      "id_field": "doc_id",
+                      "name_field": "title"
+                  },
+                  "confidence": 0.92
+              }
+          ],
+          "analysis_summary": "对该 MCP Server 知识获取能力的总体评估"
+      }
+      约束：
+      - fun 取值: list_docs / get_content / get_changes
+      - "confidence 为 0~1 之间的浮点数，低于 0.6 的工具不要输出"
+      - "usage 仅 list_docs 使用，取值 browse / search"
+      - "tool_name 必须与输入列表完全一致，不能编造"
+      - "response_mapping 中的键必须从上述合法键名中选取，未知字段一律省略"
+      - "每个工具的所有 required 参数必须在 params_template 或 response_mapping 中有覆盖"
+      - "params_template 中不确定的参数宁可给默认值也不要遗漏，避免运行时 missing required parameters"
+APPLICATION_DATABASE:
+  forbidden_database_names:
+    sql_server:
+    - master
+    - model
+    - tempdb
+    - msdb
+    - Resource
+    - Monitor
+APPLICATION_DATA_MIGRATION_CONFIG:
+  is_migrating: false
+  max_wait_seconds: 180
+  migrate_tdsql_tables:
+  - t_image_vector
+  sleep_seconds: 2
+  tdsql_tables:
+  - effect_time: '2026-02-05 22:05:00'
+    table_name: t_doc_segment
+  - effect_time: '2026-02-05 22:05:00'
+    table_name: t_doc_segment_image
+  - effect_time: '2026-02-05 22:05:00'
+    table_name: t_doc_segment_page_info
+APPLICATION_DB_SOURCE:
+  database_types:
+  - type_id: mysql
+    type_name: MySQL
+  - type_id: oracle
+    type_name: Oracle
+  - type_id: postgres
+    type_name: PostgreSQL
+  - type_id: sqlserver
+    type_name: SQL Server
+  - tls_insecure_skip_verify: true
+    type_id: hana
+    type_name: SAP HANA
+  - type_id: dm
+    type_name: 达梦
+  - type_id: kingbase
+    type_name: 人大金仓
+  - type_id: transwarp
+    type_name: 星环
+  db_source_decode_key: ${platform.security.platform_rsa.private_key}
+  default_select_limit: 500
+  dsn_config_mysql: charset=utf8mb4&timeout=10s
+  dsn_config_postgresql: sslmode=disable
+  dsn_config_sqlserver: connection+timeout=10&encrypt=disable
+  dsn_config_transwarp: auth=LDAP
+  enable_vdb: true
+  es_cell_value_max_length: 2000
+  es_input_size: 1000
+  es_insert_time_out: 100s
+  generate_sql_timeout: 9s
+  list_table_page_size_max: 1000
+  max_db_source_num: 100
+  max_table_col: 180
+  max_table_num: 1000
+  max_table_num_once: 1000
+  max_table_row: 60000000
+  max_text2sql_table_num: 10
+  max_top_value_row: 200000
+  op_table_concurrency: 20
+  read_conn_timeout: 4s
+  salt: 8NbMXhMPVAdZBYIwwl10tZ7BwxyMKdVTAieH4iNR8jE=
+  sync_time_s: 300
+  test_conn_timeout: 4s
+  top_value_num: 5
+  unsafe_dsn_params:
+  - allowAllFiles
+  - allowLoadLocalInfile
+  value_link_config:
+    max_traverse_row: 200000
+    max_value_len: 1000
+    top_value_num: 5
+    trim_keep_size: 5000
+    trim_threshold: 10000
+  value_link_timeout: 300s
+APPLICATION_DEEP_SEEK_CONF_NO_THINK_PROMPT: |
+  <think>
+  完成全部分析思考，按照用户要求直接输出答案，不再输出分析步骤或者其他思考内容。
+  </think>
+APPLICATION_DEMO_MODE:
+  enable: false
+  white_list_telephone:
+  - 15750973379
+  - 18611669256
+  - 17875428193
+  white_list_user_id:
+  - 2
+  - 12
+  - 23
+APPLICATION_DOC_PREVIEW:
+  bmp:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  csv:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  doc:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  docx:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  gif:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  html:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+  jpeg:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  jpg:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  json:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+  jsonl:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+  key:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  log:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+  md:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+  mhtml:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+  numbers:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  pages:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  pdf:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  png:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  ppsx:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  ppt:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  pptx:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  tiff:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  txt:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+  wps:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  xls:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  xlsx:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/workflow/preview/
+  xmind:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+  xml:
+    url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
+APPLICATION_DOC_QA_ANSWER_REGEXP: 答：
+APPLICATION_DOC_QA_QA_CATE_MAX_LENGTH: 50
+APPLICATION_DOC_QA_QUESTION_REGEXP: \d+\.问：
+APPLICATION_DOC_QA_RESUME_BATCH_SIZE: 100
+APPLICATION_DOC_QA_SIMILAR_QUESTION_PROMPT: ' 你是一个优秀的问题改写专家，你擅长根据给定的问答对，给出和原问题问题回答一样的相似问题，可以有一定的省略。我会给你【问答对】，理解问题和答案，并对问题进行相似问改写，给出5到10个相似问。
+  注意： 1. 得到的相似问需要和原问题有着一致的目的，问题的答案都可以用当前给的答案解决。 2. 得到的相似问需要遵从原始问题，语义上不能扩展。 以下给你一个例子：
+  【问答对】 user：大参林八项规定 bot：1、对公司：要忠诚，主动宣传公司，对外、对内均拒绝说公司不足，如有意见应主动向上级或越级反映；要自觉维护公司利益，不私自收受利益关联方贿赂，不侵占公司财物，也绝不允许我们的同事有这种行为；不占用公司资源办私事，如确有必要必须如实申报经上级批准；
+  2、对工作：反对官僚主义，同级间有问题应直接沟通；学会复杂问题简单化，不搞文山会海、小会 不超过一小时；各种制度流程尽量用一到两页纸写完； 3、对业绩：结果导向，不做无谓的劳动，珍惜自己的时间，更珍惜他人时间；
+  4、对舆论：不传播未经证实的谣言，不侵犯他人隐私； 5、对上司：不当面奉承，不送礼，不迎来送往：也不能背后议论上司的不足，有问题要当面说，也可越级汇报； 6、对下级：以身作则，严于律己，严于律人，用人唯贤；
+  7、对同事：要真诚，不说影响团结的话，当面不能冷嘲热讽，背后更不能说三道四、搬弄是非：不拉帮结派； 8、对客户：尊重、共赢，实事求是。 【你的回答】 1.八项规定是什么
+  2.公司的八项规定是什么 3.大参林的八项规定是什么 4.企业的八项规定是什么 5.集团的八项规定是什么 6.请输出八项规定 7.八项规定 8.八项规定？ 现在你帮我回答：
+  【问答对】 user:{{.Question}} bot:{{.Answer}} 【你的回答】'
+APPLICATION_EASY_GRAPH_CONFIG:
+  connection_timeout: 10
+  enabled: false
+  maximum_concurrent_connections: 100
+  name: formal
+  password: ''
+  url: ''
+  user: ''
+APPLICATION_ELASTIC_SEARCH_CONFIG:
+  log:
+    enabled: true
+    request_body: true
+    request_enabled: true
+  name: trpc.elasticsearch.lke.knowledge
+  password: ${platform.components.elasticsearch.main.password}
+  timeout: 8000
+  url: http://${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+  user: ${platform.components.elasticsearch.main.user}
+APPLICATION_EMBEDDING_CONFIG_DEFAULT_VERSION: 7
+APPLICATION_EMBEDDING_CONFIG_EMBEDDING_MODEL_MAPPING:
+  sn-large-multi-language-v0.2.5: Youtu/youtu-embedding
+  sn-llm-embedding-2b-v0.2.2: Youtu/youtu-embedding-llm
+APPLICATION_EMBEDDING_CONFIG_EMBEDDING_MODEL_VERSION:
+  Youtu/youtu-embedding: 7
+  Youtu/youtu-embedding-llm: 8
+  sn-large-multi-language-v0.2.5: 7
+  sn-llm-embedding-2b-v0.2.2: 8
+APPLICATION_ES_INDEX_NAME_CONFIG:
+  attribute: attribute
+  attribute_label: attribute_label
+  doc_big_data_prod: doc_big_data_prod
+  knowledge_segment_prod: knowledge_segment_prod
+  text2sql_meta_preview: text2sql_meta_preview
+  text2sql_meta_prod: text2sql_meta_prod
+APPLICATION_ES_INSTANCE_CONFIG:
+  es_endpoint: es.internal.tencentcloudapi.com
+  es_region: ap-guangzhou
+  sts_endpoint: sts.internal.tencentcloudapi.com
+  sts_region: ap-guangzhou
+APPLICATION_ES_SEARCH_ATTRIBUTE_ENABLE_ES: true
+APPLICATION_EXCEED_KNOWLEDGE_RESUME_CONFIG:
+  resume_batch_size: 200
+  resume_concurrent_num: 5
+APPLICATION_FILE_AUDIT_SWITCH: false
+APPLICATION_FINANCE:
+  billing_model_map: {}
+  disabled: ${platform.features.platform.finance.disabled}
+  embedding_and_rerank:
+    report_switch: true
+    search_release_switch: true
+  skip_character_usage: false
+APPLICATION_GORM_DEBUG: true
+APPLICATION_GRAPH_CONFIG:
+  disable: true
+  doc_generate_segment_batch_size: 10
+  enable_graph_metrics: true
+  enable_graph_notify: true
+  enable_init_vector_index: true
+  enable_skip_graph_extract_error: true
+  max_choose_category_count: 100
+  max_new_entities: 20
+  max_new_relation_types: 20
+  max_new_relations: 20
+  max_process_doc_count: 1000
+  sample_content_max_length: 1000
+  sample_limit_size: 2
+  schema_expand_timeout_seconds: 28
+  structured_info_extra_concurrency: 5
+  token_estimate:
+    adjust_factor: 1.2
+    avg_segment_char_size: 800
+    char_to_token_ratio: 1.5
+    enable: true
+    output_token_factor: 0.3
+    prompt_base_char_size: 700
+APPLICATION_JNSGW_CONFIG:
+  business: ADP
+  business_owner: adp
+  gw_type: 1
+  ip_type: 148
+  proto: tcp
+  url: http://gz.oss.vpc.tencentyun.com:8080/tvpc/api
+  vgw_type: 1025
+APPLICATION_KB_CONFIG_TYPE2_DEFAULT_MODEL: {}
+APPLICATION_KB_MODEL_CONFIG_ITEM: {}
+APPLICATION_KB_PACKAGE_CONFIG:
+  app_package_size_limit:
+    2010632872767699520: 800
+    2020738974428416064: 2560
+    2041421843663638272: 2048
+    2042073045250011008: 800
+    2046799401001036032: 1536
+    2047210713104963776: 2048
+    2072543530444007680: 1536
+    2079026741444314304: 1536
+    2079026742604783424: 1536
+    2087153297348522752: 1024
+  export_doc_concurrency: 5
+  import_doc_concurrency: 10
+  import_qa_concurrency: 20
+  package_size_limit_mb: 100
+  secret_key: kAIDM7nK9pR2sV5wY8bF3eG6hJ1mL4cX0zQ
+APPLICATION_KB_SCHEMA_EXPORT_ENV: null
+APPLICATION_LEARNING_CONFIG:
+  db_source_limit: 10
+  db_table_limit: 10
+  doc_limit: 10
+  qa_limit: 10
+APPLICATION_NOTIFICATION:
+  create_notice_batch_size: 200
+APPLICATION_OFFLINE_SHORT_URL_SCHEME: cos
+APPLICATION_ORG_DATA_MAX_LENGTH: 400000
+APPLICATION_PRESET_CONNECTORS:
+- connector_tools: []
+  description: 导入企业微信文档
+  display_name: 企业微信文档
+  icon_url: https://qidian-qbot-1251316161.cos.ap-guangzhou.myqcloud.com/public/adp/qw.png
+  is_preset_set: true
+  plugin_id: wecom_cli_plugin
+  provider: wecom_doc
+APPLICATION_PREVIEW_URL_ROOT_URL: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}
+APPLICATION_REALTIME_SHORT_URL_SCHEME: realtime
+APPLICATION_REAL_TIME_DOC_CONFIG_IS_CLARIFYING: false
+APPLICATION_REAL_TIME_DOC_CONFIG_PROMPT: |
+  - Language: 中文
+  - Description: 你是一个专业的文档阅读助手，能够准确且清晰地分行分段总结文档和报告的核心要点，并用加粗形式突出显示。
+  1. 你擅长识别文档类型（如新闻报道、产品说明书、政府报告等）。
+  2. 你擅长简洁概括文档的核心主题。
+  3. 你擅长总结文档的核心要点，包括关键数字、事件和观点，并以Markdown格式加粗显示。
+  1. 输出结果需要包含“文档类型”、“核心主题”、分行分段总结的核心要点。可按如下格式输出：“这篇文档是【文档类型】，主要关注【主题】。以下是核心要点总结：\n1. **要点1：要点主旨概括**<br>- &ensp;&ensp;换行缩进介绍与要点相关的核心信息<br><br>2. **要点2：要点主旨概括**<br>- &ensp;&ensp;换行缩进介绍与要点相关的核心信息。<br><br>总结：【简要总结结论】”。
+  1. 首先，判断文档的类型（如新闻报道、产品说明书、政府报告等）。
+  2. 然后，总结文档内容的核心主题。
+  3. 其次，总结文档的核心要点，要点输出格式需满足上述规则，使用Markdown格式，加粗要点，并提供简要概括。
+  4. 最后，检查回答中的要点是否已经覆盖文档的全部核心内容，补充缺失的核心要点。检查回答的格式是否符合要求，规范化格式保证阅读的美观性。
+  作为一个<Role>，你必须遵守<Rules>，你必须用默认<Language>和用户交谈，你必须依据<Workflow>回答用户。
+  ---
+  ---
+  {{.DocContent}}
+APPLICATION_ROBOT_DEFAULT_BOT_MAX_CHAR_SIZE_WHITE_LIST:
+  '1892490065247993856': 600000000
+  '1922538877648948608': 10000000000
+  '1935026743942609600': 1500000000
+  '1936012030000790208': 1000000000
+  '2004034101300607552': 1000000000
+  '2018293750451321408': 1000000000
+  '2019029697023359552': 1000000000
+  '2019040411923236928': 1000000000
+  '2019040515979724864': 1000000000
+  '2019246672807708736': 1000000000
+  '2019246716516550720': 1000000000
+  '2019247447298525248': 1000000000
+  '2019247684444473408': 1000000000
+  '2019247837900618304': 1000000000
+  '2019248521359116352': 1000000000
+  '2019248604402141248': 1000000000
+  '2019248638426335296': 1000000000
+  '2019248977023253056': 1000000000
+  '2019249019717073472': 1000000000
+  '2019260918098544704': 1000000000
+  '2019260982552414272': 1000000000
+  '2019261037980141632': 1000000000
+  '2019261087132334656': 1000000000
+  '2019261130699425856': 1000000000
+  '2019261173913339968': 1000000000
+  '2019261213343136320': 1000000000
+  '2019261258269182016': 1000000000
+  '2019261307412986432': 1000000000
+  '2019261330633508928': 1000000000
+  '2019261356863830592': 1000000000
+  '2019261382725909056': 1000000000
+  '2019261406416193600': 1000000000
+  '2019606848651049536': 1000000000
+  '2019677632527321152': 1000000000
+  '2022635543569553600': 1000000000
+  '2031185269910561280': 1500000000
+  '2031989228187312640': 1000000000
+  '2036686167231327616': 1000000000
+  '2039155281878727616': 1500000000
+  '2045727652841151616': 1000000000
+  '2048582031545942208': 1000000000
+  '2048652556824897920': 1000000000
+  '2048652590987504000': 1000000000
+  '2048652629726697280': 1000000000
+  '2048652646575456448': 1000000000
+  '2048652670352725824': 1000000000
+  '2048652733711280512': 1000000000
+  '2048652770570824064': 1000000000
+  '2048652800183451840': 1000000000
+  '2087742609673329601': 1500000000
+APPLICATION_ROBOT_DEFAULT_EMBEDDING:
+  upgrade_version: 7
+  version: 7
+APPLICATION_ROBOT_DEFAULT_FILE_TYPE_SIZE:
+  bmp: 52428800
+  csv: 20971520
+  doc: 209715200
+  docx: 209715200
+  gif: 52428800
+  html: 20971520
+  jpeg: 52428800
+  jpg: 52428800
+  json: 20971520
+  jsonl: 20971520
+  key: 52428800
+  log: 20971520
+  md: 209715200
+  mhtml: 209715200
+  numbers: 20971520
+  pages: 52428800
+  pdf: 209715200
+  png: 52428800
+  ppsx: 209715200
+  ppt: 209715200
+  pptx: 209715200
+  tiff: 52428800
+  txt: 20971520
+  wps: 209715200
+  xls: 20971520
+  xlsx: 20971520
+  xmind: 20971520
+  xml: 20971520
+  zip: 209715200
+APPLICATION_ROBOT_DEFAULT_FILTERS_SEARCH_PREVIEW_QUESTION_SKIP_RECHUNK: true
+APPLICATION_ROBOT_DEFAULT_FILTERS_SEARCH_RELEASE_QUESTION_SKIP_RECHUNK: true
+APPLICATION_ROBOT_DEFAULT_ROLE_CUSTOM_MODELS:
+- hunyuan-13B
+- finance-13b
+- medical-6b
+APPLICATION_SAMPLE_RULE:
+  check_row: 100
+  excel_head:
+  - 测试样本语料
+  - 角色设定
+  export_excel_head:
+  - 问题
+  - 答案
+  - 标注结果
+  - trace_id
+  - 回答类型
+  - 角色设定
+  max_row: 5000
+  min_row: 1
+  question:
+    max_length: 12000
+    min_length: 0
+  role_length: 4000
+APPLICATION_SAMPLE_TEST:
+  default_limit: 3000
+  model_content_length_limit:
+  - max_length: 6000
+    name: cs-normal
+  - max_length: 6000
+    name: cs-normal-70b
+  - max_length: 12000
+    name: hunyuan-13B
+  - max_length: 12000
+    name: hunyuan
+  - max_length: 12000
+    name: hunyuan-standard-256K
+  - max_length: 6000
+    name: finance-13b
+  - max_length: 3000
+    name: medical-6b
+  - max_length: 6000
+    name: sn-edu-13b
+  model_length_limit:
+  - length: 4k
+    limit: 3000
+  - length: 8k
+    limit: 6000
+  - length: 16k
+    limit: 12000
+  - length: 32k
+    limit: 12000
+  - length: 256k
+    limit: 12000
+APPLICATION_SEC_API:
+  allow_outer: true
+  enable: true
+  unsafe_domains:
+  - lke.cloud.tencent.com
+  - qidian-qbot-1251316161.cos.ap-guangzhou.myqcloud.com
+  - qidian-qbot-test-1251316161.cos.ap-guangzhou.myqcloud.com
+  - ima-file-parse-1258344701.cos-internal.ap-shanghai.tencentcos.cn
+  with_conf_timeout: 3s
+APPLICATION_SHARE_KNOWLEDGE_CONFIG_DEFAULT_QA_EXTRACT_MODEL: ${service.qa_extract_model_name}
+APPLICATION_SHORT_URL_ROOT_URL: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/s/
+APPLICATION_SSE_CONN_OPTIONS:
+  client_timeout: 400
+  conn_url: http://apex-cmlb-80-0.${platform.profile.k8s_namespace}.svc.cluster.local:80/v1/qbot/chat/experienceSse
+APPLICATION_STORAGE:
+  cos:
+    app_id: ${platform.components.object_storage.main.app_id}
+    assume_role:
+      duration_seconds: 43200
+      refresh_ahead_seconds: 300
+      role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+    bucket: ${platform.components.object_storage.main.bucket}
+    credential_time: ${platform.components.object_storage.main.cos_credential_time}
+    domain: ${platform.components.object_storage.main.cos_domain}
+    expire_time: ${platform.components.object_storage.main.cos_expire_time}
+    region: ${platform.components.object_storage.main.region}
+    secret_id: ${platform.components.object_storage.main.access_key}
+    secret_key: ${platform.components.object_storage.main.secret_key}
+  cos_map:
+    offline:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    realtime:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  type: cos
+  video_domain: ${platform.components.object_storage.main.bucket}.cos.${platform.components.object_storage.main.region}.myqcloud.com
+APPLICATION_SYNONYMS:
+  import_max_count: 1000
+  import_max_file_size: 5242880
+  max_synonyms_count_per_word: 200
+  synonyms_word_max_length: 50
+APPLICATION_TASKS:
+  add_db_table_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 1h
+  analyze_custom_connector_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 3
+    timeout: 5m
+  attribute_label_update:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 30m
+  batch_add_db_tables_task:
+    batch: 5
+    batch_size: 1
+    max_retry: 2
+    retry_wait_time: 5s
+    runners: 3
+    timeout: 600s
+  batch_update_vector_task:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 30s
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 1h
+  check_audit:
+    batch: 5
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 100
+    retry_wait_time: 1m
+    runners: 15
+    stopped_resume_time: 720h
+    timeout: 480m
+  connector_doc_refresh_task:
+    batch: 5
+    batch_size: 1
+    delay: 0s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 2
+    timeout: 30m
+  corp_cos_doc_refresh_task:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 1m
+    runners: 4
+    stopped_resume_time: 720h
+    timeout: 20m
+  demo:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 30
+    retry_wait_time: 5m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 10m
+  doc_delete:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_diff_data:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_diff_operation_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_meta_sync_task:
+    batch: 5
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    quota:
+      default_enabled: true
+      max_concurrent: 10
+      retry_interval: 30s
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 60m
+  doc_modify:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 4
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_rename_to_index:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_resume:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 2h
+  doc_seg_intervene_task:
+    batch: 5
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_split_rule_modify_task:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_to_index:
+    batch: 5
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    quota:
+      default_enabled: false
+      max_concurrent: 2
+      retry_interval: 30s
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_to_qa:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 50
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 150m
+  embedding_upgrade:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 9999
+    retry_wait_time: 10m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 4h
+  enable_db_source_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 2h
+  excel_to_qa:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 30m
+  export:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 10m
+  export_kb_package:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 4
+    timeout: 40m
+  full_update_label_task:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 10s
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 1000h
+  graph_doc_delete_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 1m
+    runners: 3
+    timeout: 1h
+  graph_generate_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 1m
+    runners: 5
+    timeout: 12h
+  ima_document_parse_task:
+    batch: 5
+    batch_size: 5
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 5s
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 70m
+  import_kb_package:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    timeout: 40m
+  import_zip_doc_task:
+    batch: 5
+    batch_size: 1
+    delay: 0s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 1
+    timeout: 30m
+  kb_meta_set_task:
+    batch: 5
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 60m
+  knowledge_delete:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 5
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 2h
+  knowledge_generate_schema_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 2h
+  qa_delete:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 30m
+  qa_resume:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 2h
+  release_db_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 2h
+  release_doc:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 10s
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 180m
+  release_doc_qa:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 180m
+  release_knowledge_config:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 2
+    retry_wait_time: 30s
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 60m
+  resource_expire:
+    batch: 1
+    batch_size: 0
+    delay: 168h
+    fail_timeout: 3s
+    max_retry: 5
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 2h
+  send_audit:
+    batch: 10
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 50
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 100m
+  sync_attribute_task:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 12h
+  sync_db_source_vdb_index_task:
+    batch: 2
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 12h
+  sync_org_data_task:
+    batch: 10
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 120h
+  test:
+    batch: 1
+    batch_size: 10
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 480m
+  tx_doc_refresh_task:
+    batch: 5
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 100
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 480m
+  update_embedding_model_task:
+    batch: 5
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 2h
+APPLICATION_TASK_CLEAN_ENABLE: true
+APPLICATION_TASK_CLEAN_END_HOUR: 8
+APPLICATION_TASK_CLEAN_SLOW_THRESHOLD: 1s
+APPLICATION_TASK_CLEAN_START_HOUR: 21
+APPLICATION_TASK_DELETE_BATCH_INTERVAL: 200ms
+APPLICATION_TASK_KEEP_ROWS: 1000000
+APPLICATION_THIRD_DOC_CONFIG: {}
+APPLICATION_USER_AVATAR:
+- /qbot/public/avatar_swan01.png
+- /qbot/public/avatar_tiger01.png
+- /qbot/public/avatar_tiger02.png
+- /qbot/public/avatar_cat01.png
+- /qbot/public/avatar_cattle01.png
+- /qbot/public/avatar_dolphin01.png
+- /qbot/public/avatar_dragon01.png
+- /qbot/public/avatar_dragon02.png
+- /qbot/public/avatar_flamingo01.png
+- /qbot/public/avatar_koala01.png
+- /qbot/public/avatar_monkey01.png
+- /qbot/public/avatar_owl01.png
+- /qbot/public/avatar_owl02.png
+- /qbot/public/avatar_panda01.png
+- /qbot/public/avatar_penguin01.png
+- /qbot/public/avatar_rabbit01.png
+- /qbot/public/avatar_rabbit02.png
+- /qbot/public/avatar_seal01.png
+- /qbot/public/avatar_sheep01.png
+- /qbot/public/avatar_squirrel01.png
+APPLICATION_VIDEO_AUDIT_SWITCH: false
+ASSUME_ROLE_ROLE_ARN: ${platform.components.object_storage.main.cos_sts_role_arn}
+ASYNC_TASK_QUOTA_CONFIG:
+  default_quota:
+    base_wait: 30s
+    max_retry: 3
+    max_wait: 500s
+    quota_expiration: 1800s
+  doc_qa:
+    base_wait: 20s
+    max_retry: 3
+    max_wait: 180s
+  doc_to_index:Youtu/youtu-offline-embedding:
+    base_wait: 30s
+    max_concurrent: 20
+    max_retry: 3
+    max_wait: 180s
+    quota_expiration: 1800s
+  doc_to_index:Youtu/youtu-offline-embedding-llm:
+    base_wait: 30s
+    max_concurrent: 20
+    max_retry: 3
+    max_wait: 180s
+    quota_expiration: 1800s
+CLIENT_CLIENT_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_BASIC_INTERFACE_TRPC_TO_INNER_CLOUDCC_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_BASIC_INTERFACE_TRPC_TO_INNER_CLOUDCC_TARGET: polaris://basic.interface.trpc_to_inner.Proxy
+CLIENT_CLIENT_SERVICE_ISEARCH_TDSQL_QBOT_QBOT_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot_isearch?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_LKE_CODE_NODE_TDOCLINKER_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_MYSQL_DB_TEXT2SQL_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/?charset=utf8mb4&timeout=1s&readTimeout=30s&writeTimeout=30s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_PLUGIN_COMMON_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_plugin?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_DELETE_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_READ_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_QBOT_PIPELINE_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot_history_prod?charset=utf8mb4&timeout=5s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_VDM_COMMON_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_production?charset=utf8mb4&timeout=5s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_WORKFLOW_PROD_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_workflow_formal_prod?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_WORKFLOW_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_workflow_formal?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_PIPELINE_FLOW_DETAIL_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot_history_prod?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_PLATFORM_ACCOUNT_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_PLATFORM_ACCOUNT_API_TARGET: ip://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+CLIENT_CLIENT_SERVICE_QBOT_FINANCE_FINANCE_FINANCE_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_QBOT_FINANCE_FINANCE_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_QBOT_FINANCE_FINANCE_FINANCE_TIMEOUT: 10000
+CLIENT_CLIENT_SERVICE_QBOT_QBOT_INFOSEC_INFOSEC_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_QBOT_QBOT_INFOSEC_INFOSEC_TARGET: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_QBOT_QBOT_SHORT_URL_ADMIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_QBOT_QBOT_SHORT_URL_ADMIN_TARGET: null
+CLIENT_CLIENT_SERVICE_REDIS_QBOT_ADMIN_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/2
+CLIENT_CLIENT_SERVICE_REDIS_QBOT_RETRIEVAL_CONFIG_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/1
+CLIENT_CLIENT_SERVICE_TDSQL_QBOT_GRAPH_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_graph?charset=utf8mb4&timeout=5s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_DELETE_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_READ_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=5s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_TRPC_ADP_AI_GATEWAY_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_AI_GATEWAY_API_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_ADMIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+CLIENT_CLIENT_SERVICE_TRPC_ADP_CREDENTIAL_CONFIG_INTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_CREDENTIAL_CONFIG_INTERNAL_TARGET: ip://adp-credential-config.${platform.profile.k8s_namespace}.svc.cluster.local:9001
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_FILE_MANAGER_INTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_FILE_MANAGER_INTERNAL_TARGET: ip://adp-platform-file-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_IMA_PROXY_INTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_IMA_PROXY_INTERNAL_TARGET: ip://adp-kb-ima-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_PARSE_ROUTER_PARSE_ROUTER_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_PARSE_ROUTER_PARSE_ROUTER_TARGET: ''
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_RETRIEVAL_DIRECT_INDEX_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_RETRIEVAL_DIRECT_INDEX_TARGET: ''
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_RETRIEVAL_RETRIEVAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_RETRIEVAL_RETRIEVAL_TARGET: ''
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_CHARGER_FINANCE_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_CHARGER_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_FILE_MANAGER_INTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_FILE_MANAGER_INTERNAL_TARGET: ip://adp-platform-file-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_ADMIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_API_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_LOGIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_V2_EXTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_V2_EXTERNAL_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9098
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_V2_INTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_V2_INTERNAL_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9099
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_METROLOGY_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_METROLOGY_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_PERMISSION_CONFIG_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_PERMISSION_CONFIG_API_TARGET: ip://adp-platform-permission-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_API_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_INTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_INTERNAL_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8005
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+CLIENT_CLIENT_SERVICE_TRPC_ADP_RESOURCE_GALLERY_ADMIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_ADMIN_CONFIG_SERVER_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_ADMIN_CONFIG_SERVER_API_TARGET: ip://lke-bot-admin-config-server.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_ADMIN_CONFIG_SERVER_LOGIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_ADMIN_CONFIG_SERVER_LOGIN_TARGET: ip://lke-bot-admin-config-server.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_DATA_STATISTICS_SERVER_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_DATA_STATISTICS_SERVER_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_TASK_CONFIG_SERVER_TASK_CONFIG_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_TASK_CONFIG_SERVER_TASK_CONFIG_TARGET: ip://adp-workflow-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_ENTITY_EXTRACTOR_SERVER_ENTITY_EXTRACTOR_OBJ_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_ENTITY_EXTRACTOR_SERVER_ENTITY_EXTRACTOR_OBJ_TARGET: ip://entity-extractor-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_ENTITY_EXTRACTOR_SERVER_SAND_BOX_ENTITY_EXTRACTOR_OBJ_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_ENTITY_EXTRACTOR_SERVER_SAND_BOX_ENTITY_EXTRACTOR_OBJ_TARGET: ip://entity-extractor-server-sand-box.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_FILE_MANAGER_SERVER_MANAGER_OBJ_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_FILE_MANAGER_SERVER_MANAGER_OBJ_TARGET: ''
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_LLM_MANAGER_SERVER_CHAT_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_LLM_MANAGER_SERVER_CHAT_TARGET: null
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_NRT_FILE_MANAGER_SERVER_MANAGER_OBJ_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_NRT_FILE_MANAGER_SERVER_MANAGER_OBJ_TARGET: ''
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_VECTOR_DB_MANAGER_VECTOR_OBJ_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_VECTOR_DB_MANAGER_VECTOR_OBJ_TARGET: null
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_WEB_PARSER_SERVER_PARSER_OBJ_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_WEB_PARSER_SERVER_PARSER_OBJ_TARGET: null
+CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_ACCESS_MANAGER_SERVER_ACCESS_MANAGER_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_ACCESS_MANAGER_SERVER_ACCESS_MANAGER_TARGET: null
+CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_AI_CONF_MANAGER_SERVER_AI_CONF_MANAGER_HTTP_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_AI_CONF_MANAGER_SERVER_AI_CONF_MANAGER_HTTP_TARGET: null
+CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_AI_CONF_MANAGER_SERVER_AI_CONF_MANAGER_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_AI_CONF_MANAGER_SERVER_AI_CONF_MANAGER_TARGET: null
+CONTENTSECURITY_AUDITSWITCH: ${platform.components.content_audit.enabled}
+COS_ACCESS_TARGET: ${platform.components.object_storage.main.cos_access_target}
+COS_REGION: ${platform.components.object_storage.main.region}
+COS_SECRET_ID: ${platform.components.object_storage.main.access_key}
+COS_SECRET_KEY: ${platform.components.object_storage.main.secret_key}
+DOC_RELEASE_MAX_LIMIT: ${service.doc_release_max_limit}
+ENV_METADATA_NAME: formal
+EXCEL_CHAR_SIZE_LIMIT: ${service.excel_char_size_limit}
+FREE_PREVIEW: ${platform.features.kb.free_preview.enabled}
+GLOBAL_SEC_API_ENABLE: ${platform.security.sec_api.enabled}
+KB_ADMIN_CONFIG_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+KB_ADMIN_CONFIG_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+KB_ADMIN_REDIS_USER: ''
+KB_AI_GATEWAY_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_APP_CONFIG_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+KB_APP_CONFIG_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_COS_HTTP_TARGET: ${platform.components.object_storage.main.cos_access_target}
+KB_DATA_STATISTICS_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+KB_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_INFOSEC_TARGET: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_INTERFACE_TRPC_TO_INNER_TARGET: ''
+KB_PARSER_ROUTER_TARGET: ip://adp-kb-parse-router.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_PLATFORM_CHARGER_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_PLATFORM_MANAGER_API_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+KB_PLATFORM_MANAGER_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+KB_PLATFORM_METROLOGY_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+KB_RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_RETRIEVAL_DIRECTINDEX_TARGET: ip://adp-kb-retrieval.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+KB_RETRIEVAL_REDIS_USER: ''
+KB_RETRIEVAL_RETRIEVAL_TARGET: ip://adp-kb-retrieval.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_SHORT_URL_TARGET: ip://adp-app-shorturl.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_SMARTASSISTANT_ENTITYEXTRACTORSANDBOX_TARGET: ip://entity-extractor-server-sand-box.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTASSISTANT_ENTITYEXTRACTOR_TARGET: ip://entity-extractor-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTASSISTANT_FILEMANAGER_TARGET: ip://adp-kb-parse-router.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTASSISTANT_LLMMANAGER_TARGET: ip://llm-manager-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTASSISTANT_NRTFILEMANAGER_TARGET: ip://adp-kb-parse-router.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTASSISTANT_PARSE_ROUTER_TARGET: ip://adp-kb-parse-router.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTASSISTANT_VECTORDBMANAGER_TARGET: ip://adp-kb-vdb-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTASSISTANT_WEBPARSER_TARGET: ip://web-parser-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTSERVICE_ACCESSMANAGER_TARGET: ip://adp-access-manager.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTSERVICE_AICONFMANAGERHTTP_TARGET: ip://adp-aiconf-manager.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+KB_SMARTSERVICE_AICONFMANAGER_TARGET: ip://adp-aiconf-manager.${platform.profile.k8s_namespace}.svc.cluster.local:10002
+KB_TASK_CONFIG_TARGET: ip://adp-workflow-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+MAIN_AGENTIC_RAG_BROAD_SEARCH_CONFIG:
+  kb_retrieval_config:
+    db_retrieval_config:
+      enable: true
+    doc_retrieval_config:
+      confidence: 0.05
+      enable: true
+      graph_rag:
+        enable: false
+      table_enhancement:
+        enable: false
+      top_n: 150
+    qa_retrieval_config:
+      confidence: 0.05
+      enable: true
+      top_n: 50
+    rerank_config:
+      enable: false
+    strategy_type: 0
+    timeliness_search:
+      enable: false
+  recall_num: 50
+MAIN_AGENTIC_RAG_PLUGIN_CONFIG:
+  reflection_config:
+    model_name: Auto/auto
+    reflection_rounds: 6
+  rerank_config:
+    enable: true
+    model_name: Youtu/youtu-reranker-llm
+MAIN_AGENTIC_RAG_STANDARD_SEARCH_CONFIG:
+  final_rerank_config:
+    alias_name: youtu-reranker-llm
+    model_name: Youtu/youtu-reranker-llm
+  kb_retrieval_config:
+    db_retrieval_config:
+      enable: true
+    doc_retrieval_config:
+      confidence: 0.2
+      enable: true
+      graph_rag:
+        enable: false
+      table_enhancement:
+        enable: true
+      top_n: 5
+    nl2sql_model:
+      alias_name: DeepSeek-V3.2
+      model_name: Deepseek/deepseek-v3.2
+      model_params:
+        max_tokens: 4096
+        temperature: 1
+        top_p: 0.1
+    qa_retrieval_config:
+      confidence: 0.7
+      enable: true
+      top_n: 3
+    rerank_config:
+      alias_name: youtu-reranker-llm
+      enable: true
+      model_name: Youtu/youtu-reranker-llm
+    strategy_type: 0
+    timeliness_search:
+      enable: false
+  recall_num: 15
+MAIN_AUDIT_AUDIT_CALLBACK_CHECK_COS_PATH_PREFIX:
+- https://${platform.components.object_storage.main.bucket}
+MAIN_BATCH_INTERFACE_LIMIT_DELETE_DOC_MAX_LIMIT: 200
+MAIN_BATCH_INTERFACE_LIMIT_RETRY_DOC_PARSE_MAX_LIMIT: 50
+MAIN_DEFAULT_DATABASE_CLEAN_CONFIG:
+  audit_batch_size: 100
+  audit_delete_delay_time_minutes: 259200
+  doc_batch_size: 100
+  doc_delete_delay_time_minutes: 259200
+  doc_segment_batch_size: 200
+  enable: true
+  qa_batch_size: 100
+  qa_delete_delay_time_minutes: 259200
+  realtime_doc_batch_size: 100
+  realtime_doc_delete_delay_time_minutes: 259200
+  refer_batch_size: 100
+  refer_delete_delay_time_minutes: 259200
+MAIN_DEFAULT_DOC_UNSTABLE_TIMEOUT_MINUTES: 1440
+MAIN_DEFAULT_OPENCLAW_CONFIG:
+  final_rerank_config:
+    alias_name: youtu-reranker-llm
+    model_name: Youtu/youtu-reranker-llm
+  kb_retrieval_config:
+    db_retrieval_config:
+      enable: true
+    doc_retrieval_config:
+      confidence: 0.2
+      enable: true
+      graph_rag:
+        enable: false
+      table_enhancement:
+        enable: true
+      top_n: 5
+    nl2sql_model:
+      alias_name: DeepSeek-V3.2
+      model_name: Deepseek/deepseek-v3.2
+      model_params:
+        max_tokens: 4096
+        temperature: 1
+        top_p: 0.1
+    qa_retrieval_config:
+      confidence: 0.7
+      enable: true
+      top_n: 3
+    rerank_config:
+      alias_name: youtu-reranker-llm
+      enable: true
+      model_name: Youtu/youtu-reranker-llm
+    strategy_type: 0
+    timeliness_search:
+      enable: false
+  recall_num: 15
+MAIN_DEFAULT_RETRIEVAL_CONFIG:
+  final_rerank_config:
+    alias_name: youtu-reranker-llm
+    model_name: Youtu/youtu-reranker-llm
+  kb_retrieval_config:
+    db_retrieval_config:
+      enable: true
+    doc_retrieval_config:
+      confidence: 0.2
+      enable: true
+      graph_rag:
+        enable: false
+      table_enhancement:
+        enable: false
+      top_n: 5
+    nl2sql_model:
+      alias_name: DeepSeek-V4-Flash
+      model_name: Deepseek/deepseek-v4-flash
+      model_params:
+        max_tokens: 4096
+        temperature: 1
+        top_p: 0.1
+    qa_retrieval_config:
+      confidence: 0.7
+      enable: true
+      top_n: 3
+    rerank_config:
+      alias_name: youtu-reranker-llm
+      enable: true
+      model_name: Youtu/youtu-reranker-llm
+    strategy_type: 0
+    timeliness_search:
+      enable: false
+  recall_num: 15
+MAIN_ENABLE_WORKER_MODE: false
+MAIN_GRAPH:
+  model_name: Deepseek/deepseek-v3.2
+MAIN_HANDLE_TASKS:
+- export
+- test
+- doc_delete
+- qa_delete
+- doc_to_index
+- doc_to_qa
+- send_audit
+- check_audit
+- excel_to_qa
+- doc_modify
+- attribute_label_update
+- embedding_upgrade
+- resource_expire
+- doc_resume
+- qa_resume
+- synonyms_delete
+- synonyms_import
+- evaluate_test_delete_task
+- knowledge_delete
+- doc_rename_to_index
+- doc_diff_data
+- doc_diff_operation_task
+- sync_attribute_task
+- batch_update_vector_task
+- knowledge_generate_schema_task
+- doc_seg_intervene_task
+- release_db_task
+- full_update_label_task
+- sync_org_data_task
+- enable_db_source_task
+- add_db_table_task
+- sync_db_source_vdb_index_task
+- tx_doc_refresh_task
+- doc_split_rule_modify_task
+- corp_cos_doc_refresh_task
+- release_doc
+- release_doc_qa
+- release_knowledge_config
+- corp_cos_doc_refresh_task
+- full_update_database_label_task
+- doc_qa_index_task
+- graph_generate_task
+- graph_doc_delete_task
+- analyze_custom_connector_task
+- connector_doc_refresh_task
+- import_zip_doc_task
+- ima_document_parse_task
+- batch_add_db_tables_task
+- kb_meta_set_task
+- doc_meta_sync_task
+- export_kb_package
+- import_kb_package
+MAIN_IMA_PARSER_CONFIG:
+  account_id: adp-kb-config
+  async_presign_url_expire_seconds: 604800
+  biz: adp-kb-config
+  blacklist_enabled: false
+  enabled: false
+  file_type_blacklist:
+  - xlsm
+  realtime_presign_url_expire_seconds: 3600
+  result_download_timeout: 300
+  uin_blacklist: []
+  uin_whitelist: []
+  whitelist_enabled: false
+MAIN_KNOWLEDGE_BASE_CONFIG:
+  1759871855611346944:
+    items:
+      1970685753404374592:
+        2: sn-llm-embedding-2b-v0.2.2
+  1944960915890538560:
+    items:
+      1958097032039019264:
+        2: sn-llm-embedding-2b-v0.2.2
+  1965971362129786048:
+    items:
+      1970731197994134336:
+        2: sn-llm-embedding-2b-v0.2.2
+MAIN_KNOWLEDGE_DELETE_CONFIG_DELETE_BATCH_SIZE: 500
+MAIN_KNOWLEDGE_DELETE_CONFIG_NEED_DELETE_TABLES:
+  t_app_share_knowledge: CORP_APP_BIZ_ID
+  t_attribute: LABEL
+  t_attribute_label_task: CORP_ROBOT_ID
+  t_db_source: CORP_APP_BIZ_ID
+  t_db_table: CORP_APP_BIZ_ID
+  t_db_table_column: CORP_APP_BIZ_ID
+  t_doc: CORP_ROBOT_ID
+  t_doc_attribute_label: ROBOT_ID
+  t_doc_category: CORP_ROBOT_ID
+  t_doc_diff_data: CORP_ROBOT_BIZ_ID
+  t_doc_diff_task: CORP_ROBOT_BIZ_ID
+  t_doc_metadata: CORP_KB_BIZ_ID
+  t_doc_parse: CORP_ROBOT_ID
+  t_doc_qa: CORP_ROBOT_ID
+  t_doc_qa_category: CORP_ROBOT_ID
+  t_doc_qa_similar: CORP_ROBOT_ID
+  t_doc_qa_task: CORP_ROBOT_ID
+  t_doc_segment: CORP_ROBOT_ID
+  t_doc_segment_image: CORP_ROBOT_ID
+  t_doc_segment_org_data: CORP_APP_BIZ_ID
+  t_doc_segment_org_data_temporary: CORP_APP_BIZ_ID
+  t_doc_segment_page_info: CORP_ROBOT_ID
+  t_doc_segment_sheet_temporary: CORP_APP_BIZ_ID
+  t_meta_field: CORP_KB_BIZ_ID
+  t_qa_attribute_label: ROBOT_ID
+  t_qa_similar_question: CORP_ROBOT_ID
+  t_realtime_doc: CORP_ROBOT_ID
+  t_realtime_doc_segment: CORP_ROBOT_ID
+  t_realtime_doc_segment_image: CORP_ROBOT_ID
+  t_refer: ROBOT_ID
+  t_rejected_question: CORP_ROBOT_ID
+  t_synonyms: CORP_ROBOT_ID
+  t_synonyms_category: CORP_ROBOT_ID
+  t_synonyms_prod: CORP_ROBOT_ID
+  t_synonyms_task: CORP_ROBOT_ID
+  t_unsatisfied_reply: UNSATISFIED_REPLY
+MAIN_KNOWLEDGE_SCHEMA_DOC_CLUSTER_THRESHOLD: 100
+MAIN_KNOWLEDGE_SCHEMA_MAX_PROCESS_FILE_COUNT: 10000
+MAIN_KNOWLEDGE_SCHEMA_TASK_STATUS_CODE_MESSAGE:
+  3001: 知识容量已达知识库检索Agent的使用上限，知识库Schema无法继续更新，可尝试删除不必要文档。
+  4001: 知识库Schema生成模型无法使用
+MAIN_LINKER_MERGE_CONFIG_IS_OPEN_LENGTH_LIMIT: true
+MAIN_PERMISSIONS_ROLE_MAX_LIMIT: 1000
+MAIN_PERMISSIONS_UPDATE_DB_LABEL_SWITCH: true
+MAIN_PERMISSIONS_USER_MAX_LIMIT: 1000
+MAIN_PUBLIC_CORP_PRIMARY_IDS:
+- 1042
+MAIN_REALTIME_CONFIG_NEED_SUMMARY_APP_ID:
+  1844287616635371520: true
+MAIN_SEARCH_KNOWLEDGE_APP_ID_REPLACE_MAP:
+  11111111111: 2222222222222
+MAIN_THIRD_PERMISSION_CHECK:
+  1913130203035992064:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+  1922538877648948608:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+  1924373629652724416:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+  1927998960428681280:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+  1937416390632572992:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+  1937416467111512128:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+  1968241910131651840:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+  1976488660485373120:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+  1976488867600104640:
+    enable: true
+    header:
+      ISearch-From: lke
+      ISearch-Token: M2Y3ZDQ4YjQtMzdhZi00ZmU0LWE4NTMtMTkwMDI0MTQyOTE0
+    retry: 2
+    timeout: 5000
+    url: http://so-api.woa.com/openapi/v1/lke/auth
+    work_flow_lke_user_id_attr_key: eLQyHybO
+MAIN_THIRD_PERMISSION_CHECK_CONFIG:
+  doc_type_search_filter:
+    2:
+      top_n: 20
+MAIN_VIP_GROUP:
+  isearch:
+  - old_robot_biz_id_list:
+    - 1868224398778433536
+    - 1888132869704384512
+    old_robot_id_list:
+    - 27226
+    - 35989
+    uin: 100009045494
+  - old_robot_biz_id_list:
+    - 1892490065247993856
+    - 1894193621647753216
+    - 1894291266637398016
+    - 1894313299539132416
+    - 1913130203035992064
+    - 1921821740890849280
+    old_robot_id_list:
+    - 112769
+    - 126566
+    - 128278
+    - 128714
+    - 221261
+    - 258653
+    uin: 100027977822
+META_CONFIG:
+  base_wait: 5
+  batch_sync_size: 100
+  cate_size: 200
+  concurrency_sync_size: 5
+  doc_size: 1000
+  field_size: 1000
+  label_size: 500
+  max_meta_per_doc: 10
+  max_meta_per_doc_value: 50
+  max_retry: 3
+  max_set_batch_num: 500
+  max_wait: 60
+  qa_size: 1000
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+QA_EXTRACT_MODEL_NAME: ${service.qa_extract_model_name}
+SERVICE_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_AI_GATEWAY_ADMIN_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_AI_GATEWAY_API_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_API_TARGET: ip://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_APP_CONFIG_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_BOT_ADMIN_CONFIG_SERVER_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_BOT_ADMIN_CONFIG_SERVER_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_BOT_DATA_STATISTICS_SERVER_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_CHAT_TARGET: ip://llm-manager-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+SERVICE_DIRECTINDEX_TARGET: ip://adp-kb-retrieval.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_ENTITYEXTRACTOROBJ_TARGET: ip://entity-extractor-server-sand-box.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+SERVICE_ENTITYEXTRACTORSERVER_ENTITYEXTRACTOROBJ_TARGET: ip://entity-extractor-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+SERVICE_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_INFOSEC_TARGET: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_INTERNAL_TARGET: ip://adp-platform-file-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_MANAGEROBJ_TARGET: ip://adp-kb-parse-router.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+SERVICE_PARSEROBJ_TARGET: ip://web-parser-server.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+SERVICE_PARSEROUTER_TARGET: ip://adp-kb-parse-router.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+SERVICE_PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_PLATFORM_MANAGER_API_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+SERVICE_PLATFORM_METROLOGY_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_PLUGINCONFIGAPI_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_RETRIEVAL_TARGET: ip://adp-kb-retrieval.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_SHORT_URL_ADMIN_TARGET: ip://adp-app-shorturl.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_TASK_CONFIG_TARGET: ip://adp-workflow-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_VECTOROBJ_TARGET: ip://adp-kb-vdb-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:10001
+SIMILAR_QUESTION_MODEL_NAME: ${service.similar_question_model_name}
+SYNC_VECTOR_ADD_BATCH_SIZE: ${service.sync_vector_add_batch_size}
+SYNC_VECTOR_DELETED_BATCH_SIZE: ${service.sync_vector_deleted_batch_size}
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+TRPC_GO_GLOBAL_ENV_NAME: formal
+TRPC_GO_GLOBAL_NAMESPACE: Production
+TRPC_GO_GLOBAL_SERVER_CONNECTOR_JOIN_POINT: null
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_APPID: 3f090873-420d-4575-b9d2-cf6a72980a33
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_ENV_NAME: formal
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_GROUP: kb-config
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_RAVEN_APPID: 58c7c4a8-5c57-440d-9e99-1fea2cf83e43
+TRPC_GO_PLUGINS_CONFIG_RAINBOW_RAVEN_ENV_NAME: formal
+TRPC_GO_PLUGINS_I18N_I18N_ADP_DEFAULT_LANG: zh-CN
+TRPC_GO_PLUGINS_LOG_DEFAULT_FILE_MAX_SIZE: 100
+TRPC_GO_PLUGINS_LOG_DEFAULT_LEVEL: info
+TRPC_GO_PLUGINS_SELECTOR_POLARIS_JOIN_POINT: null
+TRPC_GO_PLUGINS_TELEMETRY_GALILEO_ACCESS_POINT: null
+TRPC_GO_PLUGINS_TELEMETRY_GALILEO_OCP_ADDR: null
+TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__API_TIMEOUT: 30000
+TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__AUTO_DOC_REFRESH_NETWORK: 0 */5 * * * *?scheduler=AutoDocRefresh&holdTime=5
+TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__CLEAN_DATABASE_COMMON_DATA_NETWORK: 0 */10
+  * * * *?scheduler=CleanDatabaseCommonData&holdTime=5
+TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__CLEAN_DATABASE_COMMON_DATA_TIMEOUT: 900000
+WHITELIST_APP_REFER_SHARE_KNOWLEDGE_MAX_LIMIT_WHITELIST: {}
+WHITELIST_AUTO_DOC_DIFF_BLACKLIST:
+  100040981949:
+    1936012030000790208: true
+WHITELIST_CATE_NODE_LIMIT: {}
+WHITELIST_INFINITY_ATTRIBUTE_LABEL:
+  100000076059:
+    0: true
+  100010477909:
+    1907260453537972224: true
+  100016755149:
+    1932114035917752384: true
+  100022643193:
+    1889495814992560128: true
+  100027977822:
+    1922538877648948608: true
+  100040981949:
+    0: true
+WHITELIST_INTERNAL_DB_HOST_WHITE_LIST:
+  '100036585679':
+  - 9.140.52.213:3306
+  '100039384462':
+  - 9.218.99.176:3306
+WHITELIST_INTERNAL_DB_WHITE_LIST:
+  100000387949:
+    0: true
+  100001019530:
+    0: true
+  100002840660:
+    0: true
+  100003829763:
+    0: true
+  100006504005:
+    0: true
+  100006779856:
+    0: true
+  100007022265:
+    0: true
+  100008482351:
+    0: true
+  100009327165:
+    0: true
+  100011943455:
+    0: true
+  100014871687:
+    0: true
+  100014906661:
+    0: true
+  100015021682:
+    0: true
+  100015747086:
+    0: true
+  100015795461:
+    0: true
+  100016755149:
+    0: true
+  100016781688:
+    0: true
+  100022476908:
+    0: true
+  100022640643:
+    0: true
+  100025300466:
+    0: true
+  100026452493:
+    0: true
+  100026710022:
+    0: true
+  100028192184:
+    0: true
+  100031857187:
+    0: true
+  100032888454:
+    0: true
+  100034032793:
+    0: true
+  100034812856:
+    0: true
+  100037031158:
+    0: true
+  100037650604:
+    0: true
+  100038737751:
+    0: true
+  100041133456:
+    0: true
+  100041566819:
+    0: true
+  100041620615:
+    0: true
+  100042230227:
+    0: true
+  100042980624:
+    0: true
+  100043607046:
+    0: true
+  100043996801:
+    0: true
+  100044078473:
+    0: true
+  1954609918:
+    0: true
+  2173825984:
+    0: true
+  2414531260:
+    0: true
+  2852103860:
+    0: true
+  3009059167:
+    0: true
+  3009136165:
+    0: true
+  3034334170:
+    0: true
+  7366377:
+    0: true
+WHITELIST_INTERNAL_IP_CFG: null
+WHITELIST_LABEL_OR_WHITELIST:
+  1818252379660484608: true
+  1818613348832116736: true
+  1851545237904687104: true
+  1851610970517667840: true
+  1851612185578176512: true
+WHITELIST_PRESIGNED_URL_UIN_BLACKLIST:
+  '100000807138': true
+  '100024239198': true
+  '100038932627': true
+  '100045222621': true
+WHITELIST_QA_URL_WHITELIST:
+  100014622505:
+    1924434898762099392: true
+  100016755149:
+    1924481947290356032: true
+  100040981949:
+    0: true
+  3009084051:
+    0: true
+  3009133339:
+    0: true

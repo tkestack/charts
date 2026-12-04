@@ -1,0 +1,32 @@
+{{- if .Values.global }}          # 第一层：判断全局配置 global 是否存在
+  {{- if .Values.global.observability }}  # 第二层：判断可观测性配置 observability 是否存在
+    {{- if .Values.global.observability.prometheus }}  # 第三层：判断 Prometheus 配置节点是否存在
+      {{- if .Values.global.observability.prometheus.enabled }}
+{{- $tcs := (lookup "v1" "Service" "tce" "ocloud-tcenter-yunapi3-auth-server") }}
+{{- if $tcs }}
+apiVersion: infrastore.tce.io/v1
+{{- else }}
+apiVersion: monitoring.coreos.com/v1
+{{- end }}
+kind: ServiceMonitor
+metadata:
+  labels:
+    prometheus: kube-prometheus
+  name: adp-portal-gateway
+  namespace: {{ .Release.Namespace }}
+spec:
+  endpoints:
+    - path: /metrics
+      port: tcp-9028
+      interval: 10s
+      scheme: http
+  namespaceSelector:
+    matchNames:
+      - {{ .Release.Namespace }}
+  selector:
+    matchLabels:
+      app: adp-portal-gateway
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

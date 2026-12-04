@@ -1,0 +1,175 @@
+AI_GATEWAY_API: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+AI_GATEWAY_API_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+APP_ADMIN_PROXY_API: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+APP_ADMIN_PROXY_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+APP_DS_DEFAULT_QPM: 50
+APP_DS_DEFAULT_TPM: 100000
+APP_TASK_POOL_NUM: 80
+ASSUME_ROLE_ROLE_ARN: ${platform.components.object_storage.main.cos_sts_role_arn}
+BOT_ADMIN_CONFIG_SERVER_API: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+BOT_ADMIN_CONFIG_SERVER_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+BOT_ADMIN_CONFIG_SERVER_LOGIN: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+BOT_ADMIN_CONFIG_SERVER_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+CLB: ${platform.profile.endpoint.main_domain}
+CLIENT_BOT_ADMIN_API_TIMEOUT: 10000
+CLIENT_COS_ACCESS_TIMEOUT: 10000
+CLIENT_REDIS_LKE_LIMITER_TIMEOUT: 2000
+CODE_INTERPRETER_DISPATCHER_CODEEXEC: ip://adp-plugin-code-interpret.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+CODE_INTERPRETER_DISPATCHER_CODEEXEC_TARGET: ip://adp-plugin-code-interpret.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+COS_ACCESS_NAMESPACE: Production
+ENV_NAME: ''
+FINANCE_FINANCE: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+IS_PRIVATE: true
+KB_PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+LOG_LEVEL: info
+MYSQL_TCADP_EVALUTION: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+PLATFORM_CHARGER_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+PLATFORM_MANAGER_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+PLATFORM_METROLOGY_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+POLARIS_ADMIN_TOKEN: ''
+POLARIS_API_TOKEN: ''
+RAINBOW_ENV_NAME: ''
+REDIS_LKE_LIMITER: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/4
+REDIS_TCADP_EVALUTION: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/2
+RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_CHAT_TARGET: ip://adp-chat-manage.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+SPACE_LIMITER_ACCOUNT:
+- 100044597907
+SSE_CONN_OPTIONS:
+  client_timeout: 30000
+  cmd_id: 0
+  conn_url: http://adp-apex:80/v1/qbot/chat/experienceSse
+  mod_id: 0
+  name_space: Production
+  sse_buffer_size_k: 1000
+SSE_V2_CONN_OPTIONS:
+  client_timeout: 5400
+  cmd_id: 0
+  conn_url: http://adp-chat-manage:9099/adp/v2/chat/experience
+  mod_id: 0
+  name_space: Production
+  sse_buffer_size_k: 1000
+STORAGE:
+  cos_map:
+    offline:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${ASSUME_ROLE_ROLE_ARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: 10m
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  type: cos
+  video_domain: ${CLB}
+TARGET_AI_GATEWAY: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+TARGET_BOT_ADMIN_API: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+TARGET_BOT_ADMIN_LOGIN: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+TARGET_CODE_EXEC: ip://adp-plugin-code-interpret.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+TARGET_CONTENT_MODERATION: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+TARGET_COS_ACCESS: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+TARGET_DATA_STATISTICS: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+TARGET_FINANCE: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+TARGET_PLATFORM_ADMIN: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+TARGET_PLATFORM_LOGIN: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+TARGET_PLATFORM_MANAGER_V2: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9099
+TARGET_RESOURCE_GALLERY: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+TASKS:
+  create_evaluation:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 20
+    stopped_resume_time: 720h
+    timeout: 30m
+  delete_evaluation:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 20
+    stopped_resume_time: 720h
+    timeout: 30m
+  delete_sample_set:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 20
+    stopped_resume_time: 720h
+    timeout: 30m
+  exec_evaluation:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 20
+    stopped_resume_time: 720h
+    timeout: 168h
+  export_evaluation:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 20
+    stopped_resume_time: 720h
+    timeout: 30m
+  export_sample_set:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 20
+    stopped_resume_time: 720h
+    timeout: 30m
+  generate_guideline:
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 5
+    timeout: 30m
+  migrate_evaluation:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 30m
+  upload_sample_set:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 20
+    stopped_resume_time: 720h
+    timeout: 30m
+TDSQL_TCADP_EVALUTION: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+USE_SSE_V2: true

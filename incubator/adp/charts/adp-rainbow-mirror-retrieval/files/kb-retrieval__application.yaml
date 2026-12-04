@@ -1,0 +1,460 @@
+attribute_label:
+  full_label_value: default
+  general_vector_attr_key: general_vector
+  not_exist_label_value: not_exist
+batch_add_vector_size: 100
+batch_delete_vector_size: 1000
+clear_app_data_config:
+  db_batch_del_size: 1000
+  es_per_second_del_size: 5000
+  mysql_db_table_name:
+  - t_text2sql_meta_mapping_preview
+  tdsql_db_table_name: []
+cron_clean_data_config:
+  debug_time_minutes_not_use: 0
+  delete_batch_size: 100
+  delete_interval_ms: 10
+  enable_cron_clean: true
+  exec_sql_warning_ms: 4000
+  expired_time_day: ${DELETE_DATA_RETRIEVAL_SERVER_RETENTION_DAYS}
+  times_in_one_round: 50
+data_migration_config:
+  migrate_tdsql_tables:
+  - t_image_vector
+  tdsql_tables:
+  - effect_time: '2026-02-05 21:55:00'
+    table_name: t_doc_segment
+  - effect_time: '2026-02-05 21:55:00'
+    table_name: t_doc_segment_image
+data_report_enable: ${DATA_REPORT_ENABLE}
+delete_chunk_size: 100
+disable_image_embedding: ${DISABLE_IMAGE_EMBEDDING}
+disable_use_vdb: false
+easy_graph_config:
+  connection_timeout: 10
+  maximum_concurrent_connections: 100
+  name: ${EASYGRAPH_NAME}
+  password: ${EASYGRAPH_PASSWORD}
+  url: ${EASYGRAPH_URL}
+  user: ${EASYGRAPH_USER}
+elastic_search_config:
+  custom_es_salt: ${PASSWORD_SALT}
+  enable_big_data_hard_delete: true
+  es_version: 7
+  index_big_data: doc_big_data_preview
+  index_big_data_prod: doc_big_data_prod
+  index_knowledge_preview: knowledge_segment_preview
+  index_knowledge_prod: knowledge_segment_prod
+  log:
+    enabled: true
+    request_body: true
+    request_enabled: true
+  name: trpc.elasticsearch.lke.vector_doc
+  password: ${ELASTIC_SEARCH_PASSWORD}
+  timeout: 20000
+  url: ${ELASTIC_SEARCH_URL}
+  user: ${ELASTIC_SEARCH_USER}
+embedding:
+  default_image_model: sn-multimodal-embedding-V0.2-visual
+  default_text_search_image: sn-multimodal-embedding-V0.2-text
+  offline_model_mapping: ${OFFLINE_MODEL_MAPPING}
+  self_model_old_new_mapping: ${SELF_MODEL_OLD_NEW_MAPPING}
+  versions: ${EMBEDDING_VERSION_CONFIG}
+embedding_batch_size: ${EMBEDDING_BATCH_SIZE}
+enable_get_last_qa_version: true
+enable_image_cos_url: true
+enable_replace_invalid_labels: false
+error_rewrite:
+  codes:
+  - 1-999
+  - 10000-11000
+  mode: whitelist
+  msg: 系统繁忙，请稍后重试
+  overwrite: null
+es_batch_size: 100
+es_index_name_config:
+  big_data:
+  - preview: ${BIG_DATA_PREVIEW}
+    prod: ${BIG_DATA_PROD}
+    sub_type: ''
+  knowledge:
+  - preview: ${KNOWLEDGE_SEGMENT_PREVIEW}
+    prod: ${KNOWLEDGE_SEGMENT_PROD}
+    sub_type: ''
+  knowledge_meta_data:
+  - preview: knowledge_meta_data
+    prod: ''
+    sub_type: ''
+  realtime_big_data:
+  - preview: ${REALTIME_BIG_DATA_PREVIEW}
+    sub_type: ''
+  realtime_knowledge:
+  - preview: ${REALTIME_KNOWLEDGE_PREVIEW}
+    sub_type: ''
+  text2sql_es1:
+  - preview: ${TEXT2SQL_META_PREVIEW}
+    prod: ${TEXT2SQL_META_PROD}
+    sub_type: ''
+  text2sql_es2:
+  - preview: ${TEXT2SQL_CONTENT_1_20_PREVIEW}
+    prod: ${TEXT2SQL_CONTENT_1_20_PROD}
+    sub_type: '1_20'
+  - preview: ${TEXT2SQL_CONTENT_21_50_PREVIEW}
+    prod: ${TEXT2SQL_CONTENT_21_50_PROD}
+    sub_type: '21_50'
+  - preview: ${TEXT2SQL_CONTENT_51_100_PREVIEW}
+    prod: ${TEXT2SQL_CONTENT_51_100_PROD}
+    sub_type: '51_100'
+  - preview: ${TEXT2SQL_CONTENT_101_900_PREVIEW}
+    prod: ${TEXT2SQL_CONTENT_101_900_PROD}
+    sub_type: '101_900'
+filter:
+- confidence: 0.85
+  doc_type: 6
+  is_enable: false
+  top_n: 1
+- confidence: 0.7
+  doc_type: 7
+  is_enable: false
+  top_n: 1
+get_ids_chunk_size: 50000
+get_nodes_chunk: 200
+graph_rag_config:
+  expand_max_triples: 30
+  rerank_top_n: 30
+  result_prompt_version: v1
+  rrf_graph_weight: 2
+  triple_recall_confidence: 0.2
+  triple_recall_top_n: 30
+image_embedding_batch_size: ${IMAGE_EMBEDDING_BATCH_SIZE}
+insert_nodes_chunk: 100
+lock_prefix: retrieval:lock
+max_overlays: 2
+min_overlays: 2
+model_concurrency: ${MODEL_CONCURRENCY}
+param_limit_config:
+  add_knowledge_batch_size: 100
+  delete_knowledge_batch_size: 100
+  es_input_trunk_size: 1000
+  page_content_len_limit: 3000
+  query_len_limit: 4000
+platform_es_force_kb_biz_ids: ${PLATFORM_ES_FORCE_KB_BIZIDS}
+platform_es_instances:
+  es-0:
+    es_version: 8
+    log:
+      enabled: true
+      request_body: true
+      request_enabled: true
+    password: ${ES_INSTANCE0_PASSWORD}
+    timeout: 10000
+    url: ${ES_INSTANCE0_URL}
+    user: ${ES_INSTANCE0_USER}
+publish_param_config:
+  batch_add_nodes_size: 100
+  batch_add_vector_size: ${VECTOR_DOC_PUBLISH_BATCH_ADD_VECTOR_SIZE}
+  delete_batch_size: 100
+  embedding_batch_size: ${VECTOR_DOC_PUBLISH_EMBEDDING_BATCH_SIZE}
+  image_embedding_batch_size: ${VECTOR_DOC_PUBLISH_IMAGE_EMBEDDING_BATCH_SIZE}
+  kv_node_batch_size: 100
+  notify_batch_size: 10
+  retry_times: 2
+query_log:
+  includes:
+    /qbot.qbot.vector_doc.DirectIndex/AddVector: true
+    /qbot.qbot.vector_doc.DirectIndex/SearchVector: true
+    /qbot.qbot.vector_doc.VectorDoc/MatchRefer: true
+    /qbot.qbot.vector_doc.VectorDoc/Search: true
+    /trpc.smartassistant.vectordbmanager.VectorObj/Embedding: false
+  num: 200
+  time: 1s
+  timeout: 3s
+  write_all_to_log: false
+retrieval_config:
+  blocked_label_values:
+  - '"'
+  convert_rrf_and_rerank: true
+  doc_vec_recall_num: 20
+  enable_es_recall: true
+  enable_rrf: true
+  enable_text2sql: false
+  enable_vector_recall: true
+  es_recall_num: 40
+  es_rerank_min_num: 14
+  image_confidence: 0.5
+  keyword_extract:
+    boost: 25
+    enabled: true
+    keyword_recall:
+      enabled: false
+      keyword_recall_num: 5
+    max_count: 3
+    model: Youtu/youtu-rewrite
+    prompt: |-
+      从以下问题中抽取出不超过3个相关的关键词,然后生成一个json格式的输出作为最终的结果,格式如下:{"关键词": ["...", "..."]}
+      问题：{{question}}
+    timeout: 30s
+  knn:
+    enabled: true
+    kb_overrides:
+      1530174: knn
+    segment_threshold: 10000
+  meta_data_config:
+    delete_requests_per_second: 1000
+    doc_name_suffixes:
+    - .doc
+    - .docx
+    - .xls
+    - .xlsx
+    - .ppt
+    - .pptx
+    - .pdf
+    - .txt
+    - .rtf
+    - .csv
+    - .md
+    - .html
+    - .xml
+    - .json
+    - .odt
+    - .ods
+    - .odp
+    - .epub
+    - .mobi
+    enable: true
+    max_add_tag_num: 10
+    max_add_tag_value_num: 50
+    max_batch_add: 500
+    max_batch_delete: 500
+    meta_rerank_min_num: 10
+    no_key_work_enable: true
+    recall_step1_num: 10
+    recall_step2_num: 40
+    retrieve_meta_timeout: 5s
+    rrf_meta_weight: 3
+  qa_vec_recall_num: 20
+  rerank_threshold: -6
+  retrieval_config_expiration: 86400
+  retrieve_es_timeout: 10s
+  retrieve_image_timeout: 10s
+  retrieve_text2sql_timeout: 14500ms
+  retrieve_vector_timeout: 10s
+  rrf_es_weight: 2
+  rrf_reciprocal_const: 1
+  rrf_rerank_weight: 3
+  rrf_vec_weight: 2
+  sub_question_num: 3
+search_preview_concurrency_limit: 5
+search_release_concurrency_limit: 5
+short_url_root_url: ${SHORT_URL_ROOT_URL}
+task_fetch_num: 20
+task_fetch_period: 3s
+task_fetch_timeout: 2s
+task_prefix: retrieval:task
+tasks:
+  add_label:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 24h
+  combine_overlay:
+    batch: 1
+    batch_size: 0
+    delay: 3s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 10m
+  customer_es:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 3h
+  delete_app_data:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 5
+    retry_wait_time: 10m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 4h
+  delete_detached_overlay:
+    batch: 1
+    batch_size: 0
+    delay: 3s
+    fail_timeout: 3s
+    max_retry: 120
+    retry_wait_time: 30s
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 10m
+  prod_embedding_upgrade:
+    batch: 5
+    batch_size: 100
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 30
+    retry_wait_time: 1m
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 240m
+  prod_embedding_upgrade_v2:
+    batch: 5
+    batch_size: 100
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 30
+    retry_wait_time: 1m
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 60m
+  publish:
+    batch: 5
+    batch_size: 100
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 30
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 30m
+  publish_done_notify:
+    batch: 1
+    batch_size: 0
+    delay: 3s
+    fail_timeout: 3s
+    max_retry: 30
+    retry_wait_time: 30s
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 10s
+  publish_incremental:
+    batch: 10
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 30
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 10h
+  rebuild_index:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 10m
+  update_qa_id:
+    batch: 1
+    batch_size: 10
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 2m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 12h
+  zeus2vdb:
+    batch: 1
+    batch_size: 100
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 1m
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 30m
+text2sql_es2_sub_type:
+- max: 20
+  min: 1
+  sub_type: '1_20'
+- max: 50
+  min: 21
+  sub_type: '21_50'
+- max: 100
+  min: 51
+  sub_type: '51_100'
+- max: 900
+  min: 101
+  sub_type: '101_900'
+text_2_sql_config:
+  date_time_format_configs:
+  - date_time_format: '2006-1-2'
+    date_time_type: day
+    trans_format: '2006-01-02'
+  - date_time_format: 2006-1
+    date_time_type: month
+    trans_format: 2006-01
+  - date_time_format: '2006'
+    date_time_type: year
+    trans_format: '2006'
+  - date_time_format: '2006-1-2 15:04:05'
+    date_time_type: second
+    trans_format: '2006-01-02T15:04:05'
+  - date_time_format: 2006-1-2 15:04
+    date_time_type: minute
+    trans_format: 2006-01-02T15:04
+  - date_time_format: 2006-1-2 15
+    date_time_type: hour
+    trans_format: 2006-01-02T15
+  db_source_salt: ${PASSWORD_SALT}
+  db_source_sql_formatted: false
+  default_length: 3200
+  dsl_tool: cadence
+  dsn_config_hana: TLSInsecureSkipVerify=true&timeout=60
+  enabled: true
+  es_1_recall_num: 5
+  es_2_recall_num: 100
+  es_weight: 3
+  excel_query_db_first: true
+  exec_timeout_s: 5
+  field_name_len_limit: 63
+  input_max_len_cap: 30000
+  max_length: 20000
+  multi_example: false
+  prompt_cell_max_length: 20
+  replace_numeric: false
+  return_db_doc_type: true
+  rrf_const: 2
+  rrf_top_n: 5
+  sql_db_config:
+    db_name_preview: ${DB_NAME_PREVIEW}
+    db_name_prod: ${DB_NAME_PROD}
+    enable_split_db: true
+    split_db_num: 5
+  text_2_sql_llm_biz: cs
+  text_2_sql_model_config:
+    default_model_params: '{"top_p": 1, "temperature": 0, "presence_penalty": 1}'
+  use_default_length: false
+  vector_recall_confidence: 0.3
+  vector_recall_enable: ${TEXT2SQL_VECTOR_RECALL_ENABLE}
+  vector_recall_top_n: 50
+  vector_retain_seg_cont: 2
+  vector_retain_table_count: 5
+  vector_weight: 2
+trace_persist_mode: ${TRACE_PERSIST_MODE}
+zeus_prefix: ${VDB_PREFIX}
+zeus_to_vdb_config:
+  batch_add_nodes_size: 100
+  batch_add_vector_size: 100
+  embedding_batch_size: 20
+  image_embedding_batch_size: 20
+  retry_times: 2

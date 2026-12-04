@@ -1,0 +1,14 @@
+# 本应用只产出一个空的 ConfigMap adp-service-cm-override（《05-实现方案-adp-config-operator》§3.3）。
+# 覆盖内容不写在这里：安装后用 kubectl edit 在 data["config.yaml"] 中按 services.<service>.<file> 填写；
+# yaml 文件写嵌套片段，其它文件写整份全文。合并语义与拒绝条件见 templates/configmap.yaml。
+tad:
+  type: helm
+  instanceStrategy:
+    level: region
+  labels: {}
+  namespace: adp-service
+  product: llm-knowledge-engine
+  registries:
+    images: registry.tce.com
+    packages: http://registry.tce.com:1181
+  services: {}

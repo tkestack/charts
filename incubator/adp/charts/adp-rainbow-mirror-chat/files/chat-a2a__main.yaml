@@ -1,0 +1,40 @@
+a2a:
+  additional_endpoints: ${CHAT_A2A_ADDITIONAL_ENDPOINTS}
+  allowed_origins: ${CHAT_A2A_ALLOWED_ORIGINS}
+  app_key_header: X-App-Key
+  endpoint: ${CHAT_A2A_ENDPOINT}
+  max_request_bytes: 1048576
+a2a_public:
+  cleanup_interval: 1h
+  ip_blacklist: ${CHAT_A2A_PUBLIC_IP_BLACKLIST}
+  ip_whitelist: ${CHAT_A2A_PUBLIC_IP_WHITELIST}
+  rate_limit:
+    card_requests_per_min: ${CHAT_A2A_PUBLIC_CARD_RPM}
+    rpc_requests_per_min: ${CHAT_A2A_PUBLIC_RPC_RPM}
+  trusted_proxies: ${CHAT_A2A_PUBLIC_TRUSTED_PROXIES}
+agent_card:
+  cache_ttl: 60s
+  description: A2A v1.0 gateway for ADP agents
+  name: ADP Chat A2A Gateway
+  version: 1.0.0
+auth:
+  cache_size: 10000
+  cache_ttl: 30s
+  require_online: true
+chat_manage:
+  forwarded_headers: ${CHAT_A2A_FORWARDED_HEADERS}
+  idle_timeout: 90s
+  max_event_bytes: 4194304
+  max_history_messages: 500
+  request_timeout: 30m
+  url: ${CHAT_A2A_CHAT_MANAGE_URL}
+  visitor_id_prefix: a2a
+limits:
+  max_active_tasks_per_app: ${CHAT_A2A_MAX_ACTIVE_TASKS_PER_APP}
+  max_active_tasks_per_app_whitelist: ${CHAT_A2A_MAX_ACTIVE_TASKS_PER_APP_WHITELIST}
+push: ${CHAT_A2A_PUSH}
+task:
+  cleanup: ${CHAT_A2A_TASK_CLEANUP}
+  subscriber_buffer_size: 128
+  terminal_stream_ttl: 5m
+  ttl: 24h

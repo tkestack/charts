@@ -1,0 +1,242 @@
+client:
+  filter:
+  - cle-route-propagator
+  - opentelemetry
+  namespace: ${NAMESPACE}
+  service:
+  - name: tdsql.adp.account
+    target: ${TDSQL_ADMIN_TARGET}
+  - name: redis.account
+    target: ${REDIS_ADMIN_TARGET}
+    timeout: 800
+  - callee: oneid-http
+    disable_servicerouter: true
+    protocol: http
+    target: ${ONEID_HTTP_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.platform_manager.Admin
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.platform_permission_config.Api
+    protocol: trpc
+    target: ${PLATFORM_PERMISSION_CONFIG_API_TARGET}
+    timeout: 5000
+  - callee: tencent-account-http
+    network: tcp
+    protocol: http
+    target: ${TENCENT_ACCOUNT_TARGET}
+    timeout: 10000
+  - callee: tencent-account-polaris
+    network: tcp
+    protocol: http
+    target: ${TENCENT_ACCOUNT_POLARIS_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.app_admin_proxy.Api
+    protocol: trpc
+    target: ${ADMIN_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.Login
+    protocol: trpc
+    target: ${TRPC_ADP_PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 10000
+  - callee: redis.account
+    name: redis.account
+    protocol: redis
+    target: ${REDIS_ADMIN_TARGET}
+    timeout: 3000
+  - callee: tdsql.adp.account.old
+    target: ${TDSQL_ACCOUNT_OLD_TARGET}
+  - callee: trpc.adp.platform_permission_config.Admin
+    protocol: trpc
+    target: ${PLATFORM_PERMISSION_CONFIG_ADMIN_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.platform_permission_config.SuperAdmin
+    protocol: trpc
+    target: ${PLATFORM_PERMISSION_CONFIG_SUPER_ADMIN_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.app_admin_proxy.Login
+    network: tcp
+    protocol: trpc
+    target: ${APP_ADMIN_PROXY_LOGIN_TARGET}
+    timeout: 20000
+  timeout: 3000
+global:
+  container_name: ${POD_NAME}
+  enable_set: ${ENABLE_SET}
+  env_name: ${ENV_NAME}
+  full_set_name: ${FULL_SET_NAME}
+  local_ip: ${POD_IP}
+  max_frame_size: 104857600
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: permission
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  filter:
+  - recovery
+  - i18n-adp
+  - opentelemetry
+  - cle-route-propagator
+  - cos_rewrite
+  server: platform-account
+  service:
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.platform_account.SecretExternal
+    network: tcp
+    port: 9093
+    protocol: trpc
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.Internal
+    network: tcp
+    port: 9092
+    protocol: trpc
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: http.adp.platform_account.Api
+    network: tcp
+    port: 9091
+    protocol: restful
+    timeout: 3000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.External
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 3000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v1_private.AccountLegacy
+    network: tcp
+    port: 9094
+    protocol: http
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v1_private.Department
+    network: tcp
+    port: 9095
+    protocol: http
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v1_private.SecretLegacy
+    network: tcp
+    port: 9096
+    protocol: http
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v1_private.SSOLegacy
+    network: tcp
+    port: 9097
+    protocol: http
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v1_private.AuthLegacy
+    network: tcp
+    port: 9098
+    protocol: http
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v1_private.VerifyCodeLegacy
+    network: tcp
+    port: 9099
+    protocol: http
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v2.External
+    network: tcp
+    port: 9100
+    protocol: adp-capi
+    timeout: 3000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v2.SecretExternal
+    network: tcp
+    port: 9101
+    protocol: adp-capi
+    timeout: 10000
+  - ip: ${POD_IP}
+    name: trpc.adp.platform_account.v2.Internal
+    network: tcp
+    port: 9102
+    protocol: trpc
+    timeout: 10000
+  stream_filter:
+  - opentelemetry

@@ -1,0 +1,134 @@
+delete_limit: 300
+evaluation_rule:
+  avg_cost_time: 3000
+  avg_input_token: 500
+  avg_output_token: 500
+  code: ZGVmIG1haW4ocGFyYW1zOiBkaWN0KSAtPiBkaWN0OgogICAgc2Vzc2lvbl9pZCA9IHBhcmFtcy5nZXQoJ3Nlc3Npb25faWQnLCAnJykKICAgIHJlcXVlc3RfaWQgPSBwYXJhbXMuZ2V0KCdyZXF1ZXN0X2lkJywgJycpCiAgICBxdWVyeSA9IHBhcmFtcy5nZXQoJ3F1ZXJ5JywgJycpCiAgICBjdXN0b21fdmFyaWFibGUgPSBwYXJhbXMuZ2V0KCdjdXN0b21fdmFyaWFibGUnLCAnJykKICAgIHJlZmVyZW5jZV9vdXRwdXQgPSBwYXJhbXMuZ2V0KCdyZWZlcmVuY2Vfb3V0cHV0JywgJycpCiAgICBvdXRwdXQgPSBwYXJhbXMuZ2V0KCdvdXRwdXQnLCAnJykKICAgIHRyeToKICAgICAgICBzZXQxLCBzZXQyID0gc2V0KG91dHB1dCksIHNldChyZWZlcmVuY2Vfb3V0cHV0KQogICAgICAgIGludGVyc2VjdGlvbiA9IGxlbihzZXQxICYgc2V0MikKICAgICAgICB1bmlvbiA9IGxlbihzZXQxIHwgc2V0MikKICAgICAgICBqYWNjYXJkX3NpbWlsYXJpdHkgPSBpbnRlcnNlY3Rpb24gLyB1bmlvbiBpZiB1bmlvbiA+IDAgZWxzZSAxLjAKICAgICAgICBpZiBqYWNjYXJkX3NpbWlsYXJpdHkgPiAwLjc6CiAgICAgICAgICAgIGFuc3dlcl9zY29yZSA9IDEKICAgICAgICAgICAgYW5zd2VyX3JlYXNvbiA9ICdUaGUgYW5zd2VyIGlzIGhpZ2hseSBzaW1pbGFyIHRvIHRoZSByZWZlcmVuY2UgYW5zd2VyJwogICAgICAgIGVsc2U6CiAgICAgICAgICAgIGFuc3dlcl9zY29yZSA9IDAKICAgICAgICAgICAgYW5zd2VyX3JlYXNvbiA9ICdUaGUgYW5zd2VyIGlzIG5vdCBzaW1pbGFyIHRvIHRoZSByZWZlcmVuY2UgYW5zd2VyJwogICAgICAgIHJldHVybiB7CiAgICAgICAgICAgICdhbnN3ZXJfc2NvcmUnOiBhbnN3ZXJfc2NvcmUsCiAgICAgICAgICAgICdhbnN3ZXJfcmVhc29uJzogYW5zd2VyX3JlYXNvbgogICAgICAgIH0KICAgIGV4Y2VwdCBFeGNlcHRpb24gYXMgZToKICAgICAgICByZXR1cm4gewogICAgICAgICAgICAnZXJyb3InOiBzdHIoZSksCiAgICAgICAgICAgICdhbnN3ZXJfc2NvcmUnOiAwLAogICAgICAgICAgICAnYW5zd2VyX3JlYXNvbic6ICdjb21wYXJpc29uIGZhaWxlZCcKICAgICAgICB9
+  compare_limit: 3
+  max_parallel_session: 3
+  name_limit: 20
+  set_limit: 5
+  update_stat_interval: 5000
+file_type_size:
+  xlsx: 20971520
+finance:
+  default_qpm: 50
+  default_tpm: 100000
+  ds_default_qpm: ${APP_DS_DEFAULT_QPM}
+  ds_default_tpm: ${APP_DS_DEFAULT_TPM}
+  key_expire: 1800
+guideline:
+  batch_max_size: 100
+  content_max_runes: 1000
+  content_min_runes: 5
+  default_task_name: 准则生成
+  max_adopted_count: 500
+  max_enabled_count: 30
+  max_generated_count: 20
+  message_max_runes: 512
+  prompt_template: ''
+  task_name_max_bytes: 128
+  text_max_bytes: 65535
+handle_tasks:
+- upload_sample_set
+- delete_sample_set
+- export_sample_set
+- create_evaluation
+- delete_evaluation
+- export_evaluation
+- exec_evaluation
+- migrate_evaluation
+- generate_guideline
+is_private: ${IS_PRIVATE}
+local_cache:
+  app_cache:
+    capacity: 10000
+    expiration: 1800
+    switch: true
+    update_cache_interval: 30
+run_code:
+  CodeTemplate: |-
+    import time
+    import datetime
+    import json
+    import numpy
+    import pandas
+    import math
+    import cmath
+    import decimal
+    import fractions
+    import random
+    import statistics
+    import re
+    import string
+    import stringprep
+    import collections
+    import numbers
+    import unicodedata
+    lke_system_params=json.loads("""{{InputParamObject}}""")
+    {{CodeContent}}
+    main_result = main(lke_system_params)
+    import json
+    class SystemJsonEncoder(json.JSONEncoder):
+      def default(self, obj):
+          import numpy as np
+          if isinstance(obj, np.timedelta64):
+              return str(obj)
+          elif isinstance(obj, np.integer):
+              return int(obj)
+          elif isinstance(obj, (np.void)):
+              return None
+          elif isinstance(obj, np.floating):
+              return float(obj)
+          elif isinstance(obj, np.complexfloating):
+              return {'real': obj.real, 'imag': obj.imag}
+          elif isinstance(obj, np.bytes_):
+              return obj.decode('utf-8')
+          elif isinstance(obj, np.str_):
+              return str(obj)
+          elif isinstance(obj, np.datetime64):
+              return str(obj)
+          elif isinstance(obj, np.ndarray):
+              return obj.tolist()
+          elif isinstance(obj, pd.DataFrame):
+              return obj.to_dict()
+          elif isinstance(obj, pd.Series):
+              return obj.to_list()
+          return super(SystemJsonEncoder, self).default(obj)
+    print("{{ResultSeparator}}")
+    print(json.dumps(main_result, ensure_ascii=False, cls=SystemJsonEncoder))
+  MaxAppParallel: 5
+  MaxResultLength: 1000
+  ResultSeparator: _______ResultSeparator_______
+sample_rule:
+  cell_limit:
+    max_length: 12000
+    min_length: 0
+  check_row: 100
+  excel_head:
+  - session_id
+  - request_id
+  - query
+  - custom_variables
+  export_excel_head:
+  - session_id
+  - request_id
+  - query
+  - custom_variables
+  max_custom_column:
+    max_column: 10
+    max_length: 40
+  max_row: 10000
+  max_session_num: 100
+  min_row: 1
+space_limiter_account: ${SPACE_LIMITER_ACCOUNT}
+sse_conn_options: ${SSE_CONN_OPTIONS}
+sse_v2_conn_options: ${SSE_V2_CONN_OPTIONS}
+storage: ${STORAGE}
+task_fetch_num: 100
+task_fetch_period: 2s
+task_fetch_timeout: 2s
+task_pool_num: ${APP_TASK_POOL_NUM}
+task_prefix: evaluate:task
+tasks: ${TASKS}
+use_sse_v2: ${USE_SSE_V2}

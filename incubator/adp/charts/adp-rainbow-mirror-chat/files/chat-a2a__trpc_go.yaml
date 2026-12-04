@@ -1,0 +1,160 @@
+client:
+  filter:
+  - opentelemetry
+  - cle-route-propagator
+  service:
+  - name: tdsql.adp.chat-a2a
+  - target: ${A2A_CHAT_TDSQL_TARGET}
+  - name: redis.adp.chat-a2a
+    target: ${REDIS_TARGET}
+  - callee: trpc.adp.app_config.Admin
+    network: tcp
+    protocol: trpc
+    target: ${APP_CONFIG_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.agent_config.v3.Internal
+    network: tcp
+    protocol: trpc
+    target: ${AGENT_CONFIG_V3_INTERNAL_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.chat_manage.Chat
+    network: tcp
+    protocol: trpc
+    target: ${CHAT_MANAGE_CHAT_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.chat_manage.sse
+    network: tcp
+    protocol: http
+    target: ${CHAT_MANAGE_SSE_TARGET}
+    timeout: 5400000
+  - callee: trpc.adp.platform_manager.Login
+    network: tcp
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 3000
+global:
+  container_name: ${POD_NAME}
+  enable_set: false
+  env_name: ${GLOBAL_ENV_NAME}
+  full_set_name: adp
+  local_ip: ${POD_IP}
+  namespace: ${GLOBAL_NAMESPACE}
+  serverConnector: ${GLOBAL_SERVER_CONNECTOR}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: rainbow-comm
+        path: /app/
+  database:
+    gorm:
+      driver_name: mysql
+      max_idle: 5
+      max_lifetime: 180000
+      max_open: 20
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: chat_a2a_error
+        prefix: chat_a2a
+        type: rainbow
+      default_lang: ${I18N_DEFAULT_LANG}
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 500
+        roll_type: size
+        write_mode: 2
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/bin/conf/
+  data_path: /app/bin/data/
+  filter:
+  - recovery
+  - opentelemetry
+  - i18n-adp
+  - cle-route-propagator
+  - cos_rewrite
+  server: chat-a2a
+  service:
+  - ip: ${POD_IP}
+    name: trpc.adp.chat-a2a.A2AHTTP
+    network: tcp
+    port: 8000
+    protocol: http_no_protocol
+    timeout: 1800000
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.chat-a2a.External
+    network: tcp
+    port: 9091
+    protocol: adp-capi
+    timeout: 30000
+  - ip: ${POD_IP}
+    name: trpc.adp.chat-a2a.Internal
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 5000
+  - ip: ${POD_IP}
+    name: trpc.adp.chat-a2a.TaskCleanup
+    network: 0 17 * * * *?scheduler=taskCleanup&holdTime=900&location=Asia/Shanghai
+    port: 9092
+    protocol: timer

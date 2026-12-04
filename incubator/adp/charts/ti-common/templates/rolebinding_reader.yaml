@@ -1,4 +1,4 @@
-{{- if eq (include "needInitContainer" .) "true" }}
+{{- /* adp-pod-reader RoleBinding 恒定创建（与 adp-reader SA/Role 一致，解除 needInitContainer 开关绑定） */ -}}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
@@ -13,4 +13,3 @@ subjects:
   - kind: ServiceAccount
     name: adp-reader
     namespace: {{ .Release.Namespace }}
-{{- end }}

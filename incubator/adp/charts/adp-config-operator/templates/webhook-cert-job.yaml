@@ -1,0 +1,145 @@
+# 生成 webhook 的 serving 证书（《04》§3.2.5 第 504 行）：自签 CA + 服务端证书存入 Secret，
+# operator 的 webhook server 挂载这个 Secret 启动。
+#
+# 为什么是 pre-install：webhook server 启动时读不到证书会直接让 manager 退出，
+# 证书必须在 operator Deployment 之前就位（Helm 先跑完 pre-install hook 再应用其余资源）。
+#
+# 幂等：Secret 已存在就直接跳过，不会因为 helm upgrade 反复换证书（换了也没坏处，
+# certwatcher 会热加载，但没必要）。要主动轮换就先删 Secret 再 upgrade。
+{{- if .Values.webhook.enabled }}
+# hook Job 自己的 SA / Role / RoleBinding：weight -20 先于下面的证书 Job（-10）创建。
+#
+# 为什么不用平台的 ti-helm-hook-serviceaccount：专有云里那个 SA 只有 selfsubject* 权限，
+# 没有任何资源权限（2026-11-17 实测 auth can-i create secrets → no），拿它跑证书 Job 会 403，
+# 而 pre-install hook 失败会让整个 helm upgrade 中止。改为本 chart 自带、权限只到本 namespace 的 secrets。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.appName }}-webhook-cert
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-20"
+    "helm.sh/hook-delete-policy": before-hook-creation
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Values.appName }}-webhook-cert
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-20"
+    "helm.sh/hook-delete-policy": before-hook-creation
+rules:
+  # Job 里先 get 判断是否已存在，再用 kubectl apply（create / patch）写入
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Values.appName }}-webhook-cert
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-20"
+    "helm.sh/hook-delete-policy": before-hook-creation
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.appName }}-webhook-cert
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  kind: Role
+  name: {{ .Values.appName }}-webhook-cert
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.appName }}-webhook-cert
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  {{- if .Values.global.customLabels }}
+  labels:
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+  {{- end }}
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 300
+  template:
+    spec:
+      restartPolicy: Never
+      # 用上面 weight -20 建出来的 hook SA（不能用手写普通资源：pre-install hook 先于
+      # 普通资源创建，SA 还没建出来会 FailedCreate）
+      serviceAccountName: {{ .Values.appName }}-webhook-cert
+      imagePullSecrets:
+        - name: qcloudregistrykey
+      containers:
+        - name: gen-cert
+          # 需要有 openssl 与 kubectl；专有云统一由 values.webhookCertJob.image 指定（见 values.yaml）
+          # 必须过 tpl：出包时 replace-images.sh 扫尾会把 values.yaml 里硬编码的 registry
+          # 改写成 {{ .Values.global.imageRegistry }}/...，Helm 不渲染 values.yaml，
+          # 不 tpl 会把模板串原样写进 manifest（InvalidImageName，2026-11-28 压测环境实测）。
+          image: {{ tpl .Values.webhookCertJob.image . | quote }}
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-ecx"]
+          args:
+            - |
+              NS="{{ .Release.Namespace }}"
+              SEC="{{ .Values.appName }}-webhook-cert"
+              SVC="{{ .Values.appName }}"
+              # 工具缺失时软失败：hook Job 失败会让 helm install 整个失败，
+              # 而缺证书只是门禁不生效（operator 侧会跳过 webhook），不该让 ADP 装不上。
+              # 代价是静默，用 metrics adp_config_webhook_enabled=0 兜底观测。
+              for t in openssl kubectl; do
+                command -v "$t" >/dev/null 2>&1 || {
+                  echo "!! 镜像里没有 $t，跳过证书生成：admission webhook 不会生效（配置渲染不受影响）"
+                  exit 0
+                }
+              done
+              if kubectl -n "$NS" get secret "$SEC" >/dev/null 2>&1; then
+                echo "Secret $SEC 已存在，跳过生成（要轮换请先删除它）"
+                exit 0
+              fi
+              # 兜住后续所有失败（openssl 报错、kubectl 403、API 抖动…）：
+              # Hook 失败会让整个 helm upgrade 中止，而证书只是让门禁生效的附属条件——
+              # 拿不到证书时 operator 会自己跳过 webhook、ca Job 会保持 failurePolicy: Ignore，
+              # 只是门禁不生效。宁可静默降级，也不能卡住平台升级（这正是本 chart 2026-10-29
+              # 被关闭 webhook 的原因：附属 hook 失败拖死了整个 install）。
+              # 代价是这里失败只能从 Job 日志和 adp_config_webhook_enabled=0 看出来。
+              # 每一步都显式 || exit 1。不能靠 set -e：这些命令处在一个 || 列表的子 shell 里，
+              # POSIX 规定此时 -e 失效，失败的命令会被静默跳过、脚本继续跑，
+              # 最终可能只写进去半套证书（2026-11-17 本地实测）。
+              (
+                cd "$(mktemp -d)" || exit 1
+                openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+                  -keyout ca.key -out ca.crt -subj "/CN=${SVC}-ca" || exit 1
+                openssl req -newkey rsa:2048 -nodes -keyout tls.key -out tls.csr \
+                  -subj "/CN=${SVC}.${NS}.svc" || exit 1
+                # SAN 必须是 API server 访问用的 Service DNS 名，否则 TLS 校验失败。
+                # 用 printf 而不是 heredoc：YAML 块标量的缩进会被 heredoc 原样写进文件
+                printf 'subjectAltName=DNS:%s.%s.svc,DNS:%s.%s.svc.cluster.local\n' "$SVC" "$NS" "$SVC" "$NS" > san.cnf || exit 1
+                printf 'extendedKeyUsage=serverAuth\n' >> san.cnf || exit 1
+                openssl x509 -req -in tls.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+                  -out tls.crt -days 3650 -extfile san.cnf || exit 1
+                kubectl -n "$NS" create secret generic "$SEC" \
+                  --from-file=tls.crt --from-file=tls.key --from-file=ca.crt \
+                  --dry-run=client -o yaml | kubectl apply -f - || exit 1
+              ) || {
+                echo "!! 证书生成失败（见上方错误），跳过：admission webhook 不会生效，配置渲染不受影响"
+                exit 0
+              }
+              echo "已写入 Secret $SEC"
+{{- end }}

@@ -1,0 +1,383 @@
+APPLICATION_ALLOWED_FILE_TYPES:
+- pdf
+- doc
+- docx
+- ppt
+- pptx
+- xls
+- xlsx
+- txt
+- md
+- csv
+- html
+- mhtml
+- wps
+- ppsx
+- ppsm
+- pages
+- key
+- numbers
+- tsv
+- jpg
+- jpeg
+- png
+- bmp
+- gif
+- tiff
+- webp
+- heif
+- heic
+- jp2
+- eps
+- icns
+- im
+- pcx
+- ppm
+- xbm
+- json
+- jsonl
+- log
+- xml
+- xmind
+- epub
+- ofd
+- zip
+APPLICATION_CONNECTOR_CONFIG:
+  connector_container_max_articles: 10000
+  preset_connectors:
+  - container_max_depth: 5
+    folder_import_sub_files: false
+    group_import_sub_files: true
+    provider: km
+  - block_depth: 5
+    display_name: 腾讯乐享
+    lexiang_content_mode: ai_parse_first
+    max_tool_calls_per_doc: 300
+    provider: lexiang
+  - async_poll_interval_sec: 3
+    async_timeout_sec: 180
+    content_mode: sync
+    display_name: 腾讯文档
+    fallback_async: true
+    provider: tencent_doc
+    sync_retry_count: 2
+    sync_retry_interval_ms: 1000
+  - display_name: 智研部署
+    enable_refresh: false
+    fetch_range_days: 7
+    fetch_range_hours: 168
+    page_size: 20
+    provider: zhiyan_cicd
+    rate_limit_retry_base_delay_sec: 30
+    rate_limit_retry_max_delay_sec: 600
+    refresh_cron: 40 */3 * * *
+  - display_name: 智研监控
+    enable_refresh: false
+    fetch_range_days: 7
+    fetch_range_hours: 168
+    page_size: 10
+    provider: zhiyan_monitor
+    rate_limit_retry_base_delay_sec: 30
+    rate_limit_retry_max_delay_sec: 300
+    refresh_cron: 45 */4 * * *
+  refresh_max_retry: 5
+  refresh_retry_workers: 2
+  whole_folder_import_sources:
+  - 20
+  - 23
+APPLICATION_COS_DOCUMENT_CONFIG:
+  bucket_cors_concurrency: 18
+  cors_origin: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}
+  cos_service_endpoint: https://service.cos.myqcloud.com
+  credential_duration: 30m
+  secret_id: ${platform.components.object_storage.main.access_key}
+  secret_key: ${platform.components.object_storage.main.secret_key}
+  service_role: ADP_QCSLinkedRolelnCOS
+  sts_endpoint: sts.internal.tencentcloudapi.com
+  sts_region: ${platform.components.object_storage.main.region}
+APPLICATION_FILE_TYPE_SIZE:
+  bmp: 52428800
+  csv: 20971520
+  doc: 209715200
+  docx: 209715200
+  gif: 52428800
+  html: 20971520
+  jpeg: 52428800
+  jpg: 52428800
+  json: 20971520
+  jsonl: 20971520
+  key: 52428800
+  log: 20971520
+  md: 209715200
+  mhtml: 209715200
+  numbers: 20971520
+  pages: 52428800
+  pdf: 209715200
+  png: 52428800
+  ppsx: 209715200
+  ppt: 209715200
+  pptx: 209715200
+  tiff: 52428800
+  txt: 20971520
+  wps: 209715200
+  xls: 20971520
+  xlsx: 20971520
+  xmind: 20971520
+  xml: 20971520
+  zip: 209715200
+APPLICATION_STORAGE:
+  cos:
+    app_id: ${platform.components.object_storage.main.app_id}
+    assume_role:
+      duration_seconds: 43200
+      refresh_ahead_seconds: 300
+      role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+    bucket: ${platform.components.object_storage.main.bucket}
+    credential_time: ${platform.components.object_storage.main.cos_credential_time}
+    domain: ${platform.components.object_storage.main.cos_domain}
+    expire_time: ${platform.components.object_storage.main.cos_expire_time}
+    region: ${platform.components.object_storage.main.region}
+    secret_id: ${platform.components.object_storage.main.access_key}
+    secret_key: ${platform.components.object_storage.main.secret_key}
+  cos_map:
+    offline:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    realtime:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    sandbox_default:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    sandbox_oa:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  sandbox_profiles:
+    cloud_default: sandbox_default
+    oa_dev_cloud: sandbox_oa
+  type: cos
+  video_domain: ${platform.components.object_storage.main.bucket}.cos.${platform.components.object_storage.main.region}.${platform.components.object_storage.main.cos_domain}
+CLIENT_CLIENT_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_BASIC_INTERFACE_TRPC_TO_INNER_CLOUDCC_NAMESPACE: ''
+CLIENT_CLIENT_SERVICE_BASIC_INTERFACE_TRPC_TO_INNER_CLOUDCC_TARGET: ''
+CLIENT_CLIENT_SERVICE_ELASTIC_DATA_STATISTICS_NAMESPACE: ''
+CLIENT_CLIENT_SERVICE_ELASTIC_DATA_STATISTICS_TARGET: ${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_READ_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_REDIS_QBOT_ADMIN_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:${platform.components.redis.main.port}/3
+CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_DELETE_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_READ_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_ADMIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_API_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+CLIENT_CLIENT_SERVICE_TRPC_ADP_CREDENTIAL_CONFIG_INTERNAL_TARGET: ip://adp-credential-config.${platform.profile.k8s_namespace}.svc.cluster.local:9001
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_ADMIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_ADMIN_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_API_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_V2_INTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_CONFIG_V2_INTERNAL_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9192
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_ACCOUNT_EXTERNAL_TARGET: ip://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_ADMIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_ADMIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_API_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_LOGIN_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_API_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_API_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_INTERNAL_NAMESPACE: Production
+CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_INTERNAL_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8005
+CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_NAMESPACE: ''
+CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET: ${platform.components.object_storage.main.cos_access_target}
+ENV_METADATA_NAME: formal
+MAIN_KB_FILE_MANAGER:
+  circuit_breaker:
+    failure_threshold: 5
+    reset_timeout_seconds: 30
+  cleanup:
+    cron_expr: 0 0 */6 * * *
+    deleted_expire_hours: 168
+    enable_del_cos: false
+    enabled: false
+    interval_minutes: 360
+    pending_expire_hours: 24
+    unlinked_expire_hours: 72
+  enabled: true
+  kb_file:
+    connector_async_import_v2_enabled: true
+    connector_async_import_v2_sources:
+    - 20
+    - 21
+    - 23
+    - 28
+    - 29
+    connector_import_dedup_window_seconds: 10
+    connector_import_docs_per_minute: 60
+    connector_import_lease_heartbeat_seconds: 30
+    connector_import_notice_enabled: true
+    connector_import_notice_file_failed_max: 10
+    connector_import_notice_ops_enabled: true
+    connector_import_progress_batch_size: 200
+    connector_import_reconcile_max_retry: 3
+    connector_import_task_concurrency: 2
+    connector_import_task_expire_hours: 24
+    connector_import_task_poll_seconds: 5
+    connector_import_task_retain_days: 30
+    connector_mcp_concurrency: 5
+    connector_mcp_qps: 5
+    task_clean_enable: false
+    task_clean_end_hour: 8
+    task_clean_slow_threshold: 1s
+    task_clean_start_hour: 21
+    task_delete_batch_interval: 200ms
+    task_fetch_num: 100
+    task_fetch_period: 5s
+    task_fetch_timeout: 5s
+    task_keep_rows: 1000000
+    task_manager_clean_batch_size: 200
+    task_manager_clean_enable: false
+    task_manager_clean_interval: 1h
+    task_manager_clean_stale_duration: 360h
+    task_prefix: adp:kb:file:import
+    tasks:
+      kb_file_import:
+        batch: 1
+        batch_size: 200
+        delay: 0s
+        fail_timeout: 3s
+        max_retry: 3
+        quota:
+          default_enabled: true
+          max_concurrent: 2
+          retry_interval: 30s
+        retry_wait_time: 3m
+        runners: 2
+        stopped_resume_time: 720h
+        timeout: 24h
+  platform_file:
+    dual_write_to_old: true
+    file_copy_max_items: 40
+    file_download_url_expire_seconds: 3600
+    file_key_scope_prefix_enabled: true
+    file_path_index_enabled: true
+    file_recovery_batch_size: 200
+    file_recovery_cron_expr: 0 */5 * * * *
+    file_recovery_enabled: true
+    file_recovery_max_retry: 5
+    file_scope_transactional: true
+    file_search_es_enabled: true
+    file_search_index_async: true
+    file_search_max_page: 100
+    file_search_retention_batch_size: 5000
+    file_search_retention_cron_expr: 0 17 4 * * *
+    file_search_retention_days: 90
+    file_search_retention_enabled: true
+  progress:
+    poll_interval_ms: 500
+  rate_limit:
+    daily_upload_bytes: 10737418240
+    instance_max_concurrent: 50
+    kb_max_concurrent: 20
+    kb_max_qps: 100
+    memory_watermark_percent: 85
+    web_fetch_qps: 10
+  ssrf_guard:
+    blocked_cidrs:
+    - 127.0.0.0/8
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+    - 169.254.0.0/16
+    - 100.64.0.0/10
+    - 0.0.0.0/8
+    - 192.0.0.0/24
+    - 198.18.0.0/15
+    - 198.51.100.0/24
+    - 203.0.113.0/24
+    - 224.0.0.0/4
+    - 240.0.0.0/4
+    - 9.0.0.0/8
+    - 11.0.0.0/8
+    - 21.0.0.0/8
+    - 30.0.0.0/8
+    - ::1/128
+    - fc00::/7
+    - fe80::/10
+    trusted_hosts:
+    - ${platform.components.object_storage.main.bucket}.cos.${platform.components.object_storage.main.region}.${platform.components.object_storage.main.cos_domain}
+    - ${platform.profile.endpoint.main_domain}
+  upload:
+    allowed_file_types: ${APPLICATION_ALLOWED_FILE_TYPES}
+    file_type_size: ${APPLICATION_FILE_TYPE_SIZE}
+    max_batch_size: 50
+    max_file_size: 209715200
+    upload_timeout: 300
+    web_content_max_size: 10485760
+MAIN_PLATFORM_FILE_ES:
+  hosts:
+  - ${platform.components.elasticsearch.main.hosts}
+  index: platform_file
+  password: ${platform.components.elasticsearch.main.password}
+  port: ${platform.components.elasticsearch.main.port}
+  timeout_ms: 3000
+  user: ${platform.components.elasticsearch.main.user}
+PLATFORM_ACCOUNT_AUTH_VERIFY_URL: http://adp-platform-account.${platform.profile.k8s_namespace}.svc.cluster.local:9098/VerifyToken
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+TRPC_GO_GLOBAL_ENV_NAME: formal
+TRPC_GO_GLOBAL_NAMESPACE: Production
+TRPC_GO_GLOBAL_SERVER_CONNECTOR_JOIN_POINT: null
+TRPC_GO_PLUGINS_I18N_I18N_ADP_DEFAULT_LANG: zh-CN
+TRPC_GO_PLUGINS_LOG_DEFAULT_FILE_MAX_SIZE: 100
+TRPC_GO_PLUGINS_LOG_DEFAULT_LEVEL: info
+TRPC_GO_PLUGINS_SELECTOR_POLARIS_JOIN_POINT: null
+TRPC_GO_PLUGINS_TELEMETRY_GALILEO_ACCESS_POINT: null
+TRPC_GO_PLUGINS_TELEMETRY_GALILEO_OCP_ADDR: null

@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-private-op
+    configmap.reloader.stakater.com/reload: adp-private-op
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -57,7 +57,7 @@ spec:
                     - key: app
                       operator: In
                       values:
-                        - private-op
+                        - adp-private-op
                 topologyKey: kubernetes.io/hostname
               weight: 1
         nodeAffinity:
@@ -82,10 +82,16 @@ spec:
       initContainers:
         {{- include "dependencyChecker.initContainer" . | nindent 8 }}
       containers:
+        # trpc_go.yaml 里的 ${INFRA_MIDDLEWARES_*} 由 configx 从环境变量展开，
+        # 缺这层 envFrom 会导致 DB/Redis/ES 全是空地址（dial tcp :0）。
         - envFrom:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: MKL_NUM_THREADS
               value: "2"
             - name: LOG_SPACES
@@ -105,26 +111,87 @@ spec:
                 fieldRef:
                   fieldPath: status.podIP
             - name: DEPLOYMENT_ENVIRONMENT
-              value: TKE
+              value: TCS
             - name: NAME_SPACE
               value: default
             - name: ENV
               value: tcs
             - name: SERVER_LOG_LEVEL
               value: info
-            # - name: LOKI_BASE_URL
-            #   value: http://otel-clickhouse-apiserver.opentelemetry.svc.cluster.local:3100
+            - name: LOKI_BASE_URL
+              value: http://otel-clickhouse-apiserver.opentelemetry.svc.cluster.local:3100
+            - name: TEMPO_BASE_URL
+              value: http://otel-clickhouse-apiserver.opentelemetry.svc.cluster.local:3200/tempo
+            # MCP SSE 鉴权密钥。调用方需通过 X-API-Key 或 Authorization: Bearer 传递。
+            # 未配置时 MCP 服务拒绝所有请求。
+            - name: MCP_API_KEY
+              value: {{ .Values.mcp.apiKey | default "" | quote }}
+            # MCP 只读开关（见 values.yaml: mcp.readOnly）
+            - name: MCP_READONLY
+              value: {{ .Values.mcp.readOnly | default "false" | quote }}
+            # K8s 命名空间白名单与默认值（私有化单命名空间部署，固定为 release 所在命名空间；RBAC 见 account.yaml）
+            - name: K8S_DEFAULT_NAMESPACE
+              value: {{ .Release.Namespace | quote }}
+            - name: K8S_NAMESPACES
+              value: {{ .Release.Namespace | quote }}
             - name: APISIX_BASE_URL
-              value: "{{ .Values.global.scheme }}://{{ .Values.global.clb }}/apisix/admin"
+              value: http://ti-gateway.{{ .Release.Namespace }}.svc.cluster.local:9080/apisix/admin
             - name: APISIX_API_KEY
               value: "2bffd108f0a56053e665440292bc529a"
             - name: TI_AUTH_PROXY_BASE_URL
               value: http://ti-perm-auth-proxy.{{ .Release.Namespace }}.svc.cluster.local:80
+            - name: SSO_AUTH_PROXY_NAMESPACE
+              value: {{ .Release.Namespace | quote }}
+            # ====== 运维管理功能开关 ======
+            # 关闭时后端不注册对应 /api/ops/{db,redis}/* 路由，前端菜单也会隐藏。
+            # 默认关闭（见 values.yaml: features），按集群按需开启。
+            - name: OPS_DB_CONSOLE_ENABLED
+              value: {{ if contains "adp-private" .Values.global.clb }}"true"{{ else }}{{ .Values.features.dbConsoleEnabled | default "false" | quote }}{{ end }}
+            - name: OPS_REDIS_CONSOLE_ENABLED
+              value: {{ if contains "adp-private" .Values.global.clb }}"true"{{ else }}{{ .Values.features.redisConsoleEnabled | default "false" | quote }}{{ end }}
+            # ES 管理（索引浏览 / 索引详情 / DevTools API 控制台）
+            # 默认启用（菜单隐藏，点标题 5 次显示）；如需整体下线可设为 "false"
+            - name: OPS_ES_CONSOLE_ENABLED
+              value: {{ .Values.features.esConsoleEnabled | default "true" | quote }}
+            # ====== 鉴权后端选择 ======
+            # 值可选：
+            #   "authenticator"  -> 使用新版 trpc.adp.platform_authenticator.Authenticator
+            #   "access_manager" -> 使用旧版 trpc.smartservice.accessmanager.AccessManager
+            #   "off"            -> 明确关闭鉴权（AuthMiddleware 放行所有请求）
+            #   ""（默认）        -> 按 trpc_go.yaml 中 client.service 存在情况自动降级（优先新版）
+            - name: OPS_AUTH_PROVIDER
+              value: {{ .Values.features.authProvider | default "" | quote }}
+            # ====== 对象存储（S3 协议）======
+            # provider: s3 / cos / csp / minio，仅做客户端行为标识
+            # path-style 留空时按 provider 自动推导（minio/csp/s3 → true，cos/aws → false）
+            - name: S3_PROVIDER
+              value: {{ .Values.global.components.s3.providerType | quote }}
+            - name: S3_HOST
+              value: {{ if eq .Values.global.components.s3.providerType "cos" }}"cos-internal.{{ .Values.global.components.s3.cos.region }}.tencentcos.cn"{{ else }}""{{ end }}
+            - name: S3_PORT
+              value: "443"
+            - name: S3_USE_SSL
+              value: "true"
+            - name: S3_REGION
+              value: {{ .Values.global.components.s3.cos.region | quote }}
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY
+            - name: S3_BUCKET
+              value: {{ .Values.global.components.s3.cos.bucket | quote }}
+            - name: S3_PUBLIC_ENDPOINT
+              value: {{ .Values.global.scheme }}://{{ .Values.global.clb }}
           image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-private-op").url "context" .) }}
           imagePullPolicy: Always
           command: ["/app/bin/private-op", "-conf", "/app/conf/trpc_go.yaml"]
           name: adp-private-op
-          {{- $adp_private_op := index (index .Values.components "adp-private-op").resources "adp-private-op" }}
           {{- if eq .Values.global.clusterSize "minimal" }}
           resources:
             limits:
@@ -167,14 +234,18 @@ spec:
             successThreshold: 1
             failureThreshold: 3
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/logs
               name: logdata
               subPathExpr: $(POD_NAME)
-            - mountPath: /app/conf/trpc_go.yaml
+            - mountPath: /app/conf/
               name: config
-              subPath: trpc_go.yaml
       imagePullSecrets:
         - name: qcloudregistrykey
         - name: lmbkeregistrykey
@@ -182,14 +253,20 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime
         - hostPath:
-            path: /data/ti-platform/log/private-op
+            path: /data/ti-platform/log/adp-private-op
             type: DirectoryOrCreate
           name: logdata
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-private-op
+            name: adp-private-op
           name: config

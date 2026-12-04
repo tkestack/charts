@@ -1,0 +1,1101 @@
+account:
+  apis:
+    account_host: account.test.tencentcloudapi.com
+    secret_id: ${COS_SECRET_ID}
+    secret_key: ${COS_SECRET_KEY}
+    version: '2018-12-25'
+  type: cloud
+ai_call:
+  account_uin: LKE00001
+ai_conf:
+  product_type: lke
+  super_admin_uin: 600000560578
+attribute_label:
+  attr_key_regx: ^[a-zA-Z]([A-Za-z_]){0,29}$
+  attr_limit: 100
+  attr_name_max_len: 50
+  doc_attr_limit: 10
+  execl_head:
+  - 属性标识（必填）
+  - 属性（必填）
+  - 标签（必填）
+  - 相似标签
+  full_label_desc: 全部
+  full_label_value: default
+  general_vector_attr_key: general_vector
+  label_limit: 2000
+  label_name_max_len: 50
+  max_row: 10000
+  min_row: 1
+  qa_attr_limit: 10
+  similar_label_limit: 50
+  similar_label_max_len: 50
+audit_switch: true
+cache_limit:
+  app_expire: 120h
+  app_key_expire: 15m
+  corp_expire: 720h
+  intent_expire: 120h
+  model_expire: 120h
+  staff_expire: 120h
+channel_wecom_callback_url: ${CHANNEL_WECOM_CALLBACK_URL}
+channel_wecom_robot_callback_url: ${CHANNEL_WECOM_ROBOT_CALLBACK_URL}
+channel_wxkf_callback_url: ${CHANNEL_WXKF_CALLBACK_URL}
+classify_label_default:
+- id: 1
+  label_name: 姓名
+- id: 2
+  label_name: 省份
+- id: 3
+  label_name: 城市
+- id: 4
+  label_name: 地址
+- id: 5
+  label_name: 电话号码
+- id: 6
+  label_name: 机构名
+- id: 7
+  label_name: 微信号
+- id: 8
+  label_name: 年级
+- id: 9
+  label_name: 学校
+- id: 10
+  label_name: 性别
+- id: 11
+  label_name: 学历
+- id: 12
+  label_name: 订单号
+- id: 13
+  label_desc: |-
+    判断对话中对用户提问的解决情况。
+    1、如对话过程中客服解答了用户的问题并且用户没有新的问题，代表已解决
+    2、如对话过程中客服表示稍后电话联系、或找其他人联系处理，则表示未解决
+  label_name: 解决情况
+  label_range:
+  - 已解决
+  - 未解决
+  - 未知
+- id: 14
+  label_desc: |-
+    判断整通会话中用户的满意情况。
+    1、客服回复用户后，用户表示认同，并没有其他的疑问则代表满意
+    2、用户表达生气、投诉等意图，表示不满意
+  label_name: 满意度
+  label_range:
+  - 满意
+  - 不满意
+  - 未知
+- id: 15
+  label_desc: ''
+  label_name: 银行业务分类
+  label_range:
+  - 交易限额查询
+  - 交易限额设定
+  - 产品卖点介绍
+  - 信用卡激活
+  - 信用卡申请
+  - 信用卡申请进度查询
+  - 信用卡账单分期设置
+  - 信用卡账单地址修改
+  - 信用卡附属卡流量设置
+  - 修改订单
+  - 催拍催付
+  - 其他
+- id: 16
+  label_desc: ''
+  label_name: 零售业务分类
+  label_range:
+  - 漏发
+  - 物流拦截
+  - 产品推荐
+  - 活动推荐
+  - 质量问题
+  - 退款到账查询
+  - 交易记录查询
+  - 退款
+  - 退货
+  - 挽留退货退款
+  - 未挽留退货退款
+  - 错发
+  - 换货
+  - 其他
+- id: 17
+  label_desc: ''
+  label_name: 服务反馈
+  label_range:
+  - 客户不满
+  - 客户表扬客服
+  - 客户投诉
+  - 客服服务态度差
+  - 客户辱骂
+  - 客服反怼客户
+  - 客服安抚客户
+  - 客服引导客户投诉
+  - 客服推诿责任
+  - 客服确认客户问题全部解决
+  - 客服辱骂
+  - 其他
+clear_app_resource_corp_delay:
+  200: 1h
+clear_app_resource_delay: 168h
+clear_realtime_app_recource_interval: 720h
+convert_to_app_config: true
+corp_max_char_size: 5000000
+corp_max_token_usage: 5000000
+cron_task:
+  export_qa_task:
+    max_qa_count: 100000
+  qa_similar_task:
+    page_size: 200
+    wait_a_moment: 30s
+data_migration_config:
+  migrate_tdsql_tables: null
+demo_mode:
+  enable: false
+  white_list_telephone:
+  - 15750973379
+  white_list_user_id:
+  - 19
+disable_intent_validation: true
+doc_parse_error:
+  10001:
+    is_allow_retry: false
+    msg: 文件格式错误，请修改文件格式重新导入。
+  10002:
+    is_allow_retry: false
+    msg: crc校验错误，请检查文件的CosHash值是否符合参数要求。
+  10003:
+    is_allow_retry: false
+    msg: 文件名过长，请修改文件名后重新导入。
+  10004:
+    is_allow_retry: true
+    msg: 系统错误。
+doc_parse_error_default:
+  is_allow_retry: true
+  msg: 系统错误。
+doc_parse_stop:
+  is_allow_retry: true
+  msg: 手动终止解析。
+doc_placeholder:
+  img: https://I%d
+  link: https://L%d
+doc_preview:
+  docx:
+    url: https://qbot.qidian.qq.com/preview/#
+  md:
+    url: https://qbot.qidian.qq.com/#/preview/md
+  pdf:
+    url: https://qbot.qidian.qq.com/preview/#
+  txt:
+    url: https://qbot.qidian.qq.com/#/preview/md
+doc_preview_type: 0
+doc_qa:
+  answer:
+    max_length: 2000
+    min_length: 1
+  cate_node_limit: 2001
+  custom_param:
+    max_length: 500
+    min_length: 0
+  import_max_length: 5000
+  qa_cate:
+    max_length: 10
+    min_length: 1
+  question:
+    max_length: 2000
+    min_length: 1
+embedding:
+  content_prefix: '问题:'
+  dimension: 1024
+  max_len: 100000
+  max_retry: 1
+  model_name: sn-large-multi-language-v0.2.5
+  prefix: '问题:'
+env: lke
+es_config:
+  index_name:
+    content_recognition: content_recognition
+    content_recognition_stats: content_recognition_stats
+  log:
+    enabled: true
+    request_body: true
+    request_enabled: true
+  name: trpc.elasticsearch.lke.admin
+  password: ${ELASTIC_SEARCH_PASSWORD}
+  timeout: 8000
+  url: ${ELASTIC_SEARCH_URL}
+  user: ${ELASTIC_SEARCH_USER}
+file_audit_switch: true
+finance:
+  disabled: true
+high_light_threshold: 7
+img_captcha_cfg:
+  app_id: 197595422
+  captcha_type: 9
+  host: captcha.internal.tencentcloudapi.com
+  secret_id: ${COS_SECRET_ID}
+  secret_key: ${COS_SECRET_KEY}
+infosec_biz_type_default: QD_DS
+intent_num_limit_in_role_desc: 5
+knowledge_qa_config_info:
+  question_clarify_keywords_limit:
+    max_length: 100
+    min_length: 1
+language_all_switch: true
+limit_config_info:
+  concurrency_key_expire: 1800
+  ds_qpm: 50
+  ds_tpm: 1000000
+  expire: 4m
+  max_unlock_retry: 3
+  qpm: 50
+  tpm: 100000
+  try_lock_interval: 50ms
+login_default:
+  ahead_renew_time: 1h
+  cookie_domain: .qidian.qq.com
+  cqq_kf_uin: 2854099021
+  exp_cookie_domain: xiaowei.cloud.tencent.com
+  exp_cookie_path: /cgi/apex
+  iam_cookie_domain: adp.tencent.com
+  secure: true
+  session_expr: 168h
+  type:
+  - 0
+  - 4
+  - 5
+  - 6
+  verify_code:
+    day_send_limit: 100
+    expire: 5m
+    max_try: 5
+    max_try_expire: 3600s
+managed_account_ids:
+- 173
+- 135
+max_export_batch_size: 2000
+max_export_count: 100000
+model_hub:
+  embedding_limit:
+    default_vector_dimension: 1024
+    enable: true
+    max_vector_dimension: 4096
+    white_list_uin: null
+  model_category_to_tags:
+    embedding:
+    - KeyModelTagVectorModel
+    generate:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+    rerank:
+    - KeyModelTagRerankingModel
+    thought:
+    - KeyModelTagTextReasoning
+    - KeyModelTagToolCalling
+    - KeyModelTagOmniModal
+  model_finance_free_white:
+  - workflow-light-32b
+  model_params:
+  - default: 0.7
+    max: 2
+    min: 0
+    name: temperature
+  - default: 1
+    max: 1
+    min: 0
+    name: top_p
+  - default: 1024
+    max: 10000
+    min: 0
+    name: seed
+  - default: 0
+    max: 2
+    min: -2
+    name: presence_penalty
+  - default: 0
+    max: 2
+    min: -2
+    name: frequency_penalty
+  - default: 1
+    max: 2
+    min: 1
+    name: repetition_penalty
+  - default: 4096
+    max: 262144
+    min: 1
+    name: max_tokens
+  model_properties:
+    input_length: 57344
+    model_length: 64k
+  model_tags:
+  - KeyModelTagOmniModal
+  model_type: llm
+mongo_database: lke-data-statistics
+msg_log_category:
+  embedding_chunk: 100
+  max: 2000
+  min_cluster_size: 2
+  min_unmatched: 3
+  name_max_len: 50
+  smart_max_msg_cnt: 3000
+  threshold: 0.7
+normal:
+  app_max_char_size: 1000000
+  ban_permission_list:
+  - lkeRepository.config.output.questionClarify
+  - lkeClassify
+  - lkeClassify.config.tag
+  - lkeClassify.config.chat
+  - lkeClassify.config.basic
+  - lkeClassify.config.model.version
+  - lkeClassify.release.call.secret
+  - lkeClassify.release.call.reception
+  - lkeClassify.release.do
+  - lkeSummary
+  - lkeSummary.config.chat
+  - lkeSummary.config.basic
+  - lkeSummary.config.model.version
+  - lkeSummary.config.output.requirement
+  - lkeSummary.config.output.method
+  - lkeSummary.release.call.secret
+  - lkeSummary.release.call.reception
+  - lkeSummary.release.do
+  corp_app_quota: 10
+  corp_max_char_size: 3000000
+  corp_max_token_usage: 500000
+only_check_data_perm_action:
+- GetAppSecret
+- ListSpace
+- DescribeAccount
+- DescribeCorp
+- ListNotify
+- ListHistoryNotify
+- ReadNotify
+- CloseNotify
+- CheckWhitelist
+- ListModel
+- ListNonRoleModel
+- ListVoice
+- ListDigitalHuman
+- GetCharacterUsage
+- ImageRetrieval
+- ImageExpand
+- DescribeStorageCredential
+- SetUserGuideViewInfo
+- GetUserGuideViewInfos
+- ModifyConcurrencyRule
+- DescribeConcurrencyRule
+- CheckTool
+- GetWxKFDefaultInfo
+- GetAppInfoByWeChat
+- DescribeWxAuthorizeUrl
+- DescribeWxAuthorizeUrlResult
+- GetWxKFIdList
+- CheckWeComSecret
+- ListPackage
+- DescribeConcurrencyUsage
+- DescribeConcurrencyUsageGraph
+- ListAccount
+- ListPostpaidProduct
+- DescribeTokenUsage
+- DescribeCallStatsGraph
+- DescribeTokenUsageGraph
+- DescribeSearchStatsGraph
+- DescribePageStatsGraph
+- ListKnowledgeCapacity
+- TestDbSourceConnection
+- ListSourceTableNames
+- ListFeedback
+- DescribeFeedback
+- DeleteFeedback
+- DescribeAgentFeedback
+- DeleteAgentFeedback
+- ListAgentFeedback
+- GetAgentFeedback
+- AddWorkflowFeedback
+- UpdateWorkflowFeedback
+- DescribeWorkflowFeedback
+- DeleteWorkflowFeedback
+- ListWorkflowFeedback
+- ModifyPostpaidSwitch
+- ListPostpaidProduct
+- DescribeCountTrendList
+- DescribeCountList
+- DescribeStaticStats
+params_model_type:
+  intent_recognize: true
+  main_agent: true
+  normal_message: true
+  normal_message_non_general_knowledge: true
+permission_app_category:
+- app_type: knowledge_qa
+  logo: /adp/static/templates/adp/lke/app-icon-knowledge_qa.png
+  name: 知识库问答
+  permission_id: lkeRepository
+- app_type: summary
+  logo: /adp/static/templates/adp/lke/app-icon-summary.png
+  name: 知识摘要
+  permission_id: lkeSummary
+- app_type: classify
+  logo: /adp/static/templates/adp/lke/app-icon-classify.png
+  name: 标签提取
+  permission_id: lkeClassify
+products:
+  atomic:
+  - alias: Embedding
+    name: lke-text-embedding-v1
+    sub_biz_type: Embedding
+  - alias: 多轮改写
+    name: lke-query-rewrite-base
+    sub_biz_type: Rewrite
+  call_type:
+  - alias: 全部调用类型
+    name: AllCallType
+  - alias: 对话调用
+    name: KnowledgeQA
+  - alias: 文档生成问答
+    name: DocExtractQA
+  - alias: 应用评测
+    name: EvaluateTest
+  - alias: 角色指令一键优化
+    name: RoleCommands
+  - alias: 任务流程话术预览
+    name: TaskFlowPreview
+  model_name:
+  - alias: 精调知识大模型高级版
+    name: cs-normal-70b
+    sub_biz_type: KnowledgeQA
+  - alias: 精调知识大模型标准版
+    name: cs-normal
+    sub_biz_type: KnowledgeQA
+  - alias: 医学行业大模型标准版
+    name: medical-6b
+    sub_biz_type: KnowledgeQA
+  - alias: 金融行业大模型标准版
+    name: finance-13b
+    sub_biz_type: KnowledgeQA
+  - alias: 混元大模型标准版
+    name: hunyuan-13B
+    sub_biz_type: KnowledgeQA
+  - alias: 混元大模型高级版
+    name: hunyuan
+    sub_biz_type: KnowledgeQA
+  - alias: 混元大模型长文本版
+    name: hunyuan-standard-256K
+    sub_biz_type: KnowledgeQA
+qa_audit_switch: false
+sample_rule:
+  check_row: 100
+  excel_head:
+  - 测试样本语料
+  max_row: 10000
+  min_row: 1
+  question:
+    max_length: 2000
+    min_length: 1
+sec_api:
+  allow_outer: true
+  enable: false
+  unsafe_domains:
+  - adp-iaas-autocreate-4220-dev-1406902593.cos.ap-beijing.myqcloud.com
+  - hunyuanapi.woa.com
+  - 4220-dev.iaas.adp-private.com
+short_url_root_url: https://lke.cloud.tencent.com/s/
+short_url_scheme: cos
+smart_cate_msg_prompt: '下面的聚类中包含了多个含义相似的问题，请为这个聚类生成一个简洁、准确的聚类名称。输出要求：1.聚类名称长度不超过50个字。2.仅返回结果，不包含解释。
+  问题: .Questions'
+sms:
+  cloud:
+    biz_name: null
+    end_point: sms.internal.tencentcloudapi.com
+    sdk_appid: '1400912600'
+    secret_id: ${COS_SECRET_ID}
+    secret_key: ${COS_SECRET_KEY}
+    sign: 腾讯云
+    template_id: '2163664'
+    validity: '5'
+  qidian:
+    is_verify: 1
+    message: 手机验证码 %s，请尽快完成操作。验证码将于5分钟后失效，若非本人操作，请忽略。
+    record_flag: 1
+    signature: 28
+    type: 1
+    uin: 2355017619
+space:
+  corp_limit:
+    1747547736762744832: 1000
+  is_check_space_valid: true
+  limit: 20
+  space_name_length: 30
+sse_conn_options:
+  cmd_id: 72619
+  conn_url: https://wss.lke.cloud.tencent.com/v1/qbot/chat/experienceSse
+  mod_id: 192000065
+  name_space: Production
+storage:
+  cos_map:
+    offline:
+      app_id: ${COS_APP_ID}
+      bucket: ${COS_BUCKET}
+      credential_time: 10m
+      domain: ${COS_DOMAIN}
+      expire_time: 30m
+      polaris_namespace: Production
+      polaris_service: 1084865:196608
+      region: ${COS_REGION}
+      secret_id: ${COS_SECRET_ID}
+      secret_key: ${COS_SECRET_KEY}
+    realtime:
+      app_id: ${COS_APP_ID}
+      bucket: ${COS_BUCKET}
+      credential_time: 10m
+      domain: ${COS_DOMAIN}
+      expire_time: 30m
+      polaris_namespace: Production
+      polaris_service: 1084865:196608
+      region: ${COS_REGION}
+      secret_id: ${COS_SECRET_ID}
+      secret_key: ${COS_SECRET_KEY}
+  file_limit:
+    offline:
+    - size: 200
+      type_name: document_200
+      types:
+      - pdf
+      - doc
+      - docx
+      - ppt
+      - mhtml
+      - pptx
+      - wps
+      - ppsx
+    - size: 20
+      type_name: document_20
+      types:
+      - xlsx
+      - xls
+      - md
+      - txt
+      - csv
+      - html
+      - json
+      - log
+      - xml
+      - xmind
+    - size: 50
+      type_name: image
+      types:
+      - jpg
+      - png
+      - jpeg
+      - tiff
+      - bmp
+      - gif
+    - size: 5
+      type_name: zip
+      types:
+      - zip
+    - size: 2048
+      type_name: video
+      types:
+      - wmv
+      - 3gp
+      - avi
+      - f4v
+      - m4v
+      - mp4
+      - mpg
+      - ogv
+      - vob
+      - mov
+      - flv
+      - mkv
+      - rm
+      - rmvb
+      - mpeg
+      - webm
+    - size: 50
+      type_name: meida_50
+      types:
+      - mp3
+      - wav
+      - aac
+      - flac
+    realtime:
+    - size: 20
+      type_name: document
+      types:
+      - doc
+      - docx
+      - ppt
+      - pptx
+      - pdf
+      - txt
+      - xls
+      - xlsx
+      - md
+    - size: 20
+      type_name: document_md
+      types:
+      - md
+      - csv
+      - json
+    - security_white_list:
+        700000306554: 2160h
+        700000963993: 2160h
+        700001046587: 720h
+        700001617213: 2160h
+        700001667238: 720h
+        700001861322: 2160h
+        700001873366: 720h
+      size: 20
+      type_name: image
+      types:
+      - jpg
+      - png
+      - jpeg
+      - bmp
+      - webp
+    - size: 100
+      type: video
+      types:
+      - mp4
+      - mkv
+      - avi
+      - mov
+      - wmv
+    - size: 100
+      type: media
+      types:
+      - mp3
+      - wav
+      - pcm
+      - m4a
+      - arm
+      - aac
+      - flac
+    - size: 100
+      type_name: zip
+      types:
+      - zip
+  type: cos
+summary_prompt_default:
+- prompt_command: |-
+    根据下面对话，进行摘要
+    .SummaryRequireCommand
+    .Question
+  prompt_desc: 按默认的格式对输入的对话进行陈述性总结，适用客服会话小结场景
+  prompt_name: 对话总结
+  requirement: 1
+- prompt_command: |-
+    根据下面文本内容，进行摘要
+    要求：.SummaryRequireCommand
+    文本内容：.Question
+  prompt_desc: 自定义要求
+  prompt_name: 自定义要求
+  requirement: 2
+- prompt_command: |-
+    请基于以下对话生成简短摘要。
+    要求1. 简洁精炼，表达流畅  2.包含所有的关键信息  3.对复杂对话能做到有条理总结，要求不超过300字
+    .SummaryRequireCommand
+    .Question
+  prompt_desc: 按默认的格式对输入的对话按照客户诉求”、“客服回应”、“解决情况格式进行总结，适用快速阅读历史会话场景
+  prompt_name: 会话摘要
+  requirement: 3
+- prompt_command: |-
+    根据以下客服和用户之间的对话内容，请对该对话进行工单摘要和重要信息提炼。
+    .SummaryRequireCommand
+    .Question
+  prompt_desc: 按默认的格式对输入的对话进行总结和关键信息提炼，适用工单总结场景
+  prompt_name: 工单摘要
+  requirement: 4
+- prompt_command: |-
+    请对以下对话的内容进行总结。要求1.对各个话题进行分段 2.按话题要点生成摘要 3.最后给出待办项。
+    .SummaryRequireCommand
+    .Question
+  prompt_desc: 基于会议记录，话题要点和待办项
+  prompt_name: 会议摘要
+  requirement: 5
+- prompt_command: |-
+    请对以下文章内容进行总结。要求总结文章提纲
+    .SummaryRequireCommand
+    .Question
+  prompt_desc: 概述文章提纲
+  prompt_name: 文章概述
+  requirement: 6
+- prompt_command: |-
+    生成下文标题。
+    文章内容如下：.SummaryRequireCommand .Question
+  prompt_desc: 基于输入的内容生成标题
+  prompt_name: 内容标题
+  requirement: 7
+- prompt_command: |-
+    写一篇下面文章的笔记总结，要求包含标题内容，要点信息，关键时间和数字，总结中每句话必须要完整。
+    文章内容如下：.SummaryRequireCommand .Question
+  prompt_desc: 基于文章总结笔记内容，包括标题、要点及关键信息
+  prompt_name: 笔记总结
+  requirement: 8
+- prompt_command: |-
+    你是一个新闻工作者，需要给以下文章撰写摘要。要求包含新闻的中心思想，阐明时间、事件和关键信息，摘要长度限制在200字。
+    文章内容如下：.SummaryRequireCommand .Question
+  prompt_desc: 基于新闻内容，总结中心思想
+  prompt_name: 新闻摘要
+  requirement: 9
+task_fetch_num: 100
+task_fetch_period: 5s
+task_fetch_timeout: 5s
+task_prefix: admin:task
+tasks:
+  attribute_label_update:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 30m
+  check_audit:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 100
+    retry_wait_time: 1m
+    runners: 10
+    stopped_resume_time: 720h
+    timeout: 120m
+  clear_app_resource:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 100m
+  delete_space:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 3
+    stopped_resume_time: 720h
+    timeout: 180m
+  demo:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 10m
+  doc_delete:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_modify:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_to_index:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 30m
+  doc_to_qa:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 50
+    retry_wait_time: 1m
+    runners: 4
+    stopped_resume_time: 720h
+    timeout: 150m
+  embedding_upgrade:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 9999
+    retry_wait_time: 10m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 4h
+  excel_to_qa:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 30m
+  export:
+    batch: 3
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 10m
+  msg_smart_cate:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 180m
+  qa_delete:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 30m
+  release_collect:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 600m
+  release_success:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 600m
+  send_audit:
+    batch: 10
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 50
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 100m
+  test:
+    batch: 1
+    batch_size: 10
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 10
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 30m
+tianyu:
+  default_category:
+    high: '81004'
+    low: '81006'
+    middle: '81005'
+  default_policies:
+  - category: '81004'
+    desc: KeyDefaultContentSecurityHighDesc
+    name: KeyDefaultContentSecurityHigh
+    type: 1
+  - category: '81005'
+    desc: KeyDefaultContentSecurityMiddleDesc
+    is_default: true
+    name: KeyDefaultContentSecurityMiddle
+    type: 1
+  - category: '81006'
+    desc: KeyDefaultContentSecurityLowDesc
+    name: KeyDefaultContentSecurityLow
+    type: 1
+  endpoint: cms.internal.tencentcloudapi.com
+  keywords_content_max_length: 20
+  keywords_lib_name_max_length: 20
+  label_black_list:
+    image:
+    - 29999
+    - GeneratedContentRisk
+    text:
+    - 29999
+    - GeneratedContentRisk
+  label_order:
+  - Illegal
+  - 20006
+  - Terror
+  - 24001
+  - Porn
+  - 20002
+  - Sexy
+  - Abuse
+  - 20007
+  - Polity
+  - Teenager
+  - Value
+  - 28001
+  - Ad
+  - 20105
+  label_white_list:
+    image:
+    - Polity
+    - Porn
+    - Illegal
+    - Abuse
+    - Terror
+    - Sexy
+    - Teenager
+    - Value
+    - Ad
+    text:
+    - Polity
+    - Porn
+    - Illegal
+    - Abuse
+    - Terror
+    - Value
+  region: ${CONTENTSECURITY_REGION}
+  risk_responses:
+  - is_default: true
+    risk_input_response: KeyRiskResponseTypeSeriousInput
+    risk_output_response: KeyRiskResponseTypeSeriousOutput
+    risk_response_type: 1
+  - risk_input_response: KeyRiskResponseTypeMildInput
+    risk_output_response: KeyRiskResponseTypeMildOutput
+    risk_response_type: 2
+  - risk_input_response: KeyRiskResponseTypeLivelyInput
+    risk_output_response: KeyRiskResponseTypeLivelyOutput
+    risk_response_type: 3
+  secret_id: ${CONTENT_SECURITY_SECRET_ID}
+  secret_key: ${CONTENT_SECURITY_SECRET_KEY}
+tione:
+  region: ap-guangzhou
+  secret_id: ${COS_SECRET_ID}
+  secret_key: ${COS_SECRET_KEY}
+  service_role_name: ADP_QCSLinkedRoleInTIONE
+  sts_host: sts.test.tencentcloudapi.com
+  tione_enable_white: false
+  tione_host: tione.test.tencentcloudapi.com
+  tione_regions:
+  - ap-beijing
+  - ap-guangzhou
+  - ap-nanjing
+  - ap-shanghai
+  tione_white_uin:
+  - 700000306554
+trial:
+  app_max_char_size: 1000000
+  ban_permission_list:
+  - lkeRepository.config.output.questionClarify
+  - lkeClassify
+  - lkeClassify.config.tag
+  - lkeClassify.config.chat
+  - lkeClassify.config.basic
+  - lkeClassify.config.model.version
+  - lkeClassify.release.call.secret
+  - lkeClassify.release.call.reception
+  - lkeClassify.release.do
+  - lkeSummary
+  - lkeSummary.config.chat
+  - lkeSummary.config.basic
+  - lkeSummary.config.model.version
+  - lkeSummary.config.output.requirement
+  - lkeSummary.config.output.method
+  - lkeSummary.release.call.secret
+  - lkeSummary.release.call.reception
+  - lkeSummary.release.do
+  corp_app_quota: 1000
+  corp_max_char_size: 3000000
+  corp_max_token_usage: 500000
+  corp_period: 1440h
+  corp_token_quota: 100000
+  enable_white_list: false
+  white_list_key: ASW_INNER
+unsatisfied_reply_unselect_reason: 用户未选择
+user_avatar:
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_swan01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_tiger01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_tiger02.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_cat01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_cattle01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_dolphin01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_dragon01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_dragon02.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_flamingo01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_koala01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_monkey01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_owl01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_owl02.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_panda01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_penguin01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_rabbit01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_rabbit02.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_seal01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_sheep01.png
+- https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/public/avatar_squirrel01.png
+var_param_config:
+  api_param_valid_json_field_rex: ^[a-zA-Z][a-zA-Z0-9_\-]*$
+  custom_var_templates:
+  - var_id: 99999999999
+    var_name: VisitorBizId
+    var_type: STRING
+  secret_key: PbbmEmWsG3ScxZQj
+  system_var_templates:
+  - name: SYS.UserQuery
+    text: 本轮对话内容
+  - name: SYS.RewriteQuery
+    text: 多轮对话中本轮对话改写结果
+  - name: SYS.ChatHistory
+    text: 对话历史
+  - name: SYS.CurrentTime
+    text: 当前时间
+  - name: SYS.RequestId
+    text: 对话请求ID（API调用请求参数中的request_id）
+  - name: SYS.Memory
+    text: 长期记忆内容，开启长期记忆功能后可用
+  var_params_count_max: 1000
+  var_params_default_value_max: 20000
+  var_params_desc_text_max: 1000
+  var_params_text_max: 50
+vector_sync:
+  concurrent: 3
+  limit: 1000
+  time_before: 5m
+white_list_uin: null

@@ -1,0 +1,231 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    ti.cloud.tencent.com/resource-quota: unlimited
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  labels:
+    app: adp-agent-gateway
+    app.kubernetes.io/component: adp-agent-gateway
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  name: adp-agent-gateway
+  namespace: {{ .Release.Namespace }}
+spec:
+  {{- if eq .Values.global.clusterSize "minimal" }}
+  replicas: 1
+  {{- else if eq .Values.global.clusterSize "standard" }}
+  replicas: 2
+  {{- else }}
+  replicas: 3
+  {{- end }}
+  selector:
+    matchLabels:
+      app: adp-agent-gateway
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: adp-agent-gateway
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - adp-agent-gateway
+              topologyKey: kubernetes.io/hostname
+            weight: 1
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: GPUName
+                    operator: DoesNotExist
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: product
+                    operator: In
+                    values:
+                      - lke
+      terminationGracePeriodSeconds: 30
+      {{- if eq (include "needInitContainer" .) "true" }}
+      serviceAccountName: adp-reader
+      {{- end }}
+      initContainers:
+        {{- include "dependencyChecker.initContainer" . | nindent 8 }}
+      containers:
+        - name: adp-agent-gateway
+          # 与 adp-agent-secret-vault 共用镜像，COMPONENT=gateway 启动出口代理二进制。
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-agent-gateway").url "context" .) }}
+          imagePullPolicy: Always
+          env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
+            - name: COMPONENT
+              value: gateway
+            # 让容器在启动前把 /ca 下的 CA 注册为系统根。gateway 反代上游时若上游证书也由同一
+            # MITM CA 签发，不开这项会报 unknown authority。
+            - name: TRUST_EXTRA_CA_DIR
+              value: /ca
+            - name: HTTP_PORT
+              value: '8080'
+            - name: HTTPS_PORT
+              value: '8443'
+            # AGS ZeroProxy 已终止原始 HTTPS，向 upstream 输出明文 origin-form HTTP，
+            # 该端口承接后按 HTTPS 访问最终目标；不设此项时 gateway 取默认 8444。
+            - name: HTTPS_ORIGIN_PORT
+              value: '8444'
+            - name: CA_DIR
+              value: /ca
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            # Redis 与 adp-agent-secret-vault 同源（infra-credentials 的同一组 middleware 配置），
+            # gateway 必须读到 secret-vault 写入的 placeholder，不能指向别的实例。
+            - name: REDIS_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_REDIS_0_HOSTS
+            - name: REDIS_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_REDIS_0_PORT
+            - name: REDIS_ADDR
+              value: "$(REDIS_HOST):$(REDIS_PORT)"
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_REDIS_0_PASSWORD
+            - name: REDIS_DB
+              value: {{ .Values.gateway.redisDb | default "0" | quote }}
+            {{- $av := dig "agentRuntime" "agentSecretVault" dict (.Values.global | default dict) }}
+            # 与 adp-agent-secret-vault 取同一个 global.agentRuntime.agentSecretVault.aesKey，避免两侧密钥漂移
+            - name: AES_KEY
+              value: {{ required "global.agentRuntime.agentSecretVault.aesKey 未配置" (get $av "aesKey") | quote }}
+            - name: TTL_SECONDS
+              value: {{ .Values.gateway.ttlSeconds | default "7200" | quote }}
+            - name: LEAF_CERT_CACHE_SIZE
+              value: {{ .Values.gateway.leafCertCacheSize | default "8192" | quote }}
+            - name: GOMAXPROCS
+              value: {{ .Values.gateway.gomaxprocs | default "4" | quote }}
+            - name: GOMEMLIMIT
+              value: {{ .Values.gateway.gomemlimit | default "5GiB" | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+            - name: https-origin
+              containerPort: 8444
+              protocol: TCP
+          # /healthz 内含 Redis Ping；只用作 readiness（暂不接流量），
+          # liveness 用 TCP 探进程存活，避免 Redis 抖动把所有副本反复重启。
+          livenessProbe:
+            failureThreshold: 3
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 3
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTP
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 3
+          {{- if eq .Values.global.clusterSize "minimal" }}
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+            requests:
+              cpu: "125m"
+              memory: "512Mi"
+          {{- else if eq .Values.global.clusterSize "standard" }}
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+          {{- else }}
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+          {{- end }}
+          volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
+            - name: logs
+              mountPath: /data/log/
+              subPathExpr: $(POD_NAME)
+            - mountPath: /ca
+              name: ca
+              readOnly: true
+      restartPolicy: Always
+      volumes:
+        {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
+        - hostPath:
+            path: /data/ti-platform/log/adp-agent-gateway
+            type: DirectoryOrCreate
+          name: logs
+        - name: ca
+          secret:
+            # CA 由 common-config-map 统一写入（每环境一套，genCA + lookup 复用），
+            # 本 chart 不自建 Secret；挂载整个 Secret，LoadCA 读 /ca/tls.crt 与 /ca/tls.key。
+            secretName: adp-egress-ca
+            defaultMode: 0400

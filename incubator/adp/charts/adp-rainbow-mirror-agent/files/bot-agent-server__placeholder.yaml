@@ -1,0 +1,157 @@
+ADMIN_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+ADMIN_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+AGENT_CONFIG_SERVICE_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+AGENT_CONFIG_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+AGENT_CONFIG_V2_API_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9001
+AGENT_CONFIG_V3_INTERNAL_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9011
+AGENT_CONFIG_V3_MCP_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9012
+AGENT_DB_HOST: ${platform.components.database.main.hosts}
+AGENT_DB_PASSWORD: ${platform.components.database.main.password}
+AGENT_DB_PORT: ${platform.components.database.main.port}
+AGENT_DB_USER: ${platform.components.database.main.user}
+AGENT_EXEC_ENV_TARGET: ip://adp-agent-exec-env.${platform.profile.k8s_namespace}.svc.cluster.local:9000
+AGENT_FILE_SYSTEM_DOMAIN: http://adp-agent-file-system.${platform.profile.k8s_namespace}.svc.cluster.local:8080
+AGENT_FILE_SYSTEM_HTTP_TARGET: ip://adp-agent-file-system.${platform.profile.k8s_namespace}.svc.cluster.local:8080
+AGENT_FILE_SYSTEM_SIGN_KEY: b4ddc07e99589f2ce7eb4c27e6c927ca27252bfbb0b02997760e2e5a19d107a3
+AGENT_REDIS_HOST: ${platform.components.redis.main.hosts}
+AGENT_REDIS_PASSWORD: ${platform.components.redis.main.password}
+AGENT_REDIS_PORT: ${platform.components.redis.main.port}
+AGENT_SHORT_URL_CONFIG:
+  bucket: ''
+  domain: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/s
+  scheme: corpassistant
+  scheme_map:
+    adp-assistant-1300986092.cos.ap-guangzhou.myqcloud.com: corpassistant
+    adp-assistant-1300986092.cos.ap-guangzhou.tencentcos.cn: adpassistant
+    adp-oa-cos-1257943044.cos-internal.ap-guangzhou.tencentcos.cn: agsoa
+    agent-oa.adp-cos.com: agsoa
+    agent.adp-cos.com: adpassistant
+AGENT_TDSQL_HOST: ${platform.components.database.main.hosts}
+AGENT_TDSQL_PASSWORD: ${platform.components.database.main.password}
+AGENT_TDSQL_PORT: ${platform.components.database.main.port}
+AGENT_TDSQL_USER: ${platform.components.database.main.user}
+AI_GATEWAY_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+APP_EVALUATE_V2_INTERNAL_TARGET: ip://adp-app-evaluate.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+CHAT_MANAGE_TARGET: ip://adp-chat-manage.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+COMPONENTS_S3_COS_STSROLEARN: ${platform.components.object_storage.main.cos_sts_role_arn}
+COS_ACCESS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+COS_REGION: ${platform.components.object_storage.main.region}
+COS_SECRET_ID: ${platform.components.object_storage.main.access_key}
+COS_SECRET_KEY: ${platform.components.object_storage.main.secret_key}
+FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+INFOSEC_TARGET: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+KB_CONFIG_TARGET: ip://adp-kb-config.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+LIMITER_REDIS_HOST: ${platform.components.redis.main.hosts}
+LIMITER_REDIS_PASSWORD: ${platform.components.redis.main.password}
+LIMITER_REDIS_PORT: ${platform.components.redis.main.port}
+LOG_WRITER: galileo
+MEMORY_TARGET: ip://adp-app-memory.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+OBJECTSTORAGE_S3_STORAGE:
+  cos:
+    app_id: ${platform.components.object_storage.main.app_id}
+    assume_role:
+      duration_seconds: 43200
+      refresh_ahead_seconds: 300
+      role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+    bucket: ${platform.components.object_storage.main.bucket}
+    domain: ${platform.components.object_storage.main.cos_domain}
+    expire_time: 30m
+    region: ${platform.components.object_storage.main.region}
+    secret_id: ${platform.components.object_storage.main.access_key}
+    secret_key: ${platform.components.object_storage.main.secret_key}
+  cos_map:
+    default:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    offline:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    realtime:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    sandbox:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  type: cos
+PLATFORM_MANAGER_INTERNAL_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9099
+PLATFORM_METROLOGY_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+PLUGIN_CONFIG_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+PLUGIN_EXEC_TARGET: ip://adp-plugin-exec.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+PLUGIN_MCP_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8003
+RAINBOW_APP_ID: 3f090873-420d-4575-b9d2-cf6a72980a33
+RAINBOW_ENV_NAME: formal
+RESOURCE_GALLERY_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+RESOURCE_GALLERY_LOGIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+RESOURCE_SCHEDULE_TARGET: ip://adp-plugin-pod-schedule.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SANDBOX_URL: http://plugin-sandbox-mcp.${platform.profile.k8s_namespace}.svc.cluster.local:8000/lke/sandbox/sse
+SERVICE_ADMIN_TARGET: ip://adp-resource-gallery.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_AGENTEXECENV_TARGET: ip://adp-agent-exec-env.${platform.profile.k8s_namespace}.svc.cluster.local:9000
+SERVICE_AGENTFILESYSTEMHTTP_TARGET: ip://adp-agent-file-system.${platform.profile.k8s_namespace}.svc.cluster.local:8080
+SERVICE_AI_GATEWAY_API_TARGET: ip://adp-ai-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_API_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9001
+SERVICE_APP_ADMIN_PROXY_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_BOT_ADMIN_CONFIG_SERVER_API_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9092
+SERVICE_EXTERNAL_TARGET: ip://adp-time-scheduler.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_FINANCE_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_INFOSEC_TARGET: ip://adp-platform-content-moderation.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_INTERNAL_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9011
+SERVICE_LOGIN_TARGET: ip://adp-app-admin-proxy.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+SERVICE_MEMORYINNER_TARGET: ip://adp-app-memory.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_PLATFORM_CHARGER_API_TARGET: ip://adp-platform-charger.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SERVICE_PLATFORM_METROLOGY_API_TARGET: ip://adp-platform-metrology.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_PLUGINCONFIGAPI_TARGET: ip://adp-plugin-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_PLUGINEXEC_TARGET: ip://adp-plugin-exec.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+SERVICE_WIDGETCONFIGINNER_TARGET: ip://adp-widget-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SERVICE_WIDGET_VIEW_TARGET: ip://adp-markmap-service.${platform.profile.k8s_namespace}.svc.cluster.local:7001
+SERVICE_WORKFLOW_DM_HTTP_TARGET: ip://adp-workflow-exec.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+SHORT_URL_ADMIN_TARGET: ip://adp-app-shorturl.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+SUBAGENT_PROVIDER_CONFIG_CIPHER_KEY: ENC(cCg3NRDomJR2lOVON+vdgcwhfQDz5gKESj2sLRPyiZArNHAmNXSpPPmWESUHCz/L)
+TIME_SCHEDULER_EXTERNAL_TARGET: ip://adp-time-scheduler.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+UNSAFE_DOMAIN: ${platform.profile.endpoint.main_domain}
+WIDGET_CONFIG_INNER_TARGET: ip://adp-widget-config.${platform.profile.k8s_namespace}.svc.cluster.local:8001
+WIDGET_VIEW_HTTP_TARGET: ip://adp-markmap-service.${platform.profile.k8s_namespace}.svc.cluster.local:7001
+WORKFLOW_EXEC_HTTP_TARGET: ip://adp-workflow-exec.${platform.profile.k8s_namespace}.svc.cluster.local:8001

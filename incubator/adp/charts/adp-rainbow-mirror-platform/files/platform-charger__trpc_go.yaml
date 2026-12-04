@@ -1,0 +1,258 @@
+client:
+  filter:
+  - opentelemetry
+  service:
+  - name: mysql.finance.finance
+    target: dsn://${FINANCE_FINANCE_DB_USER}:${FINANCE_FINANCE_DB_PASSWORD}@tcp(${FINANCE_FINANCE_DB_HOST}:${FINANCE_FINANCE_DB_PORT})/${FINANCE_FINANCE_DB_NAME}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.finance.finance.slave
+    target: dsn://${FINANCE_FINANCE_SLAVE_DB_USER}:${FINANCE_FINANCE_SLAVE_DB_PASSWORD}@tcp(${FINANCE_FINANCE_SLAVE_DB_HOST}:${FINANCE_FINANCE_SLAVE_DB_PORT})/${FINANCE_FINANCE_SLAVE_DB_NAME}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mysql.finance.wedata
+    target: dsn://${FINANCE_WEDATA_DB_USER}:${FINANCE_WEDATA_DB_PASSWORD}@tcp(${FINANCE_WEDATA_DB_HOST}:${FINANCE_WEDATA_DB_PORT})/${FINANCE_WEDATA_DB_NAME}?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: mongodb.finance.finance
+    target: mongodb://${FINANCE_MONGO_USER}:${FINANCE_MONGO_PASSWORD}@${FINANCE_MONGO_HOSTS}
+    timeout: 5000
+  - name: redis.finance.finance
+    network: tcp
+    password: ${FINANCE_REDIS_PASSWORD}
+    protocol: redis
+    target: ip://${FINANCE_REDIS_HOST}/${FINANCE_REDIS_DB}
+    timeout: 800
+  - name: kafka.finance.finance.pay_producer
+    target: ${FINANCE_KAFKA_PAY_PRODUCER_TARGET}
+    timeout: 5000
+  - callee: cloud.trade.gateway.http
+    namespace: ${POD_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${CLOUD_TRADE_GATEWAY_HTTP_TARGET}
+    timeout: 5000
+  - callee: qcloud.measure.http
+    namespace: ${POD_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${QCLOUD_MEASURE_HTTP_TARGET}
+  - callee: trpc.SmartAssistant.ResourceManager.ManagerObj
+    namespace: ${POD_NAMESPACE}
+    timeout: 3000
+  - callee: trpc.measure.tpapi.common.http
+    namespace: ${POD_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${TRPC_MEASURE_TPAPI_HTTP_TARGET}
+  - callee: trpc.measure.openapi.resource.http
+    namespace: ${POD_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${TRPC_MEASURE_OPENAPI_HTTP_TARGET}
+  - callee: qcloud.account.http
+    network: tcp
+    protocol: http
+    target: ${QCLOUD_ACCOUNT_HTTP_TARGET}
+  - callee: qcloud.msg.queue.http
+    namespace: ${POD_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${QCLOUD_MSG_QUEUE_HTTP_TARGET}
+  - callee: trpc.KEP.bot_knowledge_config_server.Api
+    namespace: ${POD_NAMESPACE}
+    target: ${TRPC_KEP_BOT_KNOWLEDGE_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.kb_config.Api
+    namespace: ${POD_NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_ADP_KB_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.ocr_app.qps_order_server.OcrQpsOrder
+    namespace: ${POD_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    timeout: 5000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    namespace: ${POD_NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_KEP_BOT_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_admin_proxy.Api
+    namespace: ${POD_NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_ADP_APP_ADMIN_PROXY_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot_admin_config_server.Login
+    namespace: ${POD_NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_KEP_BOT_ADMIN_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${POD_NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_ADP_PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 6000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_V2_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: ${POD_NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_ADP_RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 20000
+  - callee: finance.dianshi.order
+    namespace: ${POD_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${FINANCE_DIANSHI_ORDER_TARGET}
+    timeout: 20000
+  - callee: finance.dianshi.voucher
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${FINANCE_DIANSHI_ORDER_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_charger.Finance
+    namespace: ${POD_NAMESPACE}
+    network: tcp
+    target: ${TARGET_FINANCE}
+    timeout: 300000
+  - callee: trpc.adp.platform_account.Internal
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_ACCOUNT_API_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.app_config.Api
+    namespace: ${NAMESPACE}
+    target: ${APP_CONFIG_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.app_config.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${APP_CONFIG_V2_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.kb_config.v2.Internal
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${KB_CONFIG_V2_INTERNAL_TARGET}
+    timeout: 3000
+  - callee: ioa.quota_svr
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${IOA_QUOTA_SVR_TARGET}
+    timeout: 10000
+global:
+  env_name: ${GLOBAL_ENV_NAME}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: finance
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - caller_skip: 3
+      formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  filter:
+  - recovery
+  - opentelemetry
+  - validation
+  - accesslog
+  - i18n-adp
+  - cos_rewrite
+  server: platform-charger
+  service:
+  - ip: ${POD_IP}
+    name: qbot.finance.finance.Finance
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 30000
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: qbot.finance.finance.Api
+    network: tcp
+    port: 9091
+    protocol: trpc
+    timeout: 10000
+  - filter:
+    - session
+    - permission
+    ip: ${POD_IP}
+    name: trpc.adp.platform_charger.v2.External
+    network: tcp
+    port: 9001
+    protocol: adp-capi
+    timeout: 10000

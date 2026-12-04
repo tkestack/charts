@@ -1,0 +1,266 @@
+client:
+  filter:
+  - cle-route-propagator
+  - debuglog
+  - opentelemetry
+  namespace: ${NAME_SPACE}
+  service:
+  - name: trpc.tcadp.memory.redis
+    target: redis://:${MEMORY_REDIS_PASSWORD}@${MEMORY_REDIS_HOST}:${MEMORY_REDIS_PORT}/${MEMORY_REDIS_DB}
+  - name: redis.lke.limiter
+    network: tcp
+    password: ${LIMITER_REDIS_PASSWORD}
+    protocol: redis
+    target: ip://${LIMITER_REDIS_HOST}:${LIMITER_REDIS_PORT}/4
+    timeout: 800
+  - name: trpc.tcadp.memory.tdsql
+    target: dsn://${MEMORY_TDSQL_USER}:${MEMORY_TDSQL_PASSWORD}@tcp(${MEMORY_TDSQL_HOST}:${MEMORY_TDSQL_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.tcadp.memory.mysql
+    target: dsn://${MEMORY_DB_USER}:${MEMORY_DB_PASSWORD}@tcp(${MEMORY_DB_HOST}:${MEMORY_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.tcadp.memory.mongo
+    target: mongodb://${MEMORY_MONGO_USER}:${MEMORY_MONGO_PASSWORD}@${MEMORY_MONGO_HOST}:${MEMORY_MONGO_PORT}/db_memory?authSource=admin
+    timeout: 30000
+  - name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 50000
+  - callee: trpc.adp.ai-gateway.api
+    namespace: ${NAME_SPACE}
+    network: tcp
+    protocol: http
+    target: ${AI_GATEWAY_TARGET}
+    timeout: 1800000
+  - callee: trpc.adp.app_admin_proxy.Login
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${SERVICE_APP_ADMIN_PROXY_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_admin_proxy.Api
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${SERVICE_APP_ADMIN_PROXY_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_content_moderation.Infosec
+    namespace: ${NAME_SPACE}
+    network: tcp
+    target: ${INFOSEC_TARGET}
+    timeout: 500
+  - callee: trpc.KEP.bot_admin_config_server.Login
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${SERVICE_BOT_ADMIN_CONFIG_SERVER_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${SERVICE_BOT_ADMIN_CONFIG_SERVER_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${PLATFORM_LOGIN_TARGET}
+    timeout: 6000
+  - callee: trpc.adp.platform_metrology.Api
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${SERVICE_PLATFORM_METROLOGY_API_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot-data-statistics-server.Api
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${SERVICE_BOT_DATA_STATISTICS_SERVER_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_charger.Api
+    namespace: ${NAME_SPACE}
+    network: tcp
+    target: ${SERVICE_API_TARGET}
+    timeout: 300000
+  - callee: trpc.adp.app_memory.MemoryInner
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${MEMORY_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot_memory_server.MemoryInner
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${MEMORY_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_charger.Finance
+    namespace: ${NAME_SPACE}
+    network: tcp
+    target: ${SERVICE_FINANCE_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${SERVICE_RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_config.Admin
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${APP_CONFIG_ADMIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_manager.Admin
+    namespace: ${NAME_SPACE}
+    protocol: trpc
+    target: ${SERVICE_ADMIN_TARGET}
+    timeout: 20000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 50000
+global:
+  env_name: ${ENV_NAME}
+  max_frame_size: 52428800
+  namespace: ${NAME_SPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  database:
+    redis:
+      default_timeout: 2000
+      idle_timeout: 60000
+      is_wait: true
+      max_active: 5000
+      max_idle: 200
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: memory
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      enable_servicerouter: true
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+    read_timeout: 3000
+    write_timeout: 60000
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  data_path: /app/data/
+  filter:
+  - recovery
+  - i18n-adp
+  - debuglog
+  - cle-route-propagator
+  - opentelemetry
+  - cos_rewrite
+  log_path: /app/logs/
+  server: app-memory
+  service:
+  - filter:
+    - session
+    - permission
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-memory-server.memory
+    network: tcp
+    port: 8000
+    protocol: trpc
+    server_async: true
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-memory-server.memoryInner
+    network: tcp
+    port: 8001
+    protocol: trpc
+    server_async: true
+  - filter:
+    - session
+    - permission
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-memory-server.memoryCAPI
+    network: tcp
+    port: 8002
+    protocol: adp-capi
+    server_async: true
+    timeout: 0
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-memory-server.longTermMemoryReport
+    network: 0 */13 * * * * ?scheduler=distributed&startAtOnce=1
+    port: 9001
+    protocol: timer
+    timeout: 3500000
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-memory-server.memorySummaryDreaming
+    network: 0 0 * * * * ?scheduler=distributed&startAtOnce=0
+    port: 9002
+    protocol: timer
+    timeout: 3500000

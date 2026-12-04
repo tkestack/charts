@@ -19,9 +19,10 @@ data:
         Title: '腾讯云小微',
         SubTitle: '腾讯云小微，通过自主研发的全栈 AI技术与各垂直行业领域相结合，从对话智能到情感智能，聚焦体验、效率与转化，支持企业服务和营销实现数智化转型升级。',
       },
+      TabTitle: '智能体开发平台',
       Iaas: true,
       multiModal: false,
-      RsaPublicKey: '',
+      RsaPublicKey: '{{ .Values.global.rsa.publicKey }}',
       chatFileUpload: false,
       minioPort: 30900,
       enableASRTTS: false,
@@ -33,7 +34,11 @@ data:
       MaxDocLen: 100,
       objectStorageAddr: 'https://obs.cn-east-3.myhuaweicloud.com',
       IsGenerateFromDoc: true,
-      proxyCos: {{ if .Values.global.components.s3.enableProxy }}true{{ else }}false{{ end }}
+      showTopLanguageSwitch: true,
+      proxyCos: {{ if .Values.global.components.s3.enableProxy }}true{{ else }}false{{ end }},
+      // 源 global.skill.analysisEnable（缺省 true）。不能用 | default true：
+      // sprig 的 default 把 false 当空值，部署方显式填的 false 会被吃掉，开关永远关不掉
+      analysisEnable: {{ $skill := (.Values.global.skill | default dict) }}{{ if hasKey $skill "analysisEnable" }}{{ if kindIs "invalid" $skill.analysisEnable }}true{{ else }}{{ $skill.analysisEnable | toJson }}{{ end }}{{ else }}true{{ end }}
     };
 
   nginx.conf: |
@@ -118,18 +123,43 @@ data:
             alias /web/html/manage/;
             try_files $uri $uri/ /adp/index.html;
           }
-          location /adp/cos/ {
+          # ^~：前缀命中后不再匹配正则，避免 cos 代理的图片等被下方静态资源正则截走
+          location ^~ /adp/cos/ {
             if ($cos_target_host !~* "^[a-zA-Z0-9-]+\.cos\.[a-zA-Z0-9-]+\.myqcloud\.com$") {
                 return 403;
             }
             proxy_pass        https://$cos_target_host$cos_target_uri$is_args$args;
             proxy_set_header  Host $cos_target_host;
           }
+          # PWA：历史版本注册的是带 hash 的 sw.<hash>.js，新镜像里已不存在：
+          # 返回 404（或兜底 HTML）时旧 SW 永远无法更新，会一直用旧缓存控制页面导致白屏。
+          # 转给当前 sw.js，让旧注册升级为新 SW 自愈（必须放在下方 PWA 正则之前）。
+          # ⚠️ 正则含 {} 必须加引号，否则 nginx 把 { 当作块开始，配置解析失败直接退出
+          location ~ "^/adp/sw\.[0-9a-f]{8}\.js$" {
+            rewrite ^ /adp/sw.js last;
+          }
+          # PWA：sw.js / manifest / index.html 禁止缓存，保证发版后 SW 能检查到更新并自动接管
+          # 文件不存在时直接 404，禁止 try_files 兜底成 index.html（否则旧 SW 更新检查拿到 HTML 会卡死）
+          location ~ ^/adp/(sw\.js|workbox-[^/]+\.js|manifest\.webmanifest|index\.html)$ {
+            alias /web/html/manage/$1;
+            add_header Cache-Control "no-cache, no-store, must-revalidate";
+            add_header Service-Worker-Allowed "/adp/";
+          }
+          # /adp/ 下的静态资源（构建产物，文件名带 hash 或固定名）：
+          # 文件不存在时直接返回 404，绝不兜底 index.html。
+          # 原因：SPA fallback 会把"资源缺失"（旧版本 chunk / 滚动发布间隙）伪装成 200 + text/html，
+          # Service Worker precache / 浏览器缓存会把这份 HTML 当 JS 存下来，导致持续白屏。
+          # 404 会让缓存层放弃这条响应，前端 chunk 加载失败逻辑也能正确触发刷新。
+          # 需放在 PWA 正则之后（sw.js 等由上方规则处理）。
+          location ~* ^/adp/(?<static_res>.+\.(js|mjs|css|woff2?|ttf|otf|png|jpe?g|gif|webp|svg|ico|webmanifest))$ {
+            alias /web/html/manage/$static_res;
+          }
           location /adp/ {
             alias /web/html/manage/;
             try_files $uri $uri/ /adp/index.html;
           }
-          location /adp/assets/static/ {
+          # ^~：/adp/assets/static/** 实际存放在 manage/static/ 下，必须优先于上方静态资源正则
+          location ^~ /adp/assets/static/ {
             alias /web/html/manage/static/;
           }
           location /preview/ {

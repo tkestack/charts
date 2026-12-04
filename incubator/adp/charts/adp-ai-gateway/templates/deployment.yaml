@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-ai-gateway
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -85,6 +85,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: ADP-CHANNEL-ID
               value: "1"
             - name: MKL_NUM_THREADS
@@ -126,48 +130,57 @@ spec:
           imagePullPolicy: Always
           command: ["/app/bin/ai-gateway", "-conf", "/app/conf/trpc_go.yaml"]
           name: adp-ai-gateway
+          startupProbe:
+            tcpSocket:
+              port: 9090
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
           livenessProbe:
-            failureThreshold: 3
-            initialDelaySeconds: 10
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 9090
+            httpGet:
+              path: /is_healthy/
+              port: 18888
+            periodSeconds: 10
             timeoutSeconds: 2
+            failureThreshold: 3
           readinessProbe:
-            failureThreshold: 3
-            initialDelaySeconds: 10
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 9090
+            httpGet:
+              path: /is_healthy/
+              port: 18888
+            periodSeconds: 5
             timeoutSeconds: 2
+            failureThreshold: 3
           {{- if eq .Values.global.clusterSize "minimal" }}
           resources:
             limits:
+              cpu: "1"
+              memory: "2Gi"
+            requests:
               cpu: "500m"
               memory: "1Gi"
-            requests:
-              cpu: "125m"
-              memory: "512Mi"
           {{- else if eq .Values.global.clusterSize "standard" }}
           resources:
             limits:
-              cpu: "500m"
-              memory: "1Gi"
+              cpu: "2"
+              memory: "4Gi"
             requests:
-              cpu: "250m"
-              memory: "512Mi"
+              cpu: "1"
+              memory: "2Gi"
           {{- else }}
           resources:
             limits:
-              cpu: "1"
-              memory: "1Gi"
+              cpu: "4"
+              memory: "8Gi"
             requests:
-              cpu: "500m"
-              memory: "512Mi"
+              cpu: "2"
+              memory: "4Gi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/logs
@@ -189,6 +202,12 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime
@@ -198,7 +217,7 @@ spec:
           name: logdata
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-ai-gateway
+            name: {{ .Release.Name }}-ai-gateway-cm
           name: config
 
         - configMap:

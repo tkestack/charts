@@ -1,0 +1,125 @@
+category_keys:
+- adp_knowledge_engine
+- office_doc
+- design_and_development
+- image_processing
+- audio_video
+- search_retrieval
+- ocr
+- medical_health
+- business_management
+- finance_tax_legal
+- human_resources
+- financial_services
+default_icon_url: ${DEFAULT_ICON_URL}
+default_skill_version: 1.0.0
+info_security_config:
+  is_xinan_audit: ${IS_XINAN_AUDIT}
+inner_notice:
+  webhook_enabled: true
+  webhook_urls: ${INNER_NOTICE_WEBHOOK_URLS}
+notice_text:
+  audit_content: 内置Skills均已通过平台安全检测，自定义Skills会在导入时进行平台安全检测
+  audit_subject: Skills安全审核提示
+  result_fail_tmpl: Skills“%s”审核失败，可能存在安全隐患
+  result_high_tmpl: Skills“%s”安全审核结果为“高危风险”，为保障安全性，不支持上架
+  result_risk_tmpl: Skills“%s”安全审核结果为“疑似风险”，需谨慎使用
+  result_subject: Skills安全审核结果
+  result_succ_tmpl: Skills“%s”已通过安全检测，未发现已知风险
+  share_approved_subject: 提交到企业共享Skill已通过
+  share_approved_tmpl: Skill【%s】提交到企业共享Skill被通过
+  share_rejected_subject: 提交到企业共享Skill被驳回
+  share_rejected_tmpl: Skill【%s】提交到企业共享Skill被驳回
+  share_scope_reference_subject: Skill企业共享范围修改失败
+  share_scope_reference_tmpl: Skill“%s”存在新的引用关系，无法修改企业共享范围。请解除引用关系后重试，或联系管理员处理
+  update_fail_tmpl: Skill“%s”更新失败，请稍后重试
+  update_subject: Skills更新结果
+  update_succ_tmpl: Skill“%s”更新成功
+skill_address_map: ${SKILL_ADDRESS_MAP}
+skill_analysis:
+  app_key: jztuhfsvulf02l38quofhz229i4nblbz
+  enable: ${SKILL_ANALYSIS_ENABLE}
+  endpoint: https://xti.qq.com/api/v3/ti
+  query_key_type: md5
+  retry_task: ${RETRY_TASK}
+  timeout: 5s
+skill_auto_upgrade:
+  batch_size: 20
+  dry_run: false
+  enable: false
+  hold_time: 10m
+  log_same_version: false
+  max_per_round: 100
+  sources:
+  - skillhub
+skill_config:
+  default_page_size: 20
+  forbidden_file_exts_whitelist_by_uin: ${FORBIDDEN_FILE_EXTS_WHITELIST_BY_UIN}
+  max_filter_values: 20
+  max_package_file_count: 300
+  max_package_size: 20971520
+  max_page_size: 100
+  max_skill_ids: 100
+  query_max_len: 128
+  sandbox_upload_concurrency: 8
+  skill_name_max_len: 64
+  skill_url_max_len: 1024
+skill_sandbox_cos_path_prefix: agent/custom
+skill_sandbox_mount_prefix: /adp/custom/skills
+skill_uin_whitelist:
+- '100020322809'
+- '100023059264'
+- '100048117974'
+skillhub:
+  api_key: ${SKILLHUB_API_KEY}
+  base_url: https://lightmake.site
+  client_user_id: adp-skill
+  timeout: 30s
+storage: ${STORAGE}
+task_config:
+  task_fetch_num: 10
+  task_fetch_period: 1s
+  task_fetch_timeout: 5s
+  task_prefix: skill-config
+  tasks:
+    export_skill_component:
+      fail_timeout: 30s
+      max_retry: 3
+      retry_wait_time: 5s
+      runners: 3
+      stopped_resume_time: 24h
+      timeout: 300s
+    import_skill_component:
+      fail_timeout: 30s
+      max_retry: 3
+      retry_wait_time: 5s
+      runners: 3
+      stopped_resume_time: 24h
+      timeout: 300s
+    work_buddy_skill_sync:
+      fail_timeout: 30s
+      max_retry: 3
+      retry_wait_time: 5s
+      runners: 1
+      stopped_resume_time: 24h
+      timeout: 1800s
+work_buddy_skill_sync:
+  base_backoff: 1s
+  base_url: https://api.copilot.tencent.com
+  concurrency: 5
+  crypto:
+    current_key_version: v1
+    keys:
+      v1: ${WORK_BUDDY_SYNC_CRYPTO_KEY_V1}
+  display_name:
+    fallback_hash_length: 10
+    hash_length: 6
+    max_attempts: 3
+    max_runes: 30
+  enable: true
+  max_attempts: 3
+  max_backoff: 4s
+  oauth_token_url: https://copilot.tencent.com/oauth2/token
+  request_timeout: 30s
+  result_preview_size: 10
+  uin_whitelist: ${WORK_BUDDY_SYNC_UIN_WHITELIST}

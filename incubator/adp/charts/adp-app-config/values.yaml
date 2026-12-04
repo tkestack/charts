@@ -1,6 +1,6 @@
 images:
   adp-app-config:
-    url: "{{ .Values.global.imageRegistry }}/tke-market/app-config:46_2607271712_stable_iaas_v4.0.3.0_f987d39e_private"
+    url: "{{ .Values.global.imageRegistry }}/tke-market/app-config:84_2612031938_stable_v4.2.2.0_iaas_8152c299_iaas"
 resources:
   limits:
     cpu: 1
@@ -10,3 +10,8 @@ resources:
     memory: 1Gi
 appName: adp-app-config
 replicas: 1
+# 跨服务反亲和：列表中的服务（按其 pod 的 app label 匹配）不应与本服务调度到同一 node，
+# 否则集群内走业务域名的流量会出集群再回环。采用软约束（preferred, weight=100），
+# 多节点集群尽量隔离，单节点集群不影响调度。后续新增目标直接追加列表项即可。
+podAntiAffinityTargets:
+  - adp-file-converter

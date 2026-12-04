@@ -1,8 +1,12 @@
 kind: ConfigMap
 apiVersion: v1
 metadata:
-  name: {{ .Release.Name }}-private-op
+  name: adp-private-op
   namespace: {{ .Release.Namespace }}
+# 正文由构建阶段 scripts/inject-configmap.py 从
+# servers/adp-private-op/config/domestic/ 注入，这里必须保持空壳骨架。
+# 不要在本文件预填配置内容：注入脚本的兜底分支会从 metadata 里的子串开始匹配，
+# 把 name / namespace 一起吃掉，产出没有名字的 ConfigMap，helm upgrade 会直接失败。
 data:
   trpc_go.yaml: |
     global: #全局配置
@@ -27,6 +31,41 @@ data:
           network: tcp
           protocol: http_no_protocol
           timeout: 2700000
+        - name: trpc.private.private-op.loki-tempo-mcp.mcp  # Loki/Tempo MCP SSE service
+          port: 8082
+          network: tcp
+          protocol: http_no_protocol
+          timeout: 0                                   # SSE 长连接，不设超时
+        - name: trpc.private.private-op.mysql-mcp.mcp  # MySQL MCP SSE service
+          port: 8083
+          network: tcp
+          protocol: http_no_protocol
+          timeout: 0                                   # SSE 长连接，不设超时
+        - name: trpc.private.private-op.redis-mcp.mcp  # Redis MCP SSE service
+          port: 8084
+          network: tcp
+          protocol: http_no_protocol
+          timeout: 0                                   # SSE 长连接，不设超时
+        - name: trpc.private.private-op.k8s-mcp.mcp  # Kubernetes 只读诊断 MCP SSE service
+          port: 8085
+          network: tcp
+          protocol: http_no_protocol
+          timeout: 0                                   # SSE 长连接，不设超时
+        - name: trpc.private.private-op.es-mcp.mcp  # Elasticsearch 只读查询 MCP
+          port: 8086
+          network: tcp
+          protocol: http_no_protocol
+          timeout: 0                                   # SSE 长连接，不设超时
+        - name: trpc.private.private-op.clickhouse-mcp.mcp  # ClickHouse 只读查询 / 报表导出 MCP
+          port: 8087
+          network: tcp
+          protocol: http_no_protocol
+          timeout: 0                                   # SSE 长连接，不设超时
+        - name: trpc.private.private-op.etcd-mcp.mcp  # etcd 只读 MCP
+          port: 8088
+          network: tcp
+          protocol: http_no_protocol
+          timeout: 0                                   # SSE 长连接，不设超时
     client: #客户端调用的后端配置
       namespace: {{ .Release.Namespace }}                          #针对所有后端的环境
       timeout: 2700000                                    #针对所有后端的请求最长处理时间
@@ -55,54 +94,62 @@ data:
         - name: trpc.private.private-op.db.monitor  # db_model_monitor_adp 模型巡检监控
           target: dsn://${INFRA_MIDDLEWARES_DB_0_USER}:${INFRA_MIDDLEWARES_DB_0_PASSWORD}@tcp(${INFRA_MIDDLEWARES_DB_0_HOST}:${INFRA_MIDDLEWARES_DB_0_PORT})/db_model_monitor_adp?charset=utf8mb4&parseTime=True&loc=Local
           timeout: 5000
+        - name: trpc.private.private-op.db.cleanup  # db_data_cleanup_adp 数据清理执行记录（adp-data-cleanup 写入）
+          target: dsn://${INFRA_MIDDLEWARES_DB_0_USER}:${INFRA_MIDDLEWARES_DB_0_PASSWORD}@tcp(${INFRA_MIDDLEWARES_DB_0_HOST}:${INFRA_MIDDLEWARES_DB_0_PORT})/db_data_cleanup_adp?charset=utf8mb4&parseTime=True&loc=Local
+          timeout: 5000
+        - name: trpc.private.private-op.db.skill  # db_llm_skill（仅内置数据导入导出直连使用）
+          target: dsn://${INFRA_MIDDLEWARES_DB_0_USER}:${INFRA_MIDDLEWARES_DB_0_PASSWORD}@tcp(${INFRA_MIDDLEWARES_DB_0_HOST}:${INFRA_MIDDLEWARES_DB_0_PORT})/db_llm_skill?charset=utf8mb4&parseTime=True&loc=Local
+          timeout: 5000
         - name: trpc.private.private-op.redis  # Redis 缓存
-          target: ip://${INFRA_MIDDLEWARES_REDIS_0_HOSTS}:${INFRA_MIDDLEWARES_REDIS_0_PORT}
+          target: ip://${INFRA_MIDDLEWARES_REDIS_0_HOSTS}:6379
           password: '${INFRA_MIDDLEWARES_REDIS_0_PASSWORD}'
           timeout: 800
         - name: trpc.private.private-op.redis.resource  # Redis 缓存 DB4（提供商模型缓存）
-          target: ip://${INFRA_MIDDLEWARES_REDIS_0_HOSTS}:${INFRA_MIDDLEWARES_REDIS_0_PORT}/4
+          target: ip://${INFRA_MIDDLEWARES_REDIS_0_HOSTS}:6379/4
           password: '${INFRA_MIDDLEWARES_REDIS_0_PASSWORD}'
           timeout: 800
         - name: trpc.private.private-op.redis.plugin  # Redis 缓存 DB13 (插件缓存)
-          target: ip://${INFRA_MIDDLEWARES_REDIS_0_HOSTS}:${INFRA_MIDDLEWARES_REDIS_0_PORT}/13
+          target: ip://${INFRA_MIDDLEWARES_REDIS_0_HOSTS}:6379/13
           password: '${INFRA_MIDDLEWARES_REDIS_0_PASSWORD}'
           timeout: 800
-        - name: trpc.smartservice.accessmanager.AccessManager 
+        - name: trpc.smartservice.accessmanager.AccessManager
           target: ip://adp-access-manager.{{ .Release.Namespace }}.svc.cluster.local:10001
           timeout: 3000
         - name: trpc.adp.platform_authenticator.Authenticator
           target: ip://adp-platform-authenticator.{{ .Release.Namespace }}.svc.cluster.local:9090
+          protocol: trpc
           timeout: 3000
+        - name: trpc.adp.skill_config.SkillConfigInner
+          target: ip://adp-skill-config.{{ .Release.Namespace }}.svc.cluster.local:8001
+          protocol: trpc
+          timeout: 30000
     plugins: #插件配置
-      log:
-        default:
-          - writer: console
-            level: info
+      log: #日志配置
+        default: #默认日志的配置，可支持多输出
+          - writer: console                           #控制台标准输出 默认
+            level: error                              #标准输出日志的级别
             caller_skip: 4
-            formatter: json
-            formatter_config:
-              time_cmt: "2006-01-02T15:04:05.999999999Z07:00"
-              time_key: time
-              level_key: level
-              name_key: name
-              caller_key: caller
-              message_key: message
-          - writer: file
-            level: info
-            caller_skip: 4
-            formatter: json
-            formatter_config:
-              time_cmt: "2006-01-02T15:04:05.999999999Z07:00"
-              time_key: time
-              level_key: level
-              name_key: name
-              caller_key: caller
-              message_key: message
-              stacktrace_key: stackTrace
+          - writer: file                              #本地文件日志
+            level: debug                               #本地文件滚动日志的级别
             writer_config:
-              filename: /app/logs/trpc.log
-              write_mode: 2
-              roll_type: size
-              max_size: 200
-              max_backups: 10
-              compress: false
+              filename: /app/logs/trpc.log    #本地文件滚动日志存放的路径
+              max_size: 100                             #本地文件滚动日志的大小 单位 MB
+              max_backups: 10                           #最大日志文件数
+              max_age: 7                                #最大日志保留天数
+              compress: false                          #日志文件是否压缩
+    es:
+      url: "http://${INFRA_MIDDLEWARES_ES_0_HOSTS}:${INFRA_MIDDLEWARES_ES_0_PORT}"
+      user: '${INFRA_MIDDLEWARES_ES_0_USER}'
+      password: '${INFRA_MIDDLEWARES_ES_0_PASSWORD}'
+      edit: false
+    clickhouse:
+      addr: "${INFRA_MIDDLEWARES_CLICKHOUSE_0_HOSTS}:${INFRA_MIDDLEWARES_CLICKHOUSE_0_PORT}"
+      user: '${INFRA_MIDDLEWARES_CLICKHOUSE_0_USER}'
+      password: '${INFRA_MIDDLEWARES_CLICKHOUSE_0_PASSWORD}'
+      database: db_adp   # 可选，默认库
+    etcd:
+      endpoints:
+        - "etcd.{{ .Release.Namespace }}.svc.cluster.local:2379"
+      username: ""       # etcd 开启 auth 时填写
+      password: ""
+      dial_timeout: 6   # 秒

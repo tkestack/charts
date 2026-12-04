@@ -1,0 +1,90 @@
+images:
+  otel-collector:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/otel-collector:amd64_202504081117"
+
+exporter:
+  clickhouse:
+    enable: true
+    ttl: 2
+    # is_cluster：TAD TCS CK 有 default_cluster 集群定义故为 true；
+    # 外置 CK（global.components.clickhouse）无该定义，必须保持 false，否则 ON CLUSTER 建表失败。
+    # 若外置 CK 是集群版且已配置集群定义，可改为 true
+    isCluster: true
+  es:
+    enable: false
+  prometheusRemoteWrite:
+    # 业务 metrics 落库链路：collector → remote_write → 集群内 tpstelemetry-prometheus
+    # （其启动参数已带 --web.enable-remote-write-receiver）。
+    # 2026-11-27 修复：TAD 侧默认关闭（当时无集群内接收端，metrics 仅打日志不落库），
+    # 导致 Grafana 业务监控看板（rpc_server_handled_total 等）无数据；迁移后默认开启。
+    enabled: true
+    endpoint: http://tpstelemetry-prometheus-headless.opentelemetry.svc:9090/api/v1/write
+
+resources:
+  collector:
+    great:
+      limits:
+        cpu: 4
+        memory: 16Gi
+      replicas: 3
+      requests:
+        cpu: 2
+        memory: 8Gi
+    large:
+      limits:
+        cpu: 4
+        memory: 8Gi
+      replicas: 3
+      requests:
+        cpu: 2
+        memory: 4Gi
+    medium:
+      limits:
+        cpu: 2
+        memory: 8Gi
+      replicas: 2
+      requests:
+        cpu: 1
+        memory: 4Gi
+    regular:
+      limits:
+        cpu: 1
+        memory: 4Gi
+      replicas: 2
+      requests:
+        cpu: 500m
+        memory: 1Gi
+  default:
+    great:
+      limits:
+        cpu: 4
+        memory: 16Gi
+      replicas: 2
+      requests:
+        cpu: 2
+        memory: 8Gi
+    large:
+      limits:
+        cpu: 4
+        memory: 8Gi
+      replicas: 2
+      requests:
+        cpu: 2
+        memory: 4Gi
+    medium:
+      limits:
+        cpu: 2
+        memory: 8Gi
+      replicas: 2
+      requests:
+        cpu: 1
+        memory: 4Gi
+    regular:
+      limits:
+        cpu: 1
+        memory: 2Gi
+      replicas: 1
+      requests:
+        cpu: 500m
+        memory: 1Gi
+
