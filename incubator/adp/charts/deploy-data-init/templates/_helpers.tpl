@@ -212,8 +212,12 @@ cross-up 公共环境变量（init / upgrade / post-upgrade 共用）
 # 保证与业务服务使用同一来源，避免 values.yaml 与 Secret 两处取值不一致。
 - name: KAFKA_BOOTSTRAP_SERVERS
   value: "$(KAFKA_HOST):$(KAFKA_PORT)"
+# 版本目录跟随 targetVersion（与 init/upgrade 计划同一口径），
+# 不再硬编码：4220 需要 initialization/kafka/v4.2.2.0/topics.csv
+# （含 oneid 事件/canal 同步、计量上报等新增 topic），硬编码 v4.0.3
+# 会导致新清单缺失、且老清单不在 4220 镜像中而整步跳过。
 - name: KAFKA_VERSION_DIR
-  value: "v4.0.3"
+  value: {{ .Values.targetVersion | quote }}
 {{- else }}
 - name: ENABLE_KAFKA
   value: "false"
