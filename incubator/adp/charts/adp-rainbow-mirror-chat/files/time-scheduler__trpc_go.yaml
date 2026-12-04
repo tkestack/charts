@@ -1,0 +1,164 @@
+client:
+  filter:
+  - opentelemetry
+  - cle-route-propagator
+  - chat-trace
+  service:
+  - name: tdsql.adp.time_scheduler
+    target: ${CLIENT_TIME_SCHEDULER_TDSQL_TARGET}
+  - callee: trpc.adp.chat_manage.Chat
+    network: tcp
+    target: ${CLIENT_CHAT_MANAGE_CHAT_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.chat_manage.http
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CHAT_MANAGE_HTTP_TARGET}
+    timeout: 5400000
+  - callee: trpc.adp.app_channel.Api
+    protocol: trpc
+    target: ${CLIENT_APP_CHANNEL_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.agent_config.AgentConfigApi
+    protocol: trpc
+    target: ${CLIENT_AGENT_CONFIG_SERVER_AGENTCONFIGAPI_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.resource_gallery.Admin
+    protocol: trpc
+    target: ${CLIENT_RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.platform_manager.Login
+    protocol: trpc
+    target: ${CLIENT_PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.app_channel.v2.Internal
+    protocol: trpc
+    target: ${CLIENT_APP_CHANNEL_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.workflow_config.WorkflowConfig
+    protocol: trpc
+    target: ${CLIENT_WORKFLOW_CONFIG_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.workflow_config.WorkflowConfigApi
+    protocol: trpc
+    target: ${CLIENT_WORKFLOW_CONFIG_TARGET_API}
+    timeout: 30000
+  - callee: trpc.adp.app_config.Admin
+    protocol: trpc
+    target: ${CLIENT_APP_CONFIG_ADMIN_TARGET}
+    timeout: 60000
+  stream_filter: null
+global:
+  namespace: ${TRPC_GO_GLOBAL_NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: time_scheduler
+        type: rainbow
+      default_lang: ${TRPC_GO_I18N_DEFAULT_LANGUAGE}
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  conf_path: /app/conf/
+  filter:
+  - recovery
+  - accesslog
+  - validation
+  - opentelemetry
+  - cle-route-propagator
+  - i18n-adp
+  - cos_rewrite
+  server: time-scheduler
+  service:
+  - filter:
+    - session
+    ip: ${POD_IP}
+    name: trpc.adp.time_scheduler.External
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 30000
+  - filter:
+    - session
+    ip: ${POD_IP}
+    name: trpc.adp.time_scheduler.ExternalCAPI
+    network: tcp
+    port: 9091
+    protocol: adp-capi
+    timeout: 30000
+  - ip: ${POD_IP}
+    name: trpc.adp.time_scheduler.Internal
+    network: tcp
+    port: 9092
+    protocol: trpc
+    timeout: 30000
+  - ip: ${POD_IP}
+    name: trpc.adp.time_scheduler.http
+    network: tcp
+    port: 9093
+    protocol: http
+    timeout: 30000

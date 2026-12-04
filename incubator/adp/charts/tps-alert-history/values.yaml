@@ -1,0 +1,14 @@
+images:
+  alert-history:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/vector:0.44.0-distroless-libc"
+  alert-history-init-clickhouse:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/alert-history-init-clickhouse:v1.0.0"
+
+# TPS 内部配置（客户侧无需配置；grafana 字段与 tps-otel-other 的保持一致）
+# ClickHouse 连接取自 global.components.clickhouse（外置中间件，复用专有云既有 CK）
+tps:
+  grafana:
+    rootPath: "o11y"
+    user: admin
+    # 明文密码（chart 内负责 base64；TAD 侧曾存 base64 值 bzExeQ==，对应明文 o11y）
+    password: "o11y"

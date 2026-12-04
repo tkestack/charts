@@ -1,0 +1,738 @@
+{{- /*
+adp-init-config 的 config.yaml = platform + services 两段。
+
+  platform  每个字段一行，表达式里直接写部署 values 的完整路径（.Values.global.<路径>），
+            对照 rainbow-gitops/iaas/global-values.yaml 就能核对来源，不用中间变量转手。
+            取不到的键用 | default <缺省> 兜底；values.yaml 里有一份 global 骨架（每段空 map），
+            所以链式取值不会因为部署方没填某一段而 nil pointer。
+            【派生】字段在同一行注释里写算法。中间件非敏感字段（components.*）直接取 global.components.*。
+            【引用】敏感字段不读 values，输出 ${<Secret key>}，operator 原样写入产物 CM，运行期由 configx
+            用 envFrom 注入的 infra-credentials 展开。对照表：rainbow-gitops/iaas/secret-refs.yaml。
+  services  业务方在《iaas 契约》services 段定义，由 `make init-config` 静态展开到下面的
+            `# >>> services` 区；值可以是字面量，也可以是 helm 表达式（渲染时求值）。
+
+格式函数（secretRef / hostOne / kafkaHosts / idStr / defaultTrue）在本文件末尾的 define 里。
+值一律经 toJson：手写 YAML 时由它负责加引号，避免形如时间戳的字符串被 operator 解析成时间类型。
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adp-init-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    adp.tencent.com/config-operator: "true"
+    adp.tencent.com/role: init
+data:
+  config.yaml: |
+    platform:
+      profile:
+        # 源 global.clusterSize（minimal / standard / recommended）
+        deploy_size: {{ .Values.global.clusterSize | default "" | toJson }}
+        # 源 global.lang_set
+        language: {{ .Values.global.lang_set | default "" | toJson }}
+        product_version: ""
+        k8s_namespace: {{ .Release.Namespace | toJson }}
+        # 专有云无文档解析引擎独立 namespace（assemble 无 kb-parse-engine），固定值
+        parse_engine_k8s_namespace: "adp-parse-engine"
+        license:
+          # 源 global.ti_license.appId / secretKey / privateKey
+          app_id: {{ .Values.global.ti_license.appId | default "" | toJson }}
+          secret_key: {{ .Values.global.ti_license.secretKey | default "" | toJson }}
+          private_key: {{ .Values.global.ti_license.privateKey | default "" | toJson }}
+        endpoint:
+          # 源 global.clb
+          main_domain: {{ .Values.global.clb | default "" | toJson }}
+          extra_domains: []
+          # 源 global.scheme（http / https）
+          scheme: {{ .Values.global.scheme | default "http" | toJson }}
+          # 【派生】供两个网关设置登录 Cookie 的 Secure 属性
+          secure: {{ eq (.Values.global.scheme | default "http") "https" | toJson }}
+          # 【派生】scheme 为 https → 443，否则 80
+          port: {{ if eq (.Values.global.scheme | default "http") "https" }}443{{ else }}80{{ end }}
+      components:
+        database:
+          main:
+            # 源 global.components.db.providerType
+            type: {{ .Values.global.components.db.providerType | default "" | toJson }}
+            # 源 global.components.db.vendor
+            provider: {{ .Values.global.components.db.vendor | default "" | toJson }}
+            # 源 global.components.db.host（数组或逗号分隔串）
+            hosts: {{ include "adp-init.hostOne" (list (.Values.global.components.db.host | default "") "global.components.db.host") | toJson }}
+            # 源 global.components.db.port
+            port: {{ .Values.global.components.db.port | default 3306 | toJson }}
+            # 【引用】infra-credentials
+            user: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_DB_0_USER" }}
+            # 【引用】infra-credentials
+            password: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_DB_0_PASSWORD" }}
+        redis:
+          main:
+            # 源 global.components.redis.vendor
+            provider: {{ .Values.global.components.redis.vendor | default "" | toJson }}
+            mode: ""
+            # 源 global.components.redis.hosts（数组或逗号分隔串）
+            hosts: {{ include "adp-init.hostOne" (list (.Values.global.components.redis.hosts | default "") "global.components.redis.hosts") | toJson }}
+            # 源 global.components.redis.port
+            port: {{ .Values.global.components.redis.port | default 6379 | toJson }}
+            user: ""
+            # 【引用】infra-credentials
+            password: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_REDIS_0_PASSWORD" }}
+            master_name: ""
+        elasticsearch:
+          main:
+            # 源 global.components.es.vendor
+            provider: {{ .Values.global.components.es.vendor | default "" | toJson }}
+            # 源 global.components.es.hosts（数组或逗号分隔串）
+            hosts: {{ include "adp-init.hostOne" (list (.Values.global.components.es.hosts | default "") "global.components.es.hosts") | toJson }}
+            # 源 global.components.es.port
+            port: {{ .Values.global.components.es.port | default 9200 | toJson }}
+            # 【引用】infra-credentials
+            user: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_ES_0_USER" }}
+            # 【引用】infra-credentials
+            password: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_ES_0_PASSWORD" }}
+        kafka:
+          main:
+            # 源 global.components.kafka.vendor
+            provider: {{ .Values.global.components.kafka.vendor | default "" | toJson }}
+            # 源 global.components.kafka.hosts + global.components.kafka.port（逐项拼 host:port）
+            hosts: {{ include "adp-init.kafkaHosts" (list (.Values.global.components.kafka.hosts | default "") (.Values.global.components.kafka.port | default 9092)) | toJson }}
+            # 源 global.components.kafka.port
+            port: {{ .Values.global.components.kafka.port | default 9092 | toJson }}
+            # 源 global.components.kafka.user
+            user: {{ .Values.global.components.kafka.user | default "" | toJson }}
+            # 源 global.components.kafka.password
+            password: {{ .Values.global.components.kafka.password | default "" | toJson }}
+            auth: ""
+        clickhouse:
+          main:
+            # 源 global.components.clickhouse.vendor
+            provider: {{ .Values.global.components.clickhouse.vendor | default "" | toJson }}
+            # 源 global.components.clickhouse.hosts（数组或逗号分隔串）
+            hosts: {{ include "adp-init.hostOne" (list (.Values.global.components.clickhouse.hosts | default "") "global.components.clickhouse.hosts") | toJson }}
+            # 源 global.components.clickhouse.http_port
+            http_port: {{ .Values.global.components.clickhouse.http_port | default 8123 | toJson }}
+            # 源 global.components.clickhouse.port（native 端口）
+            native_port: {{ .Values.global.components.clickhouse.port | default 9000 | toJson }}
+            # 【引用】infra-credentials
+            user: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLICKHOUSE_0_USER" }}
+            # 【引用】infra-credentials
+            password: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLICKHOUSE_0_PASSWORD" }}
+        object_storage:
+          main:
+            # 源 global.components.s3.providerType（专有云固定 cos）
+            type: {{ .Values.global.components.s3.providerType | default "cos" | toJson }}
+            # 源 global.components.s3.vendor
+            provider: {{ .Values.global.components.s3.vendor | default "" | toJson }}
+            # 【派生】cos.<region>.<domain>
+            endpoint: {{ printf "cos.%s.%s" (.Values.global.components.s3.cos.region | default "ap-beijing") (.Values.global.components.s3.cos.domain | default "myqcloud.com") | toJson }}
+            port: 443
+            scheme: "https"
+            # 源 global.components.s3.cos.bucket
+            bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+            # 【引用】infra-credentials（enableSts=true 时为空）
+            access_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+            # 【引用】infra-credentials（enableSts=true 时为空）
+            secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+            # 源 global.components.s3.cos.region
+            region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+            # 源 global.components.s3.cos.appId
+            app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+            disable_internal: false
+            use_path_style: false
+            # 源 global.components.s3.cos.domain
+            cos_domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+            # 源 global.components.s3.cos.subPath
+            cos_sub_path: {{ .Values.global.components.s3.cos.subPath | default "" | toJson }}
+            # 专有云固定为空（同 deploy-infos/infrastructure-template.yaml 的 ssmTag）
+            cos_ssm_tag: ""
+            # 源 global.components.s3.enableProxy（没填时为 true）
+            enable_proxy: {{ include "adp-init.defaultTrue" (list (.Values.global.components.s3 | default dict) "enableProxy") }}
+            # 源 global.components.s3.cos.enableSts
+            cos_enable_sts: {{ .Values.global.components.s3.cos.enableSts | default false | toJson }}
+            # 源 global.components.s3.cos.stsRoleArn
+            cos_sts_role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+            # 源 global.components.s3.cos.expireTime
+            cos_expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+            # 源 global.components.s3.cos.credentialTime
+            cos_credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+            # 【派生】同 endpoint
+            provider_endpoint: {{ printf "cos.%s.%s" (.Values.global.components.s3.cos.region | default "ap-beijing") (.Values.global.components.s3.cos.domain | default "myqcloud.com") | toJson }}
+            # 【派生】COS 内网接入点：dns://cos-internal.<region>.tencentcos.cn（同 inject-configmap.py 的 COS 分支）
+            access_target: {{ printf "dns://cos-internal.%s.tencentcos.cn" (.Values.global.components.s3.cos.region | default "ap-beijing") | toJson }}
+            # 【派生】同 access_target
+            cos_access_target: {{ printf "dns://cos-internal.%s.tencentcos.cn" (.Values.global.components.s3.cos.region | default "ap-beijing") | toJson }}
+            avatar_prefix: ""
+            parse_provider: "cos"
+            parse_protocol: "https"
+            # 【派生】COS 整块配置，下面 cos_map 的每个 key 内容完全相同（业务只读自己要的那个键）；
+            #   enableSts=true 时 secret_id / secret_key 为空；batchnum 只有 code-interpret 用。
+            # sts_endpoint 固定内网域名：专有云集群无公网出口，cos-sts-sdk 默认的
+            #   sts.tencentcloudapi.com 会 i/o timeout（bug 166994859）。与 deploy-infos/
+            #   infrastructure-template.yaml 的 assumeRole.stsEndpoint 同源、同值。
+            #   极少数有公网出口而无内网 STS 的客户，用 L4 adp-custom-config 按路径逐字段覆盖。
+            storage_config:
+              type: "cos"
+              # 【派生】<bucket>.cos.<region>.<domain>
+              video_domain: {{ printf "%s.cos.%s.%s" (.Values.global.components.s3.cos.bucket | default "") (.Values.global.components.s3.cos.region | default "ap-beijing") (.Values.global.components.s3.cos.domain | default "myqcloud.com") | toJson }}
+              cos_map:
+                # 源 global.components.s3.cos.*
+                default:
+                  app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                  bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                  region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                  domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                  expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                  credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                  secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                  secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                  sts_endpoint: "sts.internal.tencentcloudapi.com"
+                  assume_role:
+                    role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                    duration_seconds: 43200
+                    refresh_ahead_seconds: 300
+                offline:
+                  app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                  bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                  region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                  domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                  expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                  credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                  secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                  secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                  sts_endpoint: "sts.internal.tencentcloudapi.com"
+                  assume_role:
+                    role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                    duration_seconds: 43200
+                    refresh_ahead_seconds: 300
+                realtime:
+                  app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                  bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                  region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                  domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                  expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                  credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                  secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                  secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                  sts_endpoint: "sts.internal.tencentcloudapi.com"
+                  assume_role:
+                    role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                    duration_seconds: 43200
+                    refresh_ahead_seconds: 300
+                async:
+                  app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                  bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                  region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                  domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                  expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                  credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                  secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                  secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                  sts_endpoint: "sts.internal.tencentcloudapi.com"
+                  assume_role:
+                    role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                    duration_seconds: 43200
+                    refresh_ahead_seconds: 300
+                adp_default:
+                  app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                  bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                  region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                  domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                  expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                  credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                  secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                  secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                  sts_endpoint: "sts.internal.tencentcloudapi.com"
+                  assume_role:
+                    role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                    duration_seconds: 43200
+                    refresh_ahead_seconds: 300
+                fileparser:
+                  app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                  bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                  region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                  domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                  expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                  credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                  secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                  secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                  sts_endpoint: "sts.internal.tencentcloudapi.com"
+                  assume_role:
+                    role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                    duration_seconds: 43200
+                    refresh_ahead_seconds: 300
+                code-interpret:
+                  app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                  bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                  region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                  domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                  expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                  credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                  secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                  secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                  # 只有 code-interpret 这一条带 batchnum
+                  batchnum: 10
+                  sts_endpoint: "sts.internal.tencentcloudapi.com"
+                  assume_role:
+                    role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                    duration_seconds: 43200
+                    refresh_ahead_seconds: 300
+                sandbox:
+                  app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                  bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                  region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                  domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                  expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                  credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                  secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                  secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                  sts_endpoint: "sts.internal.tencentcloudapi.com"
+                  assume_role:
+                    role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                    duration_seconds: 43200
+                    refresh_ahead_seconds: 300
+              # 源 global.components.s3.cos.*（同 cos_map 的单条）
+              cos:
+                app_id: {{ include "adp-init.idStr" (.Values.global.components.s3.cos.appId | default "") | toJson }}
+                bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+                region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+                domain: {{ .Values.global.components.s3.cos.domain | default "myqcloud.com" | toJson }}
+                expire_time: {{ .Values.global.components.s3.cos.expireTime | default "3600s" | toJson }}
+                credential_time: {{ .Values.global.components.s3.cos.credentialTime | default "3600s" | toJson }}
+                secret_id: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+                secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+                sts_endpoint: "sts.internal.tencentcloudapi.com"
+                assume_role:
+                  role_arn: {{ .Values.global.components.s3.cos.stsRoleArn | default "" | toJson }}
+                  duration_seconds: 43200
+                  refresh_ahead_seconds: 300
+          sandbox:
+            # 专有云无独立沙箱桶：各项回退主存储（同私有化未配 sandboxstorage 的分支）
+            enabled: false
+            # 源 global.components.s3.providerType
+            type: {{ .Values.global.components.s3.providerType | default "cos" | toJson }}
+            provider: ""
+            # 【派生】同 object_storage.main.endpoint
+            endpoint: {{ printf "cos.%s.%s" (.Values.global.components.s3.cos.region | default "ap-beijing") (.Values.global.components.s3.cos.domain | default "myqcloud.com") | toJson }}
+            port: 443
+            scheme: "https"
+            # 源 global.components.s3.cos.bucket
+            bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+            # 【引用】infra-credentials（enableSts=true 时为空）
+            access_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID" }}{{ end }}
+            # 【引用】infra-credentials（enableSts=true 时为空）
+            secret_key: {{ if .Values.global.components.s3.cos.enableSts | default false }}{{ "" | toJson }}{{ else }}{{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY" }}{{ end }}
+            # 源 global.components.s3.cos.region
+            region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+            # 【派生】dns://cos.<region>.<domain>
+            public_endpoint: {{ printf "dns://cos.%s.%s" (.Values.global.components.s3.cos.region | default "ap-beijing") (.Values.global.components.s3.cos.domain | default "myqcloud.com") | toJson }}
+            # 【派生】同 object_storage.main.access_target
+            cos_access_target: {{ printf "dns://cos-internal.%s.tencentcos.cn" (.Values.global.components.s3.cos.region | default "ap-beijing") | toJson }}
+            # 未配独立沙箱桶：null，业务侧 dao 退化到主存储
+            storage_config: null
+        graph_database:
+          # 源 global.easygraph.enable
+          enabled: {{ .Values.global.easygraph.enable | default false | toJson }}
+          main:
+            provider: ""
+            type: ""
+            url: ""
+            # 源 global.easygraph.graphName
+            name: {{ .Values.global.easygraph.graphName | default "" | toJson }}
+            # 源 global.easygraph.credentials.username
+            user: {{ .Values.global.easygraph.credentials.username | default "" | toJson }}
+            # 源 global.easygraph.credentials.password
+            password: {{ .Values.global.easygraph.credentials.password | default "" | toJson }}
+        content_audit:
+          # 源 global.contentSecurity.auditSwitch
+          enabled: {{ .Values.global.contentSecurity.auditSwitch | default false | toJson }}
+          main:
+            # 源 global.contentSecurity.type
+            type: {{ .Values.global.contentSecurity.type | default "" | toJson }}
+            provider: ""
+            endpoint: ""
+            # 源 global.contentSecurity.appId
+            app_id: {{ include "adp-init.idStr" (.Values.global.contentSecurity.appId | default "") }}
+            # 源 global.contentSecurity.uin
+            uin: {{ include "adp-init.idStr" (.Values.global.contentSecurity.uin | default "") | toJson }}
+            # 源 global.contentSecurity.subUin
+            sub_account_uin: {{ include "adp-init.idStr" (.Values.global.contentSecurity.subUin | default "") | toJson }}
+            # 源 global.contentSecurity.bizType
+            biz_type: {{ .Values.global.contentSecurity.bizType | default "" | toJson }}
+            # 源 global.contentSecurity.tmsUrl
+            tms_url: {{ .Values.global.contentSecurity.tmsUrl | default "" | toJson }}
+            # 源 global.contentSecurity.imsUrl
+            ims_url: {{ .Values.global.contentSecurity.imsUrl | default "" | toJson }}
+            # 【引用】infra-credentials
+            secret_id: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CONTENTSECURITY_SECRETID" }}
+            # 【引用】infra-credentials
+            secret_key: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CONTENTSECURITY_SECRETKEY" }}
+            # 源 global.contentSecurity.region
+            region: {{ .Values.global.contentSecurity.region | default "" | toJson }}
+            # 源 global.contentSecurity.callbackUrl
+            callback_url: {{ .Values.global.contentSecurity.callbackUrl | default "" | toJson }}
+            # 天御各产品接入点：global 里填了键就用（空也照用），没有键取内网缺省
+            # 源 global.contentSecurity.imsEndpoint
+            ims_endpoint: {{ if hasKey (.Values.global.contentSecurity | default dict) "imsEndpoint" }}{{ .Values.global.contentSecurity.imsEndpoint | default "" | toJson }}{{ else }}{{ "ims.internal.tencentcloudapi.com" | toJson }}{{ end }}
+            # 源 global.contentSecurity.tmsEndpoint
+            tms_endpoint: {{ if hasKey (.Values.global.contentSecurity | default dict) "tmsEndpoint" }}{{ .Values.global.contentSecurity.tmsEndpoint | default "" | toJson }}{{ else }}{{ "tms.internal.tencentcloudapi.com" | toJson }}{{ end }}
+            # 源 global.contentSecurity.amsEndpoint
+            ams_endpoint: {{ if hasKey (.Values.global.contentSecurity | default dict) "amsEndpoint" }}{{ .Values.global.contentSecurity.amsEndpoint | default "" | toJson }}{{ else }}{{ "ams.internal.tencentcloudapi.com" | toJson }}{{ end }}
+            # 源 global.contentSecurity.vmEndpoint
+            vm_endpoint: {{ if hasKey (.Values.global.contentSecurity | default dict) "vmEndpoint" }}{{ .Values.global.contentSecurity.vmEndpoint | default "" | toJson }}{{ else }}{{ "vm.internal.tencentcloudapi.com" | toJson }}{{ end }}
+            text_check:
+              # 源 global.contentSecurity.disableContentCheck（缺省 true：没配=关闭内容检查）
+              enabled: {{ if eq (include "adp-init.defaultTrue" (list (.Values.global.contentSecurity | default dict) "disableContentCheck")) "true" }}false{{ else }}true{{ end }}
+              disabled: {{ include "adp-init.defaultTrue" (list (.Values.global.contentSecurity | default dict) "disableContentCheck") }}
+              biz_type: ""
+            image_check:
+              # 源 global.contentSecurity.disableImageCheck（缺省 true：没配=关闭图片检查）
+              enabled: {{ if eq (include "adp-init.defaultTrue" (list (.Values.global.contentSecurity | default dict) "disableImageCheck")) "true" }}false{{ else }}true{{ end }}
+              disabled: {{ include "adp-init.defaultTrue" (list (.Values.global.contentSecurity | default dict) "disableImageCheck") }}
+              biz_type: ""
+            text_model:
+              enabled: false
+      observability:
+        tps:
+          # 【派生】global.observability.apm.otlp 非空即视为开启
+          enabled: {{ not (empty (.Values.global.observability.apm.otlp | default "")) | toJson }}
+          # 【派生】开启为 1，否则 0
+          sampler_fraction: {{ if empty (.Values.global.observability.apm.otlp | default "") }}0{{ else }}1{{ end }}
+          # 【派生】关闭时不采集 body
+          trace_disable_body: {{ empty (.Values.global.observability.apm.otlp | default "") | toJson }}
+          # 源 global.observability.apm.otlp
+          otlp_endpoint: {{ .Values.global.observability.apm.otlp | default "" | toJson }}
+          # 源 global.observability.apm.registry
+          registry_endpoint: {{ .Values.global.observability.apm.registry | default "" | toJson }}
+          # 源 global.observability.apm.log_level
+          log_level: {{ .Values.global.observability.apm.log_level | default "info" | toJson }}
+          # 源 global.observability.apm.attributes.token
+          token: {{ .Values.global.observability.apm.attributes.token | default "" | toJson }}
+        prometheus:
+          # 源 global.observability.prometheus.enabled
+          enabled: {{ .Values.global.observability.prometheus.enabled | default false | toJson }}
+          # 源 global.observability.prometheus.host
+          host: {{ .Values.global.observability.prometheus.host | default "" | toJson }}
+          # 源 global.observability.prometheus.port
+          port: {{ .Values.global.observability.prometheus.port | default 8481 | toJson }}
+          # 源 global.observability.prometheus.path
+          path: {{ .Values.global.observability.prometheus.path | default "" | toJson }}
+          # 源 global.observability.prometheus.retentionPeriod
+          retention_period: {{ .Values.global.observability.prometheus.retentionPeriod | default "" | toJson }}
+        cls:
+          # 【预留】业务配置当前零引用。源 global.observability.cls.enabled
+          enabled: {{ .Values.global.observability.cls.enabled | default false | toJson }}
+          # 源 global.observability.cls.logsetId
+          logset_id: {{ .Values.global.observability.cls.logsetId | default "" | toJson }}
+          # 源 global.observability.cls.topicId
+          topic_id: {{ .Values.global.observability.cls.topicId | default "" | toJson }}
+      security:
+        platform_rsa:
+          # 【引用】infra-credentials
+          private_key: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_RSA_PRIVATEKEY" }}
+        # 源 global.weakPasswordList。缺省是字符串 "[]"（消费方按 JSON 文本解析），不是空数组
+        weak_password_list: {{ .Values.global.weakPasswordList | default "[]" | toJson }}
+        sec_api:
+          # 出站 HTTP 安全过滤（SSRF 防护）开关，源 global.secapi_enable
+          enabled: {{ .Values.global.secapi_enable | default false | toJson }}
+        # 统一凭证管理：凭证/敏感数据加密密钥池（扁平叶子），源 global.credential.*
+        credential:
+          # 源 global.credential.aes16_part1
+          aes16_part1: {{ .Values.global.credential.aes16_part1 | default "" | toJson }}
+          # 源 global.credential.aes16_part2
+          aes16_part2: {{ .Values.global.credential.aes16_part2 | default "" | toJson }}
+          # 源 global.credential.aes32（WorkBuddy Skill 同步加密密钥，32 字节 = AES-256）
+          aes32: {{ .Values.global.credential.aes32 | default "" | toJson }}
+      oneid:
+        # 源 global.oneid.issuer（OneID 网关，agent-portal-server 与 platform-account 共用）
+        issuer: {{ .Values.global.oneid.issuer | default "" | toJson }}
+        # 源 global.oneid.authorize_endpoint
+        authorize_endpoint: {{ .Values.global.oneid.authorize_endpoint | default "" | toJson }}
+      external_dependencies:
+        cloud_api:
+          enabled: false
+          # Q4：专有云腾讯云配置值相同，引用 contentSecurity 的密钥（不随 COS enableSts 置空）
+          secret_id: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CONTENTSECURITY_SECRETID" }}
+          secret_key: {{ include "adp-init.secretRef" "INFRA_MIDDLEWARES_CONTENTSECURITY_SECRETKEY" }}
+          # 源 global.components.s3.cos.region
+          region: {{ .Values.global.components.s3.cos.region | default "ap-beijing" | toJson }}
+          # 源 global.components.s3.cos.bucket
+          bucket: {{ .Values.global.components.s3.cos.bucket | default "" | toJson }}
+          # 源 global.contentSecurity.uin
+          uin: {{ include "adp-init.idStr" (.Values.global.contentSecurity.uin | default "") | toJson }}
+        wx_open:
+          enabled: false
+          # 源 global.wechat.componentAppId
+          component_app_id: {{ .Values.global.wechat.componentAppId | default "" | toJson }}
+          callback_host: ""
+          callback_uri: ""
+        wecom:
+          enabled: false
+          api_host: ""
+          api_scheme: ""
+          skip_tls_verify: false
+          ca_file: ""
+          ws_url: ""
+        adp_app_api:
+          enabled: false
+          api_key: ""
+        wsa:
+          enabled: false
+          api_key: ""
+        hunyuan:
+          enabled: false
+          # 源 global.modelServices.hunyuan.apiKey
+          api_key: {{ .Values.global.modelServices.hunyuan.apiKey | default "" | toJson }}
+        # D6 C2：源 global.thirdParty.*，1:1
+        oauth:
+          microsoft:
+            client_id: {{ .Values.global.thirdParty.microsoft.clientId | default "" | toJson }}
+            client_secret: {{ .Values.global.thirdParty.microsoft.clientSecret | default "" | toJson }}
+          sharepoint:
+            client_id: {{ .Values.global.thirdParty.sharepoint.clientId | default "" | toJson }}
+            client_secret: {{ .Values.global.thirdParty.sharepoint.clientSecret | default "" | toJson }}
+          googledrive:
+            client_id: {{ .Values.global.thirdParty.googledrive.clientId | default "" | toJson }}
+            client_secret: {{ .Values.global.thirdParty.googledrive.clientSecret | default "" | toJson }}
+            user_info_url: {{ .Values.global.thirdParty.googledrive.userInfoUrl | default "" | toJson }}
+            redirect_url: {{ .Values.global.thirdParty.googledrive.redirectUrl | default "" | toJson }}
+          notion:
+            client_id: {{ .Values.global.thirdParty.notion.clientId | default "" | toJson }}
+            client_secret: {{ .Values.global.thirdParty.notion.clientSecret | default "" | toJson }}
+          wechat:
+            app_id: {{ .Values.global.thirdParty.wechat.appId | default "" | toJson }}
+            app_secret: {{ .Values.global.thirdParty.wechat.appSecret | default "" | toJson }}
+      features:
+        agent:
+          sandbox:
+            # 【派生】global.agentRuntime.disabled 取反（缺省 false = 启用）
+            enabled: {{ not (.Values.global.agentRuntime.disabled | default false) | toJson }}
+            ags:
+              # 源 global.agentRuntime.disabled
+              disabled: {{ .Values.global.agentRuntime.disabled | default false | toJson }}
+              # 源 global.agentRuntime.vendor
+              vendor: {{ .Values.global.agentRuntime.vendor | default "tencent" | toJson }}
+              # 源 global.agentRuntime.stsRoleArn
+              sts_role_arn: {{ .Values.global.agentRuntime.stsRoleArn | default "" | toJson }}
+              instances:
+                claw:
+                  # 源 global.agentRuntime.instances.clawAgs.toolID
+                  tool_id: {{ .Values.global.agentRuntime.instances.clawAgs.toolID | default "" | toJson }}
+                smart_desk:
+                  # 源 global.agentRuntime.instances.smartDeskAgs.toolID
+                  tool_id: {{ .Values.global.agentRuntime.instances.smartDeskAgs.toolID | default "" | toJson }}
+                common:
+                  # 源 global.agentRuntime.instances.commonAgs.toolID
+                  tool_id: {{ .Values.global.agentRuntime.instances.commonAgs.toolID | default "" | toJson }}
+                  # 源 global.agentRuntime.instances.commonAgs.instanceID
+                  instance_id: {{ .Values.global.agentRuntime.instances.commonAgs.instanceID | default "" | toJson }}
+                  # 源 global.agentRuntime.instances.commonAgs.token
+                  token: {{ .Values.global.agentRuntime.instances.commonAgs.token | default "" | toJson }}
+              cfs:
+                # 源 global.agentRuntime.cfs.ip
+                ip: {{ .Values.global.agentRuntime.cfs.ip | default "" | toJson }}
+                # 源 global.agentRuntime.cfs.path
+                path: {{ .Values.global.agentRuntime.cfs.path | default "" | toJson }}
+              # 沙箱镜像所在仓库，源 global.imageRegistry（同现网 deploy-infos/platform-conf 的 repo.tke）
+              image_registry: {{ .Values.global.imageRegistry | default "ccr.ccs.tencentyun.com" | toJson }}
+              # 沙箱镜像仓库类型（AGS 创建沙箱的 ImageRegistryType），源 global.agentRuntime.imageRegistryType
+              image_registry_type: {{ .Values.global.agentRuntime.imageRegistryType | default "personal" | toJson }}
+              # 沙箱回连 agent-gateway 的地址，源 global.agentRuntime.agentGateway.clb.vip
+              gateway_host: {{ (((.Values.global.agentRuntime | default dict).agentGateway | default dict).clb | default dict).vip | default "" | toJson }}
+            env:
+              # 智能工作台沙箱生命周期（专有云无 global 来源，沿用 agent-exec-env 默认）
+              stop_paused_minutes: 60
+            agent_app:
+              # Claw 模式沙箱生命周期（专有云无 global 来源，沿用默认）
+              pause_backup_minutes: 30
+          # Claw 模式 FileVolume 共享存储（源 global.agentRuntime.fileVolume.*）
+          file_volume:
+            # 源 global.agentRuntime.fileVolume.enabled
+            enabled: {{ .Values.global.agentRuntime.fileVolume.enabled | default false | toJson }}
+            # 源 global.agentRuntime.fileVolume.environment（AFS 自有 Redis key 前缀 adp:<environment>:file-volume）
+            environment: {{ .Values.global.agentRuntime.fileVolume.environment | default "product" | toJson }}
+            # 源 global.agentRuntime.fileVolume.poolId
+            pool_id: {{ .Values.global.agentRuntime.fileVolume.poolId | default "cloud-agentcfs-01" | toJson }}
+            # 源 global.agentRuntime.fileVolume.agentCfsId（= AFS s3.bucket = AGS claw 挂载的 AgentCFS）
+            agent_cfs_id: {{ .Values.global.agentRuntime.fileVolume.agentCfsId | default "" | toJson }}
+            # 源 global.agentRuntime.fileVolume.volumeName（= AGS 沙箱工具挂载名，不能改）
+            volume_name: {{ .Values.global.agentRuntime.fileVolume.volumeName | default "file-volumes" | toJson }}
+            # 源 global.agentRuntime.fileVolume.endpoint
+            endpoint: {{ .Values.global.agentRuntime.fileVolume.endpoint | default "" | toJson }}
+            # 源 global.agentRuntime.fileVolume.region
+            region: {{ .Values.global.agentRuntime.fileVolume.region | default "ap-beijing" | toJson }}
+            # 源 global.agentRuntime.fileVolume.cfsEndpoint，缺省公网 cfs.tencentcloudapi.com。
+            #   无公网出口的环境（专有云/无网）必须在 overlay 里显式配成内网域名
+            #   cfs.internal.tencentcloudapi.com，否则 RG 的 DescribeUserQuota 会走公网而
+            #   ClientError.NetworkError 超时，云盘创建最终只报 4509708「云盘存储暂时不可用」。
+            {{- $fv := (((.Values.global | default dict).agentRuntime | default dict).fileVolume | default dict) }}
+            cfs_endpoint: {{ $fv.cfsEndpoint | default "cfs.tencentcloudapi.com" | toJson }}
+            # 源 global.agentRuntime.fileVolume.capacityHardLimitGib
+            capacity_hard_limit_gib: {{ .Values.global.agentRuntime.fileVolume.capacityHardLimitGib | default 100 | toJson }}
+            # 源 global.agentRuntime.fileVolume.fileHardLimit
+            file_hard_limit: {{ .Values.global.agentRuntime.fileVolume.fileHardLimit | default 100000 | toJson }}
+            # 【派生】源 global.agentRuntime.fileVolume.ticketKey / serviceKey（base64 编码的 32 字节），
+            # 未启用 FileVolume 时输出 ""；不再经 infra-credentials——RG 侧由 overlay 的
+            # placeholder.yaml 以 ${platform.features.agent.file_volume.*} 取用
+            ticket_key: {{ if .Values.global.agentRuntime.fileVolume.enabled }}{{ .Values.global.agentRuntime.fileVolume.ticketKey | default "" | toJson }}{{ else }}""{{ end }}
+            service_key: {{ if .Values.global.agentRuntime.fileVolume.enabled }}{{ .Values.global.agentRuntime.fileVolume.serviceKey | default "" | toJson }}{{ else }}""{{ end }}
+          # Agent 敏感凭证代理组件密钥（源 global.agentRuntime.agentSecretVault.*），
+          # 与 file_volume.ticket_key 同模式：不经 infra-credentials，直出值供
+          # overlay 的 placeholder.yaml 以 ${platform.features.agent.secret_vault.*} 取用；
+          # 三组件 Deployment 仍从 values 直读 env，两处同源不会漂移
+          secret_vault:
+            # 源 global.agentRuntime.agentSecretVault.aesKey（AES-256-GCM，hex 编码 32 字节）
+            # default dict 链式取值（同 ags.gateway_host）：父节点缺省或为 null 时兜底空串；
+            # 不用 dig——sprig dig 遇中间节点为 nil 仍报 interface conversion
+            aes_key: {{ (((.Values.global.agentRuntime | default dict).agentSecretVault | default dict).aesKey | default "") | toJson }}
+            # 源 global.agentRuntime.agentSecretVault.authSignKey（HMAC-SHA256，hex 编码 32 字节）
+            auth_sign_key: {{ (((.Values.global.agentRuntime | default dict).agentSecretVault | default dict).authSignKey | default "") | toJson }}
+        platform:
+          finance:
+            # 【派生】源 global.finance.disabled（没配时缺省 true）
+            disabled: {{ include "adp-init.defaultTrue" (list (.Values.global.finance | default dict) "disabled") }}
+            enabled: {{ if eq (include "adp-init.defaultTrue" (list (.Values.global.finance | default dict) "disabled")) "true" }}false{{ else }}true{{ end }}
+            search:
+              # 【派生】源 global.finance.search_disabled（没配时缺省 true）
+              disabled: {{ include "adp-init.defaultTrue" (list (.Values.global.finance | default dict) "search_disabled") }}
+              enabled: {{ if eq (include "adp-init.defaultTrue" (list (.Values.global.finance | default dict) "search_disabled")) "true" }}false{{ else }}true{{ end }}
+            report:
+              # 源 global.finance.report_disabled（没配时缺省 false）
+              disabled: {{ .Values.global.finance.report_disabled | default false | toJson }}
+              enabled: {{ not (.Values.global.finance.report_disabled | default false) | toJson }}
+          log_msg:
+            # 源 global.log_msg_read
+            read_from: {{ .Values.global.log_msg_read | default "db" | toJson }}
+          model_limit:
+            # 源 global.admin.qpm（各服务共用 lke 限流计数器，取值必须一致）
+            default_qpm: {{ .Values.global.admin.qpm | default 1000 | toJson }}
+            # 源 global.admin.tpm
+            default_tpm: {{ .Values.global.admin.tpm | default 10000000 | toJson }}
+          # 【派生】开了文档预览免鉴权（global.free_preview）才跳过这两个接口的权限校验
+          skip_perm_action: {{ if .Values.global.free_preview | default false }}{{ list "GetDocPreview" "DescribeRefer" | toJson }}{{ else }}{{ list | toJson }}{{ end }}
+        kb:
+          free_preview:
+            # 源 global.free_preview
+            enabled: {{ .Values.global.free_preview | default false | toJson }}
+          cloud_doc_parse:
+            # 专有云固定纯云文档解析（现网 adp-kb-config main.yaml 硬编码 true）
+            enabled: true
+        plugin:
+          code_interpreter:
+            # 【派生】按 global.clusterSize：minimal 2 / standard 5 / 其他 10（没填按 minimal）
+            min_pods: {{ if eq (.Values.global.clusterSize | default "minimal") "minimal" }}2{{ else if eq (.Values.global.clusterSize | default "minimal") "standard" }}5{{ else }}10{{ end }}
+        skill:
+          # Skill 包 XTI 安全扫描总开关，源 global.skill.analysisEnable（缺省 true）
+          analysis_enable: {{ include "adp-init.defaultTrue" (list (.Values.global.skill | default dict) "analysisEnable") }}
+        global:
+          # 源 global.custom_headers（数组，整字段引用保留类型）
+          custom_headers: {{ .Values.global.custom_headers | default (list) | toJson }}
+    # services 段由 rainbow-gitops/iaas 的 `make init-config` 从《iaas 契约》
+    # 仓库根 adp-init-config.yaml 的 services 生成（业务方在那里定义键和值，值可以写字面量，
+    # 也可以写 helm 表达式，渲染时由 helm 求值），不要手改这一段。
+    # >>> services
+    services:
+      agent-portal-server:
+        oneid:
+          # portal 在 OneID 的独立应用注册（端点见 platform.oneid，与 platform-account 的 cloudadp 应用不通用）
+          client_id: '{{ .Values.global.oneid.portal.client_id | default "" }}'
+          private_key_jwk: '{{ .Values.global.oneid.portal.private_key_jwk | default "" }}'
+          webhook_secret_key: '{{ .Values.global.oneid.portal.webhook_secret_key | default "" }}'
+          # 列表型配置的占位符须逐项引用（kustomize SequenceNode 约束）；契约里只能写字面量
+          # （加引号渲染出来是字符串，Go 侧是 int），现场不同走 adp-custom-config 覆盖。
+          super_admin_role_id: 8000000
+      platform-account:
+        oneid:
+          # platform-account 的 cloudadp 应用注册
+          # 客户端 ID（OneID 注册 /api/v1/apps 下发）
+          client_id: '{{ .Values.global.oneid.account.client_id | default "" }}'
+          # 租户 ID 与企业管理员 union_id（部署期由注册/admin-info 接口回填，默认空走兜底逻辑）
+          login_tenant_id: '{{ .Values.global.oneid.account.login_tenant_id | default "" }}'
+          corp_admin_union_id: '{{ .Values.global.oneid.account.corp_admin_union_id | default "" }}'
+          private_key_jwk: '{{ .Values.global.oneid.account.private_key_jwk | default "" }}'
+          webhook_secret_key: '{{ .Values.global.oneid.account.webhook_secret_key | default "" }}'
+      chat-manage:
+        chat_server:
+          max_concurrence: 10
+          tipwords_opt_hunyuan_version: ''
+        delete_data:
+          chat_server_retention_days: 30
+      kb-config:
+        doc_release_max_limit: 100
+        excel_char_size_limit: 1000000
+        qa_extract_model_name: cs-normal
+        similar_question_model_name: cs-normal
+        sync_vector_add_batch_size: 30
+        sync_vector_deleted_batch_size: 100
+      kb-retrieval:
+        delete_data:
+          retrieval_server_retention_days: 30
+        retrieval_config:
+          vector_recall_enable: true
+        vector_doc:
+          publish:
+            batch_add_vector_size: 10
+            embedding_batch_size: 6
+            image_embedding_batch_size: 5
+      plugin-config-server:
+        dbtype: ''
+        delete_data:
+          plugin_config_server_retention_minutes: 1440
+      plugin-exec-server:
+        doc_model_name_llm: cs-normal-70b
+        le_xiang_knowledge:
+          search_url: ''
+          token_url: ''
+        web_page_parse_model_name: cs-normal-70b
+      rag-exec:
+        rag_server:
+          workflow_config_model_name: ''
+      skill-config-server:
+        work_buddy_skill_sync:
+          uin_whitelist: []
+    # <<< services
+
+{{- /*
+下面的 define 只是格式函数，不参与输出：
+  hostOne      地址统一：数组或逗号分隔串 → 逗号分隔串；单地址组件填多个时渲染失败
+  kafkaHosts   kafka 的 host 列表逐项拼端口
+  idStr        ID 类字段（uin / appId）转字符串：helm 把数字读成 float64，先转 int64 免得变 1e+11
+  defaultTrue  缺省为 true 的开关：global 里没这个键、或值是 null 时取 true，部署方填的 false 保留
+*/ -}}
+{{/* 敏感叶子：输出对 infra-credentials key 的引用，运行期由 configx 展开。对照表见 rainbow-gitops/iaas/secret-refs.yaml */}}
+{{- define "adp-init.secretRef" -}}
+{{- printf "${%s}" . | toJson -}}
+{{- end -}}
+
+{{- define "adp-init.hostOne" -}}
+{{- $v := index . 0 | default "" -}}
+{{- if kindIs "slice" $v -}}
+{{- if gt (len $v) 1 -}}{{- fail (printf "%s 填了 %d 个地址，platform 里只支持 1 个" (index . 1) (len $v)) -}}{{- end -}}
+{{- join "," $v -}}
+{{- else -}}{{- regexReplaceAll "\\s*,\\s*" (trim (toString $v)) "," -}}{{- end -}}
+{{- end -}}
+
+{{- /* kafka：host 列表逐项拼端口。参数 (list <hosts 值> <port>) */ -}}
+{{- define "adp-init.kafkaHosts" -}}
+{{- $v := index . 0 | default "" -}}
+{{- $port := index . 1 | default 9092 -}}
+{{- $hosts := list -}}
+{{- if kindIs "slice" $v -}}{{- $hosts = $v -}}{{- else -}}{{- $hosts = compact (regexSplit "\\s*,\\s*" (trim (toString $v)) -1) -}}{{- end -}}
+{{- $out := list -}}
+{{- range $h := $hosts -}}{{- $out = append $out (printf "%v:%v" $h $port) -}}{{- end -}}
+{{- join "," $out -}}
+{{- end -}}
+
+{{- /* ID 类字段转字符串：helm 把 values 里的数字读成 float64，直接 toString 大数会变 1e+11，先转 int64 */ -}}
+{{- define "adp-init.idStr" -}}
+{{- if empty . -}}{{- "" -}}{{- else if or (kindIs "float64" .) (kindIs "int64" .) (kindIs "int" .) -}}{{- printf "%d" (int64 .) -}}{{- else -}}{{- toString . -}}{{- end -}}
+{{- end -}}
+
+{{- /* 缺省为 true 的开关：global 里没这个键、或值是 null 时取 true，部署方填的 false 保留。
+      参数 (list <所在 map> <键名>)，map 直接取 .Values.global.<段>（values.yaml 有骨架，不会是 nil） */ -}}
+{{- define "adp-init.defaultTrue" -}}
+{{- $m := index . 0 -}}
+{{- $k := index . 1 -}}
+{{- if hasKey ($m | default dict) $k -}}
+{{- $v := index $m $k -}}
+{{- if kindIs "invalid" $v -}}true{{- else -}}{{- toJson $v -}}{{- end -}}
+{{- else -}}true{{- end -}}
+{{- end -}}

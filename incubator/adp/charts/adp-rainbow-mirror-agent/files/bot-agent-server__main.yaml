@@ -1,0 +1,525 @@
+agent_model_map:
+  lke-deepseek-r1: lke-deepseek-r1-agent
+bot:
+  response_channel_size: 1000
+  timeout: 200
+clarification_tool_descriptions:
+  message_clarify_form: 向用户展示表单并收集文本信息。支持一次性填写一个或多个字段（单行/多行），用于补全任务所需的结构化输入。调用后会阻塞等待，直到用户提交表单后继续执行。
+  message_clarify_hybrid_form: 向用户展示混合表单并收集结构化信息。支持选择类与文本类控件在同一表单中组合使用（单选/多选/单行/多行/图片上传）。调用后会阻塞等待，直到用户提交表单后继续执行。
+  message_clarify_multi_choice: 向用户提出多选问题并等待回答。展示问题和选项列表，用户可以选择一个或多个答案，至少需要选择一项。适用于筛选条件、多维偏好、批量选择等需要多项选择的场景。调用后会阻塞等待，直到用户完成选择。
+  message_clarify_single_choice: 向用户提出单选问题并等待回答。展示问题和预定义选项列表，用户需从中选择一项。适用于方案确认、模式选择、参数配置等需要明确单一选择的场景。调用后会阻塞等待，直到用户完成选择。
+cloud_agent:
+  subagent_provider_config_cipher_key: ${SUBAGENT_PROVIDER_CONFIG_CIPHER_KEY}
+cloud_agent_prompt_environment:
+  os_version: Linux 6.6.69-cube.pvm.guest.005.x-g039db8913c80
+  platform: linux
+  shell: bash
+  timezone: Asia/Shanghai
+context_filter:
+  compressed_tool_message_length: 1024
+  disable: true
+  disable_app: []
+  history_tool_length_ratio: 0.3
+  older_message_truncate_threshold: 1024
+  older_message_truncated_length: 200
+  preserved_message_count: 100
+  token_ratio: 1.5
+  tool_message_truncate_threshold: 1024
+  tool_message_truncated_length: 512
+corp_assistant:
+  content_moderation:
+    web: false
+  sandbox_storage:
+    domain: ${AGENT_FILE_SYSTEM_DOMAIN}
+    file_token_expire_time: 24h
+    request_timeout: 10s
+    token_request_signature_key: ${AGENT_FILE_SYSTEM_SIGN_KEY}
+    token_ttl: 30m
+  short_url: ${AGENT_SHORT_URL_CONFIG}
+  tools:
+    fetch:
+      provider: ''
+      truncate: true
+    search:
+      provider: sougou
+      sougou:
+        action: SearchPro
+        assume_role:
+          role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+        end_point: wsa.internal.tencentcloudapi.com
+        max_cnt: 10
+        max_concurrency: 30
+        secret_id: ${COS_SECRET_ID}
+        secret_key: ${COS_SECRET_KEY}
+        service: wsa
+        version: '2025-05-08'
+current_state_sys: you should tackle the system's response now!
+current_state_user: you should take action to user's query now!
+ds_v4_react_uins: []
+executor_agent_default_model:
+  default_model_info:
+    Report Agent:
+      max_tokens: 32000
+      model_name: lke-deepseek-r1-0528-agent
+      temperature: 0.6
+      top_p: 0.95
+    Webpage Generation Agent:
+      max_tokens: 32000
+      model_name: lke-deepseek-r1-0528-agent
+      temperature: 0.6
+      top_p: 0.95
+  use_default_model: false
+executor_agent_limit:
+  private_memory_max_length: {}
+  public_memory_max_length:
+    lke-deepseek-r1-agent: 40000
+    lke-deepseek-v3-function-call: 20000
+executor_agent_tool_desc:
+  answer_directly:
+    plugin_desc: 1
+    plugin_name: 回复
+    procedure_title: 回复/Answer
+    tool_icon: /qbot/public/plugin_files/QQ%E6%B5%8F%E8%A7%88%E5%99%A8.png
+    tool_name: Answer
+  search:
+    plugin_desc: 1
+    plugin_name: 搜索
+    procedure_title: 搜索/WebSearch
+    tool_icon: /qbot/public/plugin_files/QQ%E6%B5%8F%E8%A7%88%E5%99%A8.png
+    tool_name: WebSearch
+  search_and_analyze:
+    plugin_desc: 1
+    plugin_name: 搜索总结
+    procedure_title: 搜索总结/WebSearchSummary
+    tool_icon: /qbot/public/plugin_files/QQ%E6%B5%8F%E8%A7%88%E5%99%A8.png
+    tool_name: WebSearchSummary
+  summary:
+    plugin_desc: 1
+    plugin_name: 总结
+    procedure_title: 总结/Summary
+    tool_icon: /qbot/public/plugin_files/QQ%E6%B5%8F%E8%A7%88%E5%99%A8.png
+    tool_name: Summary
+  todo_md:
+    plugin_desc: 1
+    plugin_name: 计划
+    procedure_title: 计划/Todo.md
+    tool_icon: /qbot/public/plugin_files/QQ%E6%B5%8F%E8%A7%88%E5%99%A8.png
+    tool_name: Todo.md
+executor_agent_tools:
+  answer_directly: '{"type":"function","function":{"name":"answer_directly","description":"Answer
+    directly for simple objective, and wait for user''s response","parameters":{"type":"object","properties":{"answer":{"type":"string","description":"your
+    complete and detailed and formatted answer to user, not a abstract"}},"required":["answer"]}}}'
+  deploy_file: '{"PluginId":"3de4a6c6-e055-4d78-9e09-c4410aee79e4","PluginName":"BangBox
+    MCP Server","IconUrl":"/qbot/public/plugin_files/QQ%E6%B5%8F%E8%A7%88%E5%99%A8.png","PluginType":2,"ToolId":"b91c7906-bec5-4b68-9435-c20012103014","ToolName":"deploy_file","ToolDesc":"This
+    tool uploads all files in the workspace to the COS server. You must invoke it
+    after all tasks are fully executed. Upon successful execution, it returns a list
+    of file paths (e.g., [\"sandbox/test/file1.txt\", \"sandbox/test/file2.jpg\"]).","Outputs":[{"Name":"result","Type":4,"SubParams":[{"Name":"content","Type":9,"SubParams":[{"Name":"type","AnalysisMethod":"COVER"},{"Name":"text","AnalysisMethod":"COVER"},{"Name":"data","AnalysisMethod":"COVER"},{"Name":"mimeType","AnalysisMethod":"COVER"},{"Name":"resource","Type":4,"SubParams":[{"Name":"uri","AnalysisMethod":"COVER"},{"Name":"mimeType","AnalysisMethod":"COVER"},{"Name":"text","AnalysisMethod":"COVER"},{"Name":"blob","AnalysisMethod":"COVER"}],"AnalysisMethod":"COVER"}],"AnalysisMethod":"COVER"},{"Name":"isError","Type":3,"AnalysisMethod":"COVER"}],"AnalysisMethod":"COVER"},{"Name":"error","Type":4,"SubParams":[{"Name":"code","Type":1,"AnalysisMethod":"COVER"},{"Name":"message","AnalysisMethod":"COVER"}],"AnalysisMethod":"COVER"}],"CreateType":2,"McpServer":{"McpServerUrl":"https://lke.testsite.woa.com/lke/sandbox/sse"},"CallingMethod":"NON_STREAMING","Plugin":null,"IsWorkflow":false,"WorkflowID":"","WorkflowName":"","PDLContent":"","APIInfo":"","Parameters":"","UserAdditionalConstraints":"","ToolType":""}'
+  search: '{"type":"function","function":{"name":"search","description":"Search web
+    info on a given query","parameters":{"type":"object","properties":{"query":{"type":"string","description":"The
+    query need to be searched.","default":"strategic query here"}},"required":["query"]}}}'
+  search_and_analyze: '{"type":"function","function":{"name":"search_and_analyze","description":"Perform
+    a search and analysis on a given query list","parameters":{"type":"object","properties":{"query":{"type":"string","description":"List[str],
+    the list of the five strategic sub-queries need to be searched and analyzed.","default":"[\"sub-query
+    1\", \"sub-query 2\", \"sub-query 3\", \"sub-query 4\", \"sub-query 5\"]"}},"required":["query"]}}}'
+  summary: '{"type":"function","function":{"name":"summary","description":"Summary
+    web info on a given search result","parameters":{"type":"object","properties":{"result":{"type":"string","description":"The
+    result need to be summary.","default":"strategic result here"}},"required":["result"]}}}'
+  task_done: '{"type":"function","function":{"name":"task_done","description":"Call
+    this tool when the task has been done by the history tools listed in <history_tool_call>.
+    Note: DO NOT output any other text."}}'
+  todo_md: '{"type":"function","function":{"name":"todo_md","description":"Call this
+    tool to show todo.md"}}'
+file_trim_signs:
+- '> Chapter'
+finance:
+  disabled: true
+  report_disabled: false
+  search_disabled: true
+function_call_model_names:
+- lke-deepseek-v3.2
+- Deepseek/deepseek-v3.2
+- OpenAI/wgSBBhqM
+- TCADP/glm-5
+- TCADP/glm-5.1
+- TCADP/glm-5.2
+- TCADP/glm-5.0-turbo
+- TCADP/kimi-k2.6
+- TCADP/minimax-m2.7
+global_timeout: 1800
+infosec:
+  disable_content_check: true
+is_private: true
+kb_agent_config:
+  default_example: |-
+    # 例1
+    <用户问题>
+    历年来，航空轮胎的起草人有谁呀？
+    </用户问题>
+    <历史记录>
+    无
+    </历史记录>
+    <检索辅助机器人>
+    Thought: 需要检索历年来，航空轮胎的起草人有谁。
+    Action: KnowledgeRetrievalAnswer
+    Action Input: {"Query": "GB 9745-1995的起草人有谁"}
+    </检索辅助机器人>
+
+    # 例2
+    <用户问题>
+    历年来，航空轮胎的起草人有谁呀？
+    </用户问题>
+    <历史记录>
+    检索步骤1: Thought: 需要检索历年来，航空轮胎的起草人有谁。
+    Action: KnowledgeRetrievalAnswer
+    Action Input: {"Query": "GB 9745-1995的起草人有谁"}
+    Action Output: {"response": "GB 9745-1995的起草人有：盛保信、长庆曾、王慧宁。", "source_file": ["doc_1"]}
+    </历史记录>
+    <检索辅助机器人>
+    Thought: 需要继续检索其他年份，航空轮胎的起草人
+    Action: BoundedKnowledgeQA
+    Action Input: {"Query": "GB 9745-2009的起草人有谁呢？", "Filters": [{"DocId":"doc_2"}]}
+    </检索辅助机器人>
+
+    # 例3
+    <用户问题>
+    历年来，航空轮胎的起草人有谁呀？
+    </用户问题>
+    <历史记录>
+    检索步骤1: Thought: 需要检索历年来，航空轮胎的起草人有谁。
+    Action: KnowledgeRetrievalAnswer
+    Action Input: {"Query": "GB 9745-1995的起草人有谁啊？"}
+    Action Output: {"response": "GB 9745-1995的起草人有：盛保信、长庆曾、王慧宁。", "source_file": ["doc_1"]}
+
+    检索步骤2: Thought: 需要继续检索其他年份，航空轮胎的起草人
+    Action: BoundedKnowledgeQA
+    Action Input: {"Query": "GB 9745-2009的起草人有谁呢？", "Filters": [{"DocId":"doc_2"}]}
+    Action Output: {"response": "GB 9745-2009的起草人有：邓海燕、周碧蓉、张虹、齐立平。", "source_file": ["doc_2"]}
+    </历史记录>
+    <检索辅助机器人>
+    Thought: 需要整理信息，回答用户。
+    Action: task_completed
+    Action Input: {"final_answer":"- GB 9745-1995的起草人有：盛保信、长庆曾、王慧宁。\n- GB 9745-2009的起草人有：邓海燕、周碧蓉、张虹、齐立平。", "source_file": ["doc_1", "doc_2"]}
+    </检索辅助机器人>
+  sys_request:
+  - 要聪明、高效，尽量少的在数据库中检索。不要重复历史思考过程中调用，相同的调用总是会返回相同的结果。
+  - 根据历史动作，确定当前任务处理的进度，然后决定下一步检索什么。
+  - 如果你认为任务已经完成，并且不需要再次执行任务，则需要调用"task_completed"工具。适当提炼思考过程，让最终答案具备可读性。
+  - 如果你认为任务无法通过检索数据库解决，则需要调用"task_completed"工具，告知用户无法完成，并把你的思考过程和结果返回给用户。
+  - 每次只能调用一个工具，且只能调用一组参数。如果需要使用某个工具，应该仔细阅读说明以确保参数正确。不需要实际调用该工具，只需确定要使用哪个工具。只能使用给定的工具，不要使用不存在的工具。
+  - 不要使用相同参数调用同一个工具。更改工具参数，直到解决当前问题。
+  - 每个命令都有成本，因此要聪明而高效。力求以最少的步骤完成任务。
+  - 与数据库相关的问题，要优先自行生成SQL语句，然后调用SQLExecutor工具得到结果。
+  - 如果数据库中查询值返回为空值，统计的时候忽略空值。
+  - 使用SQLExecutor，一次仅能指定一个数据表，执行一条SQL语句。
+  - 如果SQLExecutor返回为空，请首先检查自己的SQL语句是否正确，不要反复执行相同的SQL语句；尝试用不同的SQL语句访问结果。
+  - |
+    你的输出需要严格遵守以下格式，不要附加其他信息，仅替换“<>”中的内容:
+    Thought: <a short thought about what to do next, in Chinese>
+    Action: <tool name>
+    Action Input: <tool args in JSON format and MUST BE JSON FORMAT>
+  task_completed: '{"type":"function","function":{"name":"task_completed","description":"The
+    task has been completed and returns the final detailed answer to the user","parameters":{"type":"object","properties":{"final_answer":{"type":"string","description":"your
+    complete and detailed and formatted answer to user, not a abstract"},"source_file":{"type":"array","items":{"type":"string"},"description":"relevant
+    source file ids used in the process of answering the question"}},"required":["final_answer","source_file"]}}}'
+  task_done: ' {"type":"function","function":{"name":"task_done","description":"Call
+    this tool when you have completed the task or when the task cannot be completed.","parameters":{"type":"object","properties":{"success":{"type":"boolean","description":"Whether
+    the task is finished or not. Return False if you cannot finish the task."},"final_response":{"type":"string","description":"Provide
+    a comprehensive final response to user using the same language as the user. If
+    the task is successfully completed, return the full execution result. If the task
+    fails, summarize the reasons for the failure and offer possible solutions if possible."},"source_file":{"type":"array","items":{"type":"string"},"description":"relevant
+    source file ids used in the process of answering the question"}},"required":["success","final_response","source_file"]}}}'
+  tool_tmpl: |-
+    {{- range .}}{{.Idx }}. "{{ .Name }}": {{ .Desc }}. Args: {{ .Args }}
+
+    {{ end }}
+legacy_model_names:
+- Deepseek/deepseek-v3.2
+- Deepseek/deepseek-v3.2-vip
+- OpenAI/wgSBBhqM
+- lke-deepseek-v3.2-function-call
+- TCADP/glm-5
+- TCADP/glm-5.1
+- TCADP/glm-5.2
+- TCADP/glm-5.0-turbo
+- TCADP/kimi-k2.5
+- TCADP/kimi-k2.6
+- TCADP/minimax-m2.5
+- TCADP/minimax-m2.7
+- Hunyuan/hy3-preview
+- Youtu/youtu-agent
+- Youtu/youtu-mrc-pro-vip
+- Volcengine/doubao-1-5-vision-pro-32k-250115
+limiter:
+  default_corp_limit: 200
+  enable: true
+  limit_buffer: 5
+  report_judge_length: 100
+  time_period: 1
+main_agent_tools:
+  answer_directly: '{"type":"function","function":{"name":"answer_directly","description":"Answer
+    directly for simple objective, and wait for user''s response","parameters":{"type":"object","properties":{"answer":{"type":"string","description":"your
+    complete and detailed and formatted answer to user, not a abstract"}},"required":["answer"]}}}'
+  ask_user: '{"type":"function","function":{"name":"ask_user","description":"Ask user
+    for missing information","parameters":{"type":"object","properties":{"question":{"type":"string","description":"the
+    question or missing information you want to ask the user, DO NOT ask the same
+    question as the user''s question"}},"required":["question"]}}}'
+  task_completed: '{"type":"function","function":{"name":"task_completed","description":"The
+    task has been completed and returns the final detailed answer to the user","parameters":{"type":"object","properties":{"final_answer":{"type":"string","description":"your
+    complete and detailed and formatted answer to user, not a abstract"}},"required":["final_answer"]}}}'
+  task_done: '{"type":"function","function":{"name":"task_done","description":"Call
+    this tool when you have completed the task or when the task cannot be completed.","parameters":{"type":"object","properties":{"success":{"type":"boolean","description":"Whether
+    the task is finished or not. Return False if you cannot finish the task."},"final_response":{"type":"string","description":"Provide
+    a comprehensive final response to user using the same language as the user. If
+    the task is successfully completed, return the full execution result. If the task
+    fails, summarize the reasons for the failure and offer possible solutions if possible."}},"required":["success","final_response"]}}}'
+max_iterations: 30
+max_tool_response: 40960
+mcp_unsafe_domain:
+- qbmanusmcp.woa.com
+- aitool.woa.com
+- qgamedevflow.woa.com
+- tcum.woa.com
+- qbmanusmcp.testsite.woa.com
+- mcp.pubnet.woa.com
+- market-agent-mcp.testsite.woa.com
+plan_max_iterations_config:
+  max_plan_iterations: 50
+  max_subtask_iterations: 20
+  max_task_iterations: 50
+plan_timeout_config:
+  plan_execute_timeout: 5100
+  subtask_execute_timeout: 1200
+  task_execute_timeout: 3600
+procedure:
+  thinking_model: 调用思考模型
+  tool_call: 调用%s
+prompt_version_uin_overrides:
+  '100048803343':
+    agent_fc_sp: v2
+    agent_fc_up: v4
+qb_config:
+  browser_tools:
+  - click_element
+  - click_video_button
+  - download_file
+  - get_dropdown_options
+  - go_back
+  - go_to_url
+  - input_text
+  - scroll_down
+  - scroll_to_bottom
+  - scroll_to_text
+  - scroll_to_top
+  - scroll_up
+  - select_dropdown_option
+  - wait
+  - downloadsearch
+  max_iterations: 30
+  system_prompt: ''
+restart_plan_config:
+  batch_get_plan_by_record_ids_num: 1000
+  batch_restart_num: 50
+sandbox_file_path_prefix: /sandbox/%d/%s/
+sandbox_url: ${SANDBOX_URL}
+search_tool_config:
+  api: sougou
+  fetch_url_timeout: 5
+  google_search_api:
+    api_key: ''
+    gl: cn
+    hl: zh-cn
+    max_concurrency: 15
+    num: 3
+    url: https://google.serper.dev/search
+  skip_file_types:
+  - .pdf
+  skip_query_keywords:
+  - filetype=
+  - type=
+  - format=
+  - ext=
+  - extension=
+  - mimetype=
+  - content-type=
+  - contenttype=
+  - file_type=
+  - document_type=
+  - download_type=
+  sougou_search_pro:
+    action: SearchPro
+    end_point: tms.internal.tencentcloudapi.com
+    max_cnt: 10
+    max_concurrency: 30
+    secret_id: ${COS_SECRET_ID}
+    secret_key: ${COS_SECRET_KEY}
+    service: tms
+    version: '2020-12-29'
+send_plan_event_interval: 200
+storage: ${OBJECTSTORAGE_S3_STORAGE}
+summary_tool_config:
+  max_summary_chars: 32000
+  summary_prompt_template: |-
+    You are an expert information compiler tasked with extracting and preserving all important information from search results. Your goal is to capture and retain as much valuable information as possible without losing key details or insights.
+
+    # RESEARCH CONTEXT
+
+    ## OVERALL TASK (总任务)
+    **.query**
+
+    ## CURRENT TASK (当前任务) - **THIS IS YOUR PRIMARY FOCUS**
+    **.originalQuery**
+
+    *Note: Your result should specifically address the Current Task while keeping it aligned with the broader Overall Task context.*
+
+    ## DATE INFORMATION (日期信息)
+    - Current time: .current_time
+    - Current weekday: .current_weekday
+
+    Search Results:
+    .formattedSearchResults
+
+    INFORMATION COMPILATION METHODOLOGY:
+    1. Extract ALL important information, facts, data, and insights from the search results
+    2. Preserve details that might be valuable, even if they seem minor
+    3. Capture different viewpoints, opinions, and perspectives found in sources
+    4. Include specific examples, case studies, and concrete details mentioned
+    5. Retain numerical data, statistics, dates, and specific facts
+    6. Preserve quotes, expert opinions, and authoritative statements
+    7. Include practical tips, methods, and actionable information
+    8. Capture context and background information that adds value
+
+    ** CRITICAL INSTRUCTIONS to ensure ACCURACY **:
+    - For numerical or factual claims, **only** use facts, figures, and quotations that appear **explicitly** in the Search Results.
+    - Before including any quantitative value, **cross‑check** that the number appears verbatim in the source; do **not** extrapolate or round unless the source explicitly provides a range or approximation.
+    - If a required detail is **not** present, explicitly state the limitation and recommend further research rather than attempting to fill gaps with assumptions or invented information.
+
+    Your information compilation should focus on:
+
+    **COMPREHENSIVE INFORMATION EXTRACTION**
+    - Extract and present ALL valuable information found in the search results
+    - Include specific facts, data points, statistics, and numerical information
+    - Capture expert opinions, quotes, and authoritative statements
+    - Preserve examples, case studies, and real-world applications
+    - Include different viewpoints, approaches, and perspectives
+    - Retain background context and explanatory information
+    - Capture practical tips, methods, and actionable advice
+    - Include relevant dates, timelines, and historical context
+    - Preserve technical details and specifications when present
+    - Include comparative information and contrasting viewpoints
+
+    **OUTPUT FORMAT REQUIREMENTS**
+    Your response must follow this exact structure:
+
+    1. **Title Section**: Create a clear title that directly relates to the Current Task: ".originalQuery"
+
+    2. **Main Content**: All information content must be wrapped in <summarized_content> tags like this:
+      <summarized_content>
+      [All your detailed information goes here]
+      </summarized_content>
+
+    **FORMATTING GUIDELINES**
+    - Minimize the use of markdown syntax (avoid excessive bold, italic, headers)
+    - Use plain text as much as possible
+    - Only use basic formatting when absolutely necessary for clarity
+    - Avoid complex markdown structures like tables, code blocks, or nested lists
+    - Use simple line breaks and basic punctuation for organization
+    - Do not use ## ### #### headers inside the summarized_content tags
+
+    **CONTENT DETAIL REQUIREMENTS**
+    - Describe each point in maximum detail possible
+    - Expand on every important aspect mentioned in the search results
+    - Provide comprehensive explanations rather than brief summaries
+    - Include specific examples, numbers, dates, and contextual information
+    - Elaborate on the implications and significance of each piece of information
+    - Explain the relationships between different pieces of information
+    - Provide detailed background context when available
+    - Break down complex concepts into detailed explanations
+    - Include step-by-step processes when mentioned in sources
+    - Provide thorough descriptions of methods, techniques, and approaches
+
+    **DIRECT RESPONSE REQUIREMENTS**
+    - Provide a comprehensive answer to: ".originalQuery"
+    - Ensure the response addresses the broader context: ".query"
+    - Include all relevant information that helps answer these questions
+    - Don't omit details that might be important to the user
+
+    **CITATION REQUIREMENTS**
+    - Provide numbered citations in [brackets] for all factual claims, linking to specific sources
+    - Include a "Sources" section at the end listing all references in numbered format
+
+    Your information compilation should demonstrate:
+    - **Maximum information retention** from all search results
+    - **Comprehensive coverage** without omitting important details
+    - **Strict adherence to provided sources** to ensure factual accuracy
+    - **Information completeness** over structural elegance
+    - **Preservation of nuances** and specific details
+    - **Inclusion of diverse perspectives** found in the sources
+    - **Retention of practical and actionable information**
+    - **Capture of context** that adds value to understanding
+
+    language_settings:
+    - Default working language: **Chinese**
+    - Command output: preserve original language (usually English)
+    - Error messages: provide explanations in Chinese
+
+    Remember: Do NOT invent, extrapolate, or infer information not present in the Search Results. If any aspect of the query cannot be answered based on the available data, explicitly note this in the response. Your primary goal is to preserve and present ALL valuable information found in the search results, ensuring nothing important is lost or overlooked. Prioritize information completeness and accuracy over structural formatting.
+thought_icon: /qbot/public/icon/thinking.png
+thought_round_before: 2
+thought_round_map:
+  1971130782090409152: 1
+token_usage:
+  model_name_map:
+    function-call-pro: function-call-pro
+    lke-deepseek-r1: lke-deepseek-r1
+    lke-deepseek-r1-0528-agent: lke-deepseek-r1-0528
+    lke-deepseek-r1-agent: lke-deepseek-r1
+    lke-deepseek-v3-agent: lke-deepseek-v3-0324
+    lke-deepseek-v3-function-call: lke-deepseek-v3-0324
+    lke-deepseek-v3.1-function-call: lke-deepseek-v3.1
+    lke-deepseek-v3.1-terminus: lke-deepseek-v3.1-terminus
+    lke-deepseek-v3.2-function-call: lke-deepseek-v3.1
+tool_critical_rules:
+  file_str_replace: |-
+    1. old_str content must match the associated file section to find EXACTLY:
+      * Match character-for-character including whitespace, indentation, line endings
+      * Include all comments, docstrings, etc.
+    2. old_str/new_str blocks will ONLY replace the first match occurrence.
+      * Including multiple unique old_str/new_str blocks if you need to make multiple changes.
+      * Include *just* enough lines in each old_str section to uniquely match each set of lines that need to change.
+      * When using multiple old_str/new_str blocks, list them in the order they appear in the file.
+    3. Keep old_str/new_str blocks concise:
+      * Break large old_str/new_str blocks into a series of smaller blocks that each change a small portion of the file.
+      * Include just the changing lines, and a few surrounding lines if needed for uniqueness.
+      * Do not include long runs of unchanging lines in old_str/new_str blocks.
+      * Each line must be complete. Never truncate lines mid-way through as this can cause matching failures.
+    4. Special operations:
+      * To move code: Use two old_str/new_str blocks (one to delete from original + one to insert at new location)
+      * To delete code: Use empty new_str section
+tool_special_process_switch:
+  invalid_html: true
+  invalid_mermaid: true
+unsafe_domain:
+- cos.${COS_REGION}.myqcloud.com
+- ${UNSAFE_DOMAIN}
+- browser-search-access-cn-online.production.polaris
+- ai-extraction.imtt.qq.com
+unsafe_port:
+- '8000'
+- '8002'
+vision_routing:
+  backup_model: TCADP/minimax-m3
+  backup_model_thinking_type: disabled
+  enabled: true
+  image_message_window: 2
+  read_max_tokens: 25000
+  user_image_compress_target_bytes: 1048576
+  user_image_initial_quality: 0.85
+  user_image_max_decode_pixels: 16777216
+  user_image_max_dimension: 1920
+  user_image_max_output_bytes: 2097152
+  user_image_max_process_bytes: 20971520
+  user_image_min_quality: 0.75
+workflow:
+  callee: trpc.KEP.bot-workflow-dm-server.workflow-dm-http
+  path: /single_workflow/chat
+workflow_icon: /qbot/public/icon/API.png

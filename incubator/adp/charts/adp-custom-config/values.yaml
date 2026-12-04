@@ -1,0 +1,14 @@
+# 本应用只产出一个空的 ConfigMap adp-custom-config（《05-实现方案-adp-config-operator》§3.2）。
+# 覆盖内容不写在这里：安装后用 kubectl edit 在 data["config.yaml"] 中填 services.<应用名>.<KEY>，
+# 只写要覆盖的 key；platform.* 不允许在这里改，只能走 adp-init-config chart upgrade。写法见 templates/configmap.yaml。
+tad:
+  type: helm
+  instanceStrategy:
+    level: region
+  labels: {}
+  namespace: adp-service
+  product: llm-knowledge-engine
+  registries:
+    images: registry.tce.com
+    packages: http://registry.tce.com:1181
+  services: {}

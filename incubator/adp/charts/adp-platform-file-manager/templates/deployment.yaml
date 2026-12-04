@@ -1,0 +1,235 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adp-platform-file-manager
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    ti.cloud.tencent.com/resource-quota: unlimited
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  labels:
+    app: adp-platform-file-manager
+    app.kubernetes.io/name: adp-platform-file-manager
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  {{- if eq .Values.global.clusterSize "minimal" }}
+  replicas: 1
+  {{- else if eq .Values.global.clusterSize "standard" }}
+  replicas: 2
+  {{- else }}
+  replicas: 3
+  {{- end }}
+  selector:
+    matchLabels:
+      app: adp-platform-file-manager
+  template:
+    metadata:
+      labels:
+        app: adp-platform-file-manager
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - adp-platform-file-manager
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+            {{- range .Values.podAntiAffinityTargets }}
+            # {{ . }}: 跨服务流量回环规避，禁止与本服务同节点（软约束，单节点集群仍可调度）
+            - podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - {{ . }}
+                topologyKey: kubernetes.io/hostname
+              weight: 100
+            {{- end }}
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: GPUName
+                    operator: DoesNotExist
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: product
+                    operator: In
+                    values:
+                      - lke
+      terminationGracePeriodSeconds: 90
+      {{- if eq (include "needInitContainer" .) "true" }}
+      serviceAccountName: adp-reader
+      {{- end }}
+      initContainers:
+        {{- include "dependencyChecker.initContainer" . | nindent 8 }}
+      containers:
+        - envFrom:
+            - secretRef:
+                name: infra-credentials
+          env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: DEPLOYMENT_ENVIRONMENT
+              value: TKE
+            - name: ENV
+              value: tcs
+            # cos_rewrite filter（trpc_go.yaml server.filter）的启用条件：
+            # IsPrivate() && INFRA_MIDDLEWARES_S3_ENABLEPROXY=true && ADP_HOST 非空
+            - name: ADP_HOST
+              value: "{{ .Values.global.scheme }}://{{ .Values.global.clb }}"
+            - name: INFRA_MIDDLEWARES_S3_ENABLEPROXY
+              value: {{ .Values.global.components.s3.enableProxy | default false | toString | quote }}
+            {{- if .Values.global.components.s3.cos.enableSts }}
+            - name: ADP_ASSUME_ROLE_SECRET_ID
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: ADP_ASSUME_ROLE_SECRET_ID
+            - name: ADP_ASSUME_ROLE_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: ADP_ASSUME_ROLE_SECRET_KEY
+            {{- end }}
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-platform-file-manager").url "context" .) }}
+          imagePullPolicy: Always
+          {{- if eq .Values.global.clusterSize "minimal" }}
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "2Gi"
+            requests:
+              cpu: "125m"
+              memory: "512Mi"
+          {{- else if eq .Values.global.clusterSize "standard" }}
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "2Gi"
+            requests:
+              cpu: "250m"
+              memory: "1Gi"
+          {{- else }}
+          resources:
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+          {{- end }}
+          name: adp-platform-file-manager
+          startupProbe:
+            tcpSocket:
+              port: 9091
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
+            - mountPath: /etc/localtime
+              name: localtime
+            - mountPath: /app/logs
+              name: logdata
+              subPathExpr: $(POD_NAME)
+            - mountPath: /app/conf/trpc_go.yaml
+              name: config
+              subPath: trpc_go.yaml
+            - mountPath: /app/conf/application.yaml
+              name: config
+              subPath: application.yaml
+            - mountPath: /app/conf/main.yaml
+              name: config
+              subPath: main.yaml
+            - mountPath: /app/conf/placeholder.yaml
+              name: config
+              subPath: placeholder.yaml
+            - mountPath: /app/conf/infrastructure.yaml
+              name: infrastructure
+              subPath: infrastructure.yaml
+      restartPolicy: Always
+      volumes:
+        {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
+        - hostPath:
+            path: /etc/localtime
+          name: localtime
+        - hostPath:
+            path: /data/ti-platform/log/adp-platform-file-manager
+            type: DirectoryOrCreate
+          name: logdata
+        - configMap:
+            defaultMode: 420
+            name: {{ .Release.Name }}-platform-file-manager-cm
+          name: config
+        - configMap:
+            defaultMode: 420
+            name: infrastructure
+          name: infrastructure

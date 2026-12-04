@@ -1,0 +1,91 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- /* TPS 的 ClickHouse 复用外置中间件（global.components.clickhouse，HTTP 8123） */}}
+{{- $ck := (((.Values.global | default dict).components | default dict).clickhouse | default dict) }}
+{{- $ckHost := (first ($ck.hosts | default (list))) | required "启用 TPS 必须配置 global.components.clickhouse.hosts（外置 ClickHouse）" }}
+{{- $ckUser := $ck.user | default "default" }}
+{{- $ckPassword := $ck.password | default "" }}
+# 一次性初始化 Job：仅创建 ClickHouse 表结构。
+# 注：TAD 侧靠 Application dataInputs 等 CK 就绪；迁移后用 hook + sh 重试循环兜底（脚本本身无重试逻辑）
+apiVersion: batch/v1
+kind: Job
+metadata:
+  namespace: services
+  name: alert-history-init-clickhouse
+  labels:
+    app: alert-history-init-clickhouse
+    app.kubernetes.io/part-of: tps-telemetry
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  backoffLimit: 2
+  completions: 1
+  parallelism: 1
+  template:
+    metadata:
+      labels:
+        app: alert-history-init-clickhouse
+        app.kubernetes.io/part-of: tps-telemetry
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      containers:
+        - name: alert-history-init-clickhouse
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "alert-history-init-clickhouse").url "context" .) }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              for i in $(seq 1 30); do
+                python init-clickhouse.py && exit 0
+                echo "[init-clickhouse] attempt $i failed, retry in 10s..."
+                sleep 10
+              done
+              echo "[init-clickhouse] all retries failed"
+              exit 1
+          # 一次性 Job 无对外端口，用 exec 探测容器可正常拉起解释器
+          livenessProbe:
+            exec:
+              command: ["python", "-c", "import sys; sys.exit(0)"]
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+            successThreshold: 1
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          env:
+            - name: DOCP_ALERT_HISTORY_CLICKHOUSE_USER
+              value: {{ $ckUser | quote }}
+            - name: DOCP_ALERT_HISTORY_CLICKHOUSE_PASSWORD
+              value: {{ $ckPassword | quote }}
+            - name: DOCP_ALERT_HISTORY_CLICKHOUSE_HOST
+              value: {{ $ckHost | quote }}
+            - name: DOCP_ALERT_HISTORY_CLICKHOUSE_PORT
+              value: "8123"
+      restartPolicy: OnFailure
+{{- end }}

@@ -1,0 +1,640 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- $tps := ((.Values.global | default dict).tps | default dict) }}
+{{- $traceDays := (($tps.retention | default dict).traceDays) | default 2 }}
+{{- $logDays := (($tps.retention | default dict).logDays) | default 2 }}
+{{- $ck := (((.Values.global | default dict).components | default dict).clickhouse | default dict) }}
+{{- $ckHost := (first ($ck.hosts | default (list))) | required "启用 TPS 必须配置 global.components.clickhouse.hosts（外置 ClickHouse）" }}
+{{- $ckUser := $ck.user | default "default" }}
+{{- $ckPassword := $ck.password | default "" }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: clickhouse-ttl-cleanup
+  namespace: services
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+spec:
+  schedule: "0 2 * * *"
+  # 只保留最新的一个成功/失败 Job（连带其 Pod），由 kube-controller-manager 异步 GC
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  concurrencyPolicy: Forbid
+  # 已经启动但一直没到 schedule 触发时间的 Job，超过 300s 就放弃（避免堆积）
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      # 首次跑历史环境可能删几百个分区，给足时间；正常日常运行远远用不到
+      activeDeadlineSeconds: 21600  # 6h
+      # Job 完成（Complete 或 Failed）后 24h 自动删除（连同 Pod），与 historyLimit 双保险
+      # k8s 1.23+ GA；1.21+ beta 默认开启。如果集群版本更低需要开启 TTLAfterFinished feature gate。
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: clickhouse-ttl-cleanup
+            app.kubernetes.io/part-of: tps-telemetry
+        spec:
+          containers:
+          - name: cleanup
+            image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "alert-history-init-clickhouse").url "context" .) }}
+            imagePullPolicy: IfNotPresent
+            # 定时 Job 无对外端口，用 exec 探测容器可正常拉起解释器
+            livenessProbe:
+              exec:
+                command: ["python", "-c", "import sys; sys.exit(0)"]
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 3
+              successThreshold: 1
+            env:
+            - name: TRACE_RETENTION_DAYS
+              value: "{{ $traceDays }}"
+            - name: LOG_RETENTION_DAYS
+              value: "{{ $logDays }}"
+            - name: CLICKHOUSE_HOST
+              value: {{ $ckHost | quote }}
+            - name: CLICKHOUSE_PORT
+              value: "8123"
+            - name: CLICKHOUSE_USER
+              value: {{ $ckUser | quote }}
+            - name: CLICKHOUSE_PASSWORD
+              value: {{ $ckPassword | quote }}
+            - name: CLICKHOUSE_DATABASE
+              value: "default"
+            # 每删一个分区之间的休眠秒数，避免把 CK 打死；首次跑存量分区时尤其重要
+            - name: DROP_INTERVAL_SECONDS
+              value: "2"
+            # 单次 Job 最多删多少个分区，防止历史积压导致单次跑太久；剩余会在下一次调度继续
+            - name: MAX_PARTITIONS_PER_RUN
+              value: "500"
+            # 单条 ALTER 语句超时（秒）
+            - name: STATEMENT_TIMEOUT_SECONDS
+              value: "60"
+            # 磁盘使用率高于该百分比 → 进入"救火模式"（忽略 retention 强删最老分区，保释放空间）
+            - name: DISK_HIGH_WATERMARK
+              value: "85"
+            # 救火模式下，磁盘使用率降到该百分比以下则退出救火模式
+            - name: DISK_LOW_WATERMARK
+              value: "70"
+            # 无论如何都要保留的最少天数（救火模式也不能把当天/最近数据全删了）
+            - name: MIN_RETENTION_DAYS
+              value: "1"
+            # 单个分区连续删除失败次数上限，超过则中止本轮，避免持续打 CK
+            - name: MAX_CONSECUTIVE_FAILURES
+              value: "10"
+            command:
+            - python
+            - -c
+            - |
+              # -*- coding: utf-8 -*-
+              # ClickHouse TTL cleanup with:
+              #   - DROP PARTITION fast path
+              #   - DROP PART fallback when partition exceeds max_partition_size_to_drop
+              #     (single part is usually <10GB and NOT limited by max_partition_size_to_drop)
+              #   - ALTER TABLE DELETE (mutation) as last-resort fallback when even DROP PART
+              #     hits size limit (single part >50GB) or CK version rejects DROP PART
+              #   - disk-watermark based emergency mode to prevent full-disk incidents
+              #   - global oldest-first ordering across all target tables
+              # NOTE: DETACH PARTITION / DROP DETACHED PARTITION are NOT viable fallbacks:
+              #   CK's checkPartitionCanBeDropped() also blocks DETACH when partition size
+              #   exceeds max_partition_size_to_drop, so DETACH is not a real bypass.
+              #   The only in-Job viable bypasses are DROP PART (part-level) and mutation.
+              import os, re, sys, time, datetime, logging
+              import clickhouse_connect
+              from clickhouse_connect.driver.exceptions import DatabaseError, ClickHouseError
+
+              logging.basicConfig(
+                  level=logging.INFO,
+                  format="%(asctime)s [%(levelname)s] %(message)s",
+              )
+              log = logging.getLogger("ttl-cleanup")
+
+              host = os.environ["CLICKHOUSE_HOST"]
+              port = int(os.environ.get("CLICKHOUSE_PORT", "8123"))
+              user = os.environ["CLICKHOUSE_USER"]
+              password = os.environ["CLICKHOUSE_PASSWORD"]
+              database = os.environ.get("CLICKHOUSE_DATABASE", "default")
+              trace_days = int(os.environ["TRACE_RETENTION_DAYS"])
+              log_days = int(os.environ["LOG_RETENTION_DAYS"])
+              drop_interval = float(os.environ.get("DROP_INTERVAL_SECONDS", "2"))
+              max_per_run = int(os.environ.get("MAX_PARTITIONS_PER_RUN", "500"))
+              stmt_timeout = int(os.environ.get("STATEMENT_TIMEOUT_SECONDS", "60"))
+              disk_high = float(os.environ.get("DISK_HIGH_WATERMARK", "85"))
+              disk_low = float(os.environ.get("DISK_LOW_WATERMARK", "70"))
+              min_retention_days = int(os.environ.get("MIN_RETENTION_DAYS", "1"))
+              max_consec_fail = int(os.environ.get("MAX_CONSECUTIVE_FAILURES", "10"))
+
+              # 分区名白名单：yyyy-mm-dd 或纯数字（yyyymmdd 之类），防注入 & 防误删
+              PART_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$|^\d{6,10}$")
+              # 表名白名单：仅字母数字下划线
+              TABLE_RE = re.compile(r"^[A-Za-z0-9_]+$")
+
+              # (table, retention_days)
+              TARGETS = [
+                  ("spans_local", trace_days),
+                  ("spans_trace_id_ts_local", trace_days),
+                  ("logs_local", log_days),
+                  ("logs_trace_id_ts_local", log_days),
+              ]
+
+              # 校正：min_retention_days 是最终硬底线
+              for _t, _d in TARGETS:
+                  if _d < min_retention_days:
+                      log.warning("retention_days=%d for %s < MIN_RETENTION_DAYS=%d, will be clamped",
+                                  _d, _t, min_retention_days)
+
+              # HTTP 读超时：DROP PART 在有并发写入/merge 时经常 >90s，给 300s 兜底
+              http_recv_timeout = max(stmt_timeout + 30, 300)
+
+              def _new_client():
+                  # session_id='' 关键：禁用会话，避免一次 HTTP 超时把服务端 session 锁死，
+                  # 导致后续所有请求收到 code 373 SESSION_IS_LOCKED（22.12 已复现）。
+                  return clickhouse_connect.get_client(
+                      host=host,
+                      port=port,
+                      username=user,
+                      password=password,
+                      database=database,
+                      connect_timeout=10,
+                      send_receive_timeout=http_recv_timeout,
+                      session_id='',
+                  )
+
+              client = _new_client()
+              log.info(
+                  "connected to clickhouse %s:%s db=%s trace_days=%d log_days=%d "
+                  "drop_interval=%.1fs max_per_run=%d disk_high=%.1f%% disk_low=%.1f%% "
+                  "min_retention_days=%d",
+                  host, port, database, trace_days, log_days, drop_interval, max_per_run,
+                  disk_high, disk_low, min_retention_days,
+              )
+
+              # ---------- 通用工具 ----------
+              # 通用 DDL settings（只用广泛兼容的参数，避免 "unknown or readonly" 错误）
+              # 注意：max_partition_size_to_drop / max_table_size_to_drop 是 server-level 配置，
+              # 大多数 CK 版本（含 22.12）不允许在 query settings 里覆盖。因此我们不做任何
+              # session 覆盖，遇到 size 限制时直接走 DROP PART 分片兜底路径。
+              DDL_SETTINGS = {
+                  "max_execution_time": stmt_timeout,
+                  # DROP PARTITION 走 replicated 时等所有副本，避免副本间不一致
+                  "replication_alter_partitions_sync": 2,
+              }
+
+              # 命中该错误码 → 走 DROP PART 分片兜底（部分 CK 版本错误文案不同，用 code 359 最稳）
+              SIZE_LIMIT_ERR_CODE = "359"
+              # 服务端 session 被并发客户端锁住；一旦触发，本轮基本无救，需要重建 client 并早停
+              SESSION_LOCKED_ERR_CODE = "373"
+
+              def _is_session_locked_error(err):
+                  msg = str(err) or ""
+                  return SESSION_LOCKED_ERR_CODE in msg and "SESSION_IS_LOCKED" in msg
+
+              def _is_http_timeout_error(err):
+                  msg = str(err) or ""
+                  # clickhouse-connect 会把 urllib3 的 ReadTimeout 包成 'Read timed out'
+                  return "Read timed out" in msg or "HTTPConnectionPool" in msg
+
+              def _reset_client():
+                  """关闭旧 client 并重建。用于 HTTP 读超时后避免继续在坏连接上打。"""
+                  global client
+                  try:
+                      client.close()
+                  except Exception:
+                      pass
+                  try:
+                      client = _new_client()
+                      log.info("clickhouse client reset done")
+                  except Exception as e:
+                      log.error("clickhouse client reset failed: %s", e)
+
+              def get_disk_usage_pct():
+                  """读取 CK 存储盘使用率百分比。多个 disk 取最紧张的那一个。返回 None 表示查询失败。"""
+                  try:
+                      rows = client.query(
+                          "SELECT name, total_space, free_space FROM system.disks"
+                      ).result_rows
+                      worst = None
+                      for name, total, free in rows:
+                          if not total or int(total) <= 0:
+                              continue
+                          used_pct = (1.0 - float(free) / float(total)) * 100.0
+                          log.info("disk name=%s used=%.2f%% free=%s total=%s",
+                                   name, used_pct, free, total)
+                          if worst is None or used_pct > worst:
+                              worst = used_pct
+                      return worst
+                  except (DatabaseError, ClickHouseError) as e:
+                      log.warning("query system.disks failed: %s", e)
+                      return None
+
+              def list_expired_partitions(emergency, min_keep_cutoff):
+                  """
+                  跨表汇总所有可删分区，按 (min_time ASC, bytes DESC) 全局排序。
+                  - 非 emergency：仅返回早于各表 retention cutoff 的分区
+                  - emergency：忽略 retention，返回所有早于 min_keep_cutoff 的分区（保底 min_retention_days）
+                  返回 [(table, partition, min_time, bytes)]
+                  """
+                  today = datetime.date.today()
+                  target_specs = []
+                  for tbl, rdays in TARGETS:
+                      if not TABLE_RE.match(tbl):
+                          log.error("skip invalid table name: %s", tbl)
+                          continue
+                      eff_days = max(rdays, min_retention_days)
+                      cutoff = (today - datetime.timedelta(days=eff_days)).strftime("%Y-%m-%d")
+                      if emergency:
+                          # emergency 下用 min_keep_cutoff（更近的日期），能删更多
+                          cutoff = min_keep_cutoff
+                      target_specs.append((tbl, cutoff))
+
+                  all_rows = []
+                  for tbl, cutoff in target_specs:
+                      try:
+                          # 用 min_time 做真实时间比较，避免不同分区键格式下字符串比较出错
+                          # 注意：system.parts.partition 是分区表达式的字符串表示；min_time 是分区内数据最小时间
+                          rows = client.query(
+                              "SELECT partition, min(min_time) AS mt, sum(bytes_on_disk) AS sz "
+                              "FROM system.parts "
+                              "WHERE database = %(db)s AND table = %(tbl)s AND active "
+                              "GROUP BY partition "
+                              "HAVING toDate(mt) < toDate(%(cutoff)s) "
+                              "ORDER BY mt ASC",
+                              parameters={"db": database, "tbl": tbl, "cutoff": cutoff},
+                          ).result_rows
+                      except (DatabaseError, ClickHouseError) as e:
+                          log.error("query partitions failed table=%s err=%s", tbl, e)
+                          continue
+                      for part, mt, sz in rows:
+                          all_rows.append((tbl, str(part), mt, int(sz or 0)))
+                      log.info("scanned table=%s cutoff=%s expired_partitions=%d emergency=%s",
+                               tbl, cutoff, len(rows), emergency)
+
+                  # 全局排序：最老的最先删；同时间下大分区优先（emergency 下更快回收空间）
+                  all_rows.sort(key=lambda r: (r[2], -r[3]))
+                  return all_rows
+
+              def _is_size_limit_error(err):
+                  """判断异常是否为 CK 359 (TABLE_SIZE_EXCEEDS_MAX_DROP_SIZE_LIMIT)。"""
+                  msg = str(err) or ""
+                  # code 359 出现在错误消息里；用最稳的 code + 文案双重判定
+                  return (
+                      SIZE_LIMIT_ERR_CODE in msg and (
+                          "TABLE_SIZE_EXCEEDS_MAX_DROP_SIZE_LIMIT" in msg
+                          or "max_partition_size_to_drop" in msg
+                          or "max_table_size_to_drop" in msg
+                          or "is greater than max" in msg
+                      )
+                  )
+
+              # 单个 part 名字白名单：CK part 名格式如 '20260705_0_10_2' 或 '20260705_0_10_2_15'
+              # 允许字符：字母数字下划线
+              PART_NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
+
+              def _drop_parts_of_partition(full, table, part):
+                  """
+                  分片降级：把一个大 partition 拆成一个个 part（system.parts.name），
+                  逐个执行 ALTER TABLE ... DROP PART 'part_name'。
+                  单个 part 通常远小于 max_partition_size_to_drop，能绕过 359。
+
+                  返回 (ok_cnt, fail_cnt, size_limit_hit, list_ok)：
+                    - ok_cnt: 成功删除的 part 数
+                    - fail_cnt: 失败的 part 数
+                    - size_limit_hit: 是否命中单个 part 也超限的情况
+                    - list_ok: system.parts 查询是否成功（False 时结果不可信）
+                  """
+                  try:
+                      rows = client.query(
+                          "SELECT name, bytes_on_disk FROM system.parts "
+                          "WHERE database = %(db)s AND table = %(tbl)s "
+                          "AND partition = %(part)s AND active "
+                          "ORDER BY bytes_on_disk ASC",
+                          parameters={"db": database, "tbl": table, "part": part},
+                      ).result_rows
+                  except (DatabaseError, ClickHouseError) as e:
+                      log.error("list parts failed table=%s partition=%s err=%s", table, part, e)
+                      # list_ok=False：不能当作删成功，外层应走 mutation 兜底
+                      return 0, 0, False, False
+
+                  if not rows:
+                      # 已经没有 active part 了（可能被 merge / 其他进程删了），当作成功
+                      log.info("no active parts for table=%s partition=%s, treat as done", table, part)
+                      return 0, 0, False, True
+
+                  log.info("fallback to DROP PART: table=%s partition=%s parts=%d",
+                           table, part, len(rows))
+
+                  ok_cnt = 0
+                  fail_cnt = 0
+                  size_limit_hit = False
+                  for name, sz in rows:
+                      name = str(name)
+                      if not PART_NAME_RE.match(name):
+                          log.warning("skip suspicious part name table=%s part=%r", table, name)
+                          fail_cnt += 1
+                          continue
+                      try:
+                          client.command(
+                              "ALTER TABLE {} DROP PART '{}'".format(full, name),
+                              settings=DDL_SETTINGS,
+                          )
+                          ok_cnt += 1
+                          log.info("dropped part table=%s partition=%s part=%s bytes=%s",
+                                   table, part, name, sz)
+                      except (DatabaseError, ClickHouseError) as e:
+                          fail_cnt += 1
+                          if _is_size_limit_error(e):
+                              size_limit_hit = True
+                              log.warning(
+                                  "DROP PART also hit size limit (single part too big) "
+                                  "table=%s partition=%s part=%s bytes=%s",
+                                  table, part, name, sz,
+                              )
+                              # 单个 part 已经超限，后续 part 不一定超；继续尝试
+                          elif _is_session_locked_error(e):
+                              log.error(
+                                  "DROP PART hit SESSION_IS_LOCKED, abort remaining parts "
+                                  "table=%s partition=%s part=%s", table, part, name,
+                              )
+                              _reset_client()
+                              # 373 期间即便重建 client，服务端旧 session 仍需时间释放；
+                              # 本轮直接停，交给下次调度
+                              return ok_cnt, fail_cnt, size_limit_hit, True
+                          elif _is_http_timeout_error(e):
+                              log.error(
+                                  "DROP PART HTTP timeout, reset client and continue "
+                                  "table=%s partition=%s part=%s", table, part, name,
+                              )
+                              _reset_client()
+                          else:
+                              log.error("drop part failed table=%s partition=%s part=%s err=%s",
+                                        table, part, name, e)
+                      # part 之间也 sleep，避免连续 DDL 打爆 CK
+                      if drop_interval > 0:
+                          time.sleep(drop_interval)
+                  return ok_cnt, fail_cnt, size_limit_hit, True
+
+              def _delete_partition_by_mutation(full, table, part):
+                  """
+                  最后兜底：单个 part 都超 50GB 时，用 ALTER TABLE ... DELETE WHERE
+                  按行删除该分区数据。mutation 不受 max_partition_size_to_drop 限制。
+
+                  注意：mutation 是异步的，这里只提交、不等待完成。真实空间释放依赖
+                  后台 merge 重写 part，可能需要数分钟到数小时。所以这条路径仅在
+                  DROP PARTITION 和 DROP PART 都失败时作为最终手段。
+
+                  partition 值形如 '2026-07-04'（按 Date 分区）或 '20260704'（按 toYYYYMMDD 分区）。
+                  我们把 partition 值直接作为 Date 字面量比较。
+                  """
+                  # 只处理 yyyy-mm-dd 或 yyyymmdd 两种最常见格式
+                  if re.match(r"^\d{4}-\d{2}-\d{2}$", part):
+                      date_lit = "toDate('{}')".format(part)
+                  elif re.match(r"^\d{8}$", part):
+                      date_lit = "toDate('{}-{}-{}')".format(part[0:4], part[4:6], part[6:8])
+                  else:
+                      log.error(
+                          "cannot build mutation predicate for non-date partition "
+                          "table=%s partition=%s, skip mutation fallback",
+                          table, part,
+                      )
+                      return False
+
+                  # 目标表使用 timestamp 字段（spans_local / logs_local 均如此）
+                  # 若字段名不同需要调整；这里用 toDate(timestamp) 精确匹配 partition
+                  sql = (
+                      "ALTER TABLE {} DELETE WHERE toDate(timestamp) = {}".format(full, date_lit)
+                  )
+                  try:
+                      client.command(
+                          sql,
+                          # mutation_sync=0：异步提交，不阻塞；由 CK 后台完成
+                          settings={
+                              "max_execution_time": stmt_timeout,
+                              "mutations_sync": 0,
+                          },
+                      )
+                      log.warning(
+                          "submitted mutation (async) for oversized partition; "
+                          "space will be freed after background merge. "
+                          "table=%s partition=%s sql=%s",
+                          table, part, sql,
+                      )
+                      return True
+                  except (DatabaseError, ClickHouseError) as e:
+                      log.error("mutation submit failed table=%s partition=%s err=%s",
+                                table, part, e)
+                      return False
+
+              def drop_partition(table, part):
+                  """
+                  三级降级尝试删除一个分区：
+                    1) ALTER TABLE ... DROP PARTITION（快路径，小分区直接搞定）
+                    2) ALTER TABLE ... DROP PART（按 part 分片，绕过 partition 级 size 限制）
+                    3) ALTER TABLE ... DELETE WHERE（mutation，最终兜底，异步）
+                  任一步取得进展即返回 True。返回 False 表示彻底失败。
+                  """
+                  full = "{}.{}".format(database, table)
+                  part_lit = "'{}'".format(part)  # 已通过 PART_RE 白名单校验，安全
+
+                  # -------- Attempt 1: 直接 DROP PARTITION --------
+                  try:
+                      client.command(
+                          "ALTER TABLE {} DROP PARTITION {}".format(full, part_lit),
+                          settings=DDL_SETTINGS,
+                      )
+                      log.info("dropped(direct) table=%s partition=%s", table, part)
+                      return True
+                  except (DatabaseError, ClickHouseError) as e:
+                      if _is_size_limit_error(e):
+                          log.warning(
+                              "direct DROP PARTITION hit size limit, fallback to DROP PART "
+                              "table=%s partition=%s",
+                              table, part,
+                          )
+                      else:
+                          # 其它错误（连接断开、权限、分区不存在、语法错等）不做 fallback，直接抛
+                          raise
+
+                  # -------- Attempt 2: DROP PART 分片 --------
+                  ok_cnt, fail_cnt, size_limit_hit, list_ok = _drop_parts_of_partition(full, table, part)
+
+                  if not list_ok:
+                      # 查 system.parts 失败：不能当作删成功，直接走 mutation 兜底
+                      log.warning(
+                          "cannot list parts, jumping to mutation fallback "
+                          "table=%s partition=%s", table, part,
+                      )
+                  elif ok_cnt > 0 and fail_cnt == 0:
+                      log.info("dropped(by parts) table=%s partition=%s parts=%d",
+                               table, part, ok_cnt)
+                      return True
+                  elif ok_cnt >= 0 and fail_cnt == 0:
+                      # ok_cnt=0 && fail_cnt=0 && list_ok=True → partition 已空，当作成功
+                      # ok_cnt>0 且 fail_cnt=0 已在上面返回，这里只命中 ok_cnt=0 的情况
+                      return True
+                  else:
+                      # 部分/全部失败：磁盘可能释放了一部分，剩下的需要 mutation 兜底
+                      log.warning(
+                          "DROP PART partial/all failed table=%s partition=%s ok=%d fail=%d, "
+                          "will try mutation fallback",
+                          table, part, ok_cnt, fail_cnt,
+                      )
+
+                  # -------- Attempt 3: mutation 兜底 --------
+                  # 命中以下任一情况就走 mutation：
+                  #   a) list_ok=False（查不到 parts）
+                  #   b) DROP PART 存在失败（fail_cnt>0）
+                  # 不管是否 size_limit_hit，这里都提交 mutation：
+                  # 因为其他错误（如瞬时连接断开）下轮 Job 重新走 DROP PARTITION 就行；
+                  # 如果确实是因为很小的非 size 错误，mutation 也不会造成危害（异步提交）。
+                  if _delete_partition_by_mutation(full, table, part):
+                      # mutation 已提交（异步），本次视为处理中；返回 True 避免继续重试同一分区
+                      return True
+                  return False
+
+              # ---------- 主流程 ----------
+              # 1. 判断磁盘水位，决定是否进入 emergency 模式
+              usage = get_disk_usage_pct()
+              emergency = usage is not None and usage >= disk_high
+              if emergency:
+                  log.warning(
+                      "!!! DISK EMERGENCY: usage=%.2f%% >= high_watermark=%.2f%%, "
+                      "will ignore retention and drop oldest partitions until <= %.2f%% "
+                      "(min %d day(s) always kept)",
+                      usage, disk_high, disk_low, min_retention_days,
+                  )
+              elif usage is not None:
+                  log.info("disk usage=%.2f%% (high=%.2f%%, low=%.2f%%), normal mode",
+                           usage, disk_high, disk_low)
+              else:
+                  log.info("disk usage unknown, proceed in normal mode")
+
+              # emergency 下的最小保留 cutoff：无论如何都保留 min_retention_days 天数据
+              today = datetime.date.today()
+              min_keep_cutoff = (today - datetime.timedelta(days=min_retention_days)).strftime("%Y-%m-%d")
+
+              total_dropped = 0
+              total_failed = 0
+              consec_fail = 0
+              budget = max_per_run
+
+              # 2. 主循环：每一轮都重新扫描（因为后台 merge 会改变 min_time / bytes）
+              #    同时 emergency 模式下需要根据实时磁盘水位决定是否停止
+              round_idx = 0
+              while budget > 0:
+                  round_idx += 1
+                  candidates = list_expired_partitions(emergency, min_keep_cutoff)
+                  if not candidates:
+                      if emergency:
+                          log.warning(
+                              "no more droppable partitions but disk still high; "
+                              "min_retention_days=%d prevents further deletion",
+                              min_retention_days,
+                          )
+                      else:
+                          log.info("no expired partitions, done")
+                      break
+
+                  log.info("round=%d candidates=%d budget_left=%d emergency=%s",
+                           round_idx, len(candidates), budget, emergency)
+
+                  # 一轮内只删一批（比如至多 100 个），删完重新查磁盘/min_time
+                  batch = candidates[: min(budget, 100)]
+                  for tbl, part, mt, sz in batch:
+                      if budget <= 0:
+                          break
+                      if not PART_RE.match(part):
+                          log.warning("skip suspicious partition name table=%s part=%r", tbl, part)
+                          continue
+                      try:
+                          ok = drop_partition(tbl, part)
+                      except (DatabaseError, ClickHouseError) as e:
+                          ok = False
+                          log.error("drop failed(unexpected) table=%s partition=%s err=%s",
+                                    table, part, e)
+                          if _is_session_locked_error(e):
+                              # 服务端 session 已锁死，继续尝试只会刷屏 373；直接结束本轮
+                              log.error(
+                                  "SESSION_IS_LOCKED detected at main loop, abort this run; "
+                                  "the locked session will be released by CK server soon, "
+                                  "next scheduled run should recover",
+                              )
+                              _reset_client()
+                              budget = 0
+                              break
+                          if _is_http_timeout_error(e):
+                              # 超时后重建 client，避免继续在坏连接上重试后续分区
+                              _reset_client()
+                      except Exception as e:
+                          ok = False
+                          log.error("drop failed(exception) table=%s partition=%s err=%s",
+                                    table, part, e)
+
+                      if ok:
+                          total_dropped += 1
+                          budget -= 1
+                          consec_fail = 0
+                          log.info(
+                              "progress dropped=%d failed=%d budget_left=%d "
+                              "(table=%s part=%s bytes=%d min_time=%s)",
+                              total_dropped, total_failed, budget, tbl, part, sz, mt,
+                          )
+                      else:
+                          total_failed += 1
+                          consec_fail += 1
+                          if consec_fail >= max_consec_fail:
+                              log.error(
+                                  "reached MAX_CONSECUTIVE_FAILURES=%d, aborting this run to avoid hammering CK",
+                                  max_consec_fail,
+                              )
+                              budget = 0
+                              break
+                      if drop_interval > 0:
+                          time.sleep(drop_interval)
+
+                  # emergency 模式下：本批删完，重新查磁盘水位，判断是否可以退出救火
+                  if emergency and budget > 0:
+                      new_usage = get_disk_usage_pct()
+                      if new_usage is None:
+                          log.warning("disk usage unknown after batch, keep emergency going")
+                      elif new_usage <= disk_low:
+                          log.info(
+                              "disk usage=%.2f%% <= low_watermark=%.2f%%, exit emergency mode",
+                              new_usage, disk_low,
+                          )
+                          emergency = False
+                          # 退出救火后，只按正常 retention 继续（可能还有其他过期分区）
+                      else:
+                          log.info("disk usage=%.2f%% still above low_watermark=%.2f%%, continue emergency",
+                                   new_usage, disk_low)
+
+              # 3. 结束报告
+              if budget <= 0 and total_dropped + total_failed >= max_per_run:
+                  log.warning(
+                      "reached MAX_PARTITIONS_PER_RUN=%d, remaining will be handled next run",
+                      max_per_run,
+                  )
+
+              final_usage = get_disk_usage_pct()
+              log.info(
+                  "cleanup finished dropped=%d failed=%d budget_used=%d/%d final_disk_usage=%s",
+                  total_dropped, total_failed, max_per_run - budget, max_per_run,
+                  "%.2f%%" % final_usage if final_usage is not None else "unknown",
+              )
+
+              # 磁盘救火后仍然高于 high_watermark → 用非零退出让 CronJob 记为失败告警
+              # （backoffLimit=3 会自动重试；同时人工告警可介入）
+              if final_usage is not None and final_usage >= disk_high and total_failed > 0:
+                  log.error("disk still above high_watermark after cleanup, exiting non-zero for alerting")
+                  sys.exit(2)
+              # 否则视为成功（少量失败允许，下次调度重试）
+              sys.exit(0)
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                cpu: 500m
+                memory: 256Mi
+          restartPolicy: OnFailure
+{{- end }}

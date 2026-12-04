@@ -1,0 +1,903 @@
+app_share:
+  base_url: ${APP_SHARE_BASE_URL}
+  expired_time: 0
+  immediately_base_url: ${APP_SHARE_IMMEDIATE_BASE_URL}
+  redis_prefix_key: lke_share_url
+  share_code_len: 6
+async_workflow_config:
+  batch_stop_workflow_run_limit: 100
+  fallback_timer_interval: 300
+  max_custom_variables_chars: 65535
+  retry_timer_interval: 5
+  running_retry_interval: 7200
+  workflow_run_limit: 10
+  workflow_run_overall_limit: 300
+data_sync_task:
+  release_items_per_batch: 10
+  release_queue_length: 200
+example_corpus:
+  example_embedding_batch_size: 32
+  intent_example_content_len: 50
+  intent_example_max: 1000
+finance:
+  disabled: ${DISABLE_FINANCE}
+flow_delete_config:
+  delete_batch_size: 5000
+  need_delete_tables:
+    prod|t_entity: ENTITY_ID_PROD
+    prod|t_intent_corpus: ROBOT_ID_PROD
+    prod|t_parameter: W_ROBOT_ID_PROD
+    prod|t_robot_intent: FLOW_INTENT_ID_PROD
+    prod|t_robot_workflow: W_ROBOT_ID_PROD
+    prod|t_slot: ROBOT_ID_PROD
+    prod|t_var: OTHER_ROBOT_ID_PROD
+    prod|t_workflow: W_ROBOT_ID_PROD
+    prod|t_workflow_custom_model: W_ROBOT_ID_PROD
+    prod|t_workflow_example: W_ROBOT_ID_PROD
+    prod|t_workflow_parameter: W_ROBOT_ID_PROD
+    prod|t_workflow_pdl: W_ROBOT_ID_PROD
+    prod|t_workflow_plugin: W_ROBOT_ID_PROD
+    prod|t_workflow_ref_agent: W_APP_BIZ_ID_PROD
+    prod|t_workflow_ref_credential: W_APP_BIZ_ID_PROD
+    prod|t_workflow_ref_db_knowledge: W_APP_BIZ_ID_PROD
+    prod|t_workflow_ref_knowledge: W_ROBOT_ID_PROD
+    prod|t_workflow_ref_widget: W_APP_BIZ_ID_PROD
+    prod|t_workflow_reference: W_ROBOT_ID_PROD
+    prod|t_workflow_var: W_ROBOT_ID_PROD
+    t_app_shared: OTHER_ROBOT_ID
+    t_bot_task_history: OTHER_ROBOT_ID
+    t_category: ROBOT_ID
+    t_entity: ENTITY_ID
+    t_export_file: OTHER_ROBOT_ID
+    t_intent_corpus: ROBOT_ID
+    t_parameter_history: W_ROBOT_ID_HISTORY
+    t_robot_intent: FLOW_INTENT_ID
+    t_robot_workflow_history: W_ROBOT_ID_HISTORY
+    t_slot: ROBOT_ID
+    t_sync_task: OTHER_ROBOT_ID
+    t_sync_task_log: OTHER_ROBOT_ID
+    t_task_flow_import: ROBOT_ID
+    t_var: OTHER_ROBOT_ID
+    t_vector_group: ROBOT_ID
+    t_workflow_custom_model_history: W_ROBOT_ID_HISTORY
+    t_workflow_example_history: W_ROBOT_ID_HISTORY
+    t_workflow_history: W_ROBOT_ID_HISTORY
+    t_workflow_parameter_history: W_ROBOT_ID_HISTORY
+    t_workflow_plugin_history: W_ROBOT_ID_HISTORY
+    t_workflow_ref_agent_history: W_APP_BIZ_ID_HISTORY
+    t_workflow_ref_credential_history: W_APP_BIZ_ID_HISTORY
+    t_workflow_ref_db_knowledge_history: W_APP_BIZ_ID_HISTORY
+    t_workflow_ref_knowledge_history: W_ROBOT_ID_HISTORY
+    t_workflow_ref_widget_history: W_APP_BIZ_ID_HISTORY
+    t_workflow_reference_history: W_ROBOT_ID_HISTORY
+    t_workflow_var_history: W_ROBOT_ID_HISTORY
+    w|t_export_file: W_ROBOT_ID
+    w|t_feedback_reason: W_ROBOT_ID
+    w|t_feedback_record: W_ROBOT_ID
+    w|t_parameter: W_ROBOT_ID
+    w|t_pdl_history: W_ROBOT_ID
+    w|t_pdl_version: W_ROBOT_ID
+    w|t_robot_workflow: W_ROBOT_ID
+    w|t_sync_task: W_ROBOT_OTHER_ID
+    w|t_sync_task_log: W_ROBOT_OTHER_ID
+    w|t_vector_group: W_ROBOT_ID
+    w|t_vector_store: W_ROBOT_ID
+    w|t_workflow: W_ROBOT_ID
+    w|t_workflow_custom_model: W_ROBOT_ID
+    w|t_workflow_example: W_ROBOT_ID
+    w|t_workflow_import: W_ROBOT_ID
+    w|t_workflow_parameter: W_ROBOT_ID
+    w|t_workflow_pdl: W_ROBOT_ID
+    w|t_workflow_plugin: W_ROBOT_ID
+    w|t_workflow_ref_agent: W_APP_BIZ_ID
+    w|t_workflow_ref_credential: W_APP_BIZ_ID
+    w|t_workflow_ref_db_knowledge: W_APP_BIZ_ID
+    w|t_workflow_ref_knowledge: W_ROBOT_ID
+    w|t_workflow_ref_widget: W_APP_BIZ_ID
+    w|t_workflow_reference: W_ROBOT_ID
+    w|t_workflow_var: W_ROBOT_ID
+  query_batch_size: 1000
+ignore_service_name:
+  qbot.qbot.admin.Admin: true
+  qbot.qbot.chat.Chat: true
+  qbot.qbot.chat.ChatHttp: true
+  qbot.qbot.op.Op: true
+  trpc.KEP.agent-config-server.AgentConfig: true
+  trpc.KEP.agent-config-server.AgentConfigApi: true
+  trpc.KEP.bot-admin-config-server.Admin: true
+  trpc.KEP.bot-admin-config-server.Api: true
+  trpc.KEP.bot-agent-server.chat: true
+  trpc.KEP.bot-chat-server.chat: true
+  trpc.KEP.bot-rag-server.chat: true
+  trpc.KEP.channel-msg-svr.trpc: true
+  trpc.KEP.plugin-config-server.PluginConfig: true
+  trpc.KEP.plugin-config-server.PluginConfigApi: true
+  trpc.KEP.trpc.KEP.channel-msg-svr.Api: true
+  trpc.adp.app_config.Admin: true
+  trpc.adp.bot-op-server.Op: true
+  trpc.adp.platform_manager.Admin: true
+  trpc.adp.resource_gallery.Admin: true
+  trpc.adp.resource_gallery.Login: true
+llm_support_workflow:
+  not_support:
+  - medical-6b
+  - Youtu/youtu-mllm
+  - cs-normal-mllm-72B
+  poor_support:
+  - Youtu/youtu-mrc-standard
+  - Hunyuan/hunyuan-standard
+  - Hunyuan/hunyuan-standard-256k
+  - Hunyuan/hunyuan-turbo
+  - Hunyuan/hunyuan-role
+  - cs-normal
+  - hunyuan-13B
+  - hunyuan-standard-256K
+  - hunyuan-turbo
+  - hunyuan-role
+  - finance-13b
+  - sn-edu-13b
+  support:
+  - Deepseek/deepseek-v3-250324
+  - Deepseek/deepseek-r1-250528
+  - Youtu/youtu-mrc-pro
+  - Hunyuan/hunyuan
+  - Deepseek/deepseek-r1-250528-vip
+  - Deepseek/deepseek-v3-250324-vip
+  - lke-deepseek-v3
+  - lke-deepseek-r1
+  - cs-normal-70b
+  - hunyuan
+  - lke-deepseek-r1-vip
+  - lke-deepseek-v3-vip
+  - sn-edu-70b
+offline_model_mapping:
+  Youtu/youtu-embedding: Youtu/youtu-offline-embedding
+  embedding_1121_7500: Youtu/youtu-offline-embedding
+  sn-large-multi-language-v0.2.5: Youtu/youtu-offline-embedding
+privacy_env: ${IS_PRIVATE}
+qidian_sid: ${QIDIAN_SID}
+storage: ${STORAGE}
+task_fetch_num: 400
+task_fetch_period: 2s
+task_fetch_timeout: 2s
+task_max_timeout: 1h
+task_prefix: botconfig:task
+tasks:
+  copy_workflow_by_appid:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 30s
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 10m
+  flow_delete:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 5
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 2h
+  import_app_version_workflow:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 30s
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 10m
+  import_workflow:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 30s
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 10m
+  import_workflow_example:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 3
+    retry_wait_time: 30s
+    runners: 2
+    stopped_resume_time: 720h
+    timeout: 10m
+  upgrade_workflow_vector:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 1
+    retry_wait_time: 1m
+    runners: 5
+    stopped_resume_time: 720h
+    timeout: 5m
+  workflow_delete:
+    batch: 1
+    batch_size: 0
+    delay: 0s
+    fail_timeout: 3s
+    max_retry: 5
+    retry_wait_time: 1m
+    runners: 1
+    stopped_resume_time: 720h
+    timeout: 2h
+verify_parameter:
+  correct_example_max_num: 200
+  correct_example_name_max_len: 50
+  custom_ask_enable_sid: ${CUSTOM_ASK_ENABLE_SID}
+  custom_ask_len: 2000
+  incorrect_example_max_num: 20
+  incorrect_example_name_max_len: 50
+  param_desc_len: 1000
+  param_max_num: 20
+  param_name_len: 30
+  probe_times_max: 5
+  probe_times_min: 1
+verify_workflow:
+  abnormal_output_result_len: 4000
+  answer_max_len: 8000
+  code_abnormal_time: 60
+  code_node_code_len: 131072
+  code_node_input_len: 99
+  code_node_output_len: 99
+  debugged_or_published_enable: true
+  doc_biz_ids_max: 100
+  doc_confidence_max: 0.99
+  doc_recall_count_max: 200
+  doc_recall_count_min: 1
+  feedback_desc_max_len: 2000
+  intent_desc_len: 1000
+  intent_max: 51
+  intent_prompt: 4000
+  is_support_workflow_import_high_to_low: true
+  iteration_inner_input_param_names:
+  - Loop
+  - Loop.Index
+  - Loop.Output
+  - Loop.ErrorCode
+  - Loop.Log
+  knowledge_db_sql_max_len: 4000
+  knowledge_db_table_max_len: 10
+  knowledge_tag_max: 10
+  llm_abnormal_time: 600
+  llm_audio_input_limit: 10
+  llm_visual_input_limit: 10
+  logic_group_count_max: 50
+  min_workflow_len: 1
+  node_comment_data_max_len: 1200
+  node_dialog_history_limit_max_len: 50
+  node_file_collection_max_allowed_upload_file_count: 20
+  node_file_collection_question_max_len: 1200
+  node_input_param_default_value_len: 10000
+  node_input_param_max: 100
+  node_input_param_name_len: 40
+  node_input_param_name_pattern: ^[a-zA-Z_][a-zA-Z0-9_]*$
+  node_input_param_name_pattern_with_space: ^[a-zA-Z_][ a-zA-Z0-9_]*$
+  node_name_max_len: 100
+  node_parameter_max_len: 20
+  node_prompt_max_len: 8000
+  node_sub_input_param_depth: 10
+  node_sub_input_param_len: 99
+  node_tag_example_max_len: 50
+  node_tag_max_len: 10
+  node_text_collection_question_max_len: 1000
+  node_tool_callback_max_timeout: 10
+  node_tool_max_count: 50
+  node_tool_name_max: 40
+  node_tool_polling_max_interval: 10
+  node_tool_polling_max_timeout: 600
+  node_tool_resp_max_depth: 11
+  node_tool_sub_max_depth: 10
+  node_tool_tencent_secret_id_max_len: 1024
+  node_tool_tencent_secret_key_max_len: 1024
+  node_tool_valid_json_field_rex: ^[a-zA-Z_][a-zA-Z0-9_-]*$
+  option_item_max_len: 200
+  option_max_item_count: 101
+  option_max_question_len: 2000
+  pending_message_max_content_len: 200
+  pending_message_max_delay_seconds: 5
+  plugin_abnormal_time: 1800
+  qa_confidence_max: 0.99
+  qa_recall_count_max: 10
+  qa_recall_count_min: 2
+  retry_interval_max: 60
+  retry_max: 5
+  special_plugin_tool_ids: ${SPECIAL_PLUGIN_TOOL_IDS}
+  ui_node_total: 500
+  user_input_max_len: 10000
+  var_aggregation_max_group_count: 10
+  var_aggregation_max_item_count: 50
+  version: 0.0.1
+  workflow_limit: 1000
+  workflow_name_len: 100
+  workflow_reference_depth: 5
+workflow:
+  example_file_name: 示例问法.xlsx
+  example_head:
+  - 工作流ID
+  - 示例问法ID
+  - 示例问法内容
+  example_max_row: 200
+  export_limit: 200
+  history_len: 20
+  max_row: 200
+  min_row: 1
+  param_file_name: 参数.xlsx
+  param_head:
+  - 工作流ID
+  - 工作流节点ID
+  - 工作流节点名称
+  - 参数ID
+  - 参数名称
+  - 参数描述
+  - 参数类型
+  - 参数正确示例
+  - 参数错误示例
+  - 父参数ID
+  run_code:
+    code_template: |-
+      import time
+      import datetime
+      import json
+      import numpy
+      import pandas
+      import math
+      import cmath
+      import decimal
+      import fractions
+      import random
+      import statistics
+      import re
+      import string
+      import stringprep
+      import collections
+      import numbers
+      import unicodedata
+
+      class SystemJsonEncoder(json.JSONEncoder):
+        def default(self, obj):
+            import numpy as np
+            if isinstance(obj, np.timedelta64):
+                return str(obj)
+            elif isinstance(obj, np.integer):
+                return int(obj)
+            elif isinstance(obj, (np.void)):
+                return None
+            elif isinstance(obj, np.floating):
+                return float(obj)
+            elif isinstance(obj, np.complexfloating):
+                return {'real': obj.real, 'imag': obj.imag}
+            elif isinstance(obj, np.bytes_):
+                return obj.decode('utf-8')
+            elif isinstance(obj, np.str_):
+                return str(obj)
+            elif isinstance(obj, np.datetime64):
+                return str(obj)
+            elif isinstance(obj, np.ndarray):
+                return obj.tolist()
+            elif isinstance(obj, pd.DataFrame):
+                return obj.to_dict()
+            elif isinstance(obj, pd.Series):
+                return obj.to_list()
+            return super(JsonEncoder, self).default(obj)
+
+      {{CodeContent}}
+
+      main_result = main(json.loads("""{{InputParamObject}}"""))
+      print("{{ResultSeparator}}")
+      print(json.dumps(main_result, ensure_ascii=False, cls=SystemJsonEncoder))
+    max_result_length: 200000
+    result_separator: _______ResultSeparator_______
+  var_file_name: 变量.xlsx
+  var_head:
+  - 工作流ID
+  - 变量ID
+  - 变量名称
+  - 变量描述
+  - 变量类型
+  - 变量默认值
+  - 变量默认值文件名称
+  - 参数类型
+  workflow_file_name: 工作流程.xlsx
+  workflow_head:
+  - 工作流ID
+  - 工作流名称
+  - 工作流描述
+  - 画布结构
+  workflow_json_app_ids: ${WORKFLOW_RUN_JSON_WHITE_LIST}
+  workflow_pdl_file_name: 工作流程PDL.xlsx
+  workflow_pdl_head:
+  - 工作流ID
+  - PDL约束内容
+  - PDL参数结构
+  - PDL内容结构
+  - PDL工具结构
+  workflow_ref_file_name: 工作流程引用.xlsx
+  workflow_ref_head:
+  - 工作流ID
+  - 工作流节点ID
+  - 工作流引用ID
+  - 工作流引用名称
+workflow_delete_config:
+  delete_batch_size: 5000
+  robot_task_prod_table:
+    t_var: f_app_id
+  robot_task_table:
+    t_app_shared: f_app_id
+    t_var: f_app_id
+  workflow_history_table:
+    t_parameter_history: f_robot_id
+    t_robot_workflow_history: f_robot_id
+    t_workflow_custom_model_history: f_robot_id
+    t_workflow_example_history: f_robot_id
+    t_workflow_history: f_robot_id
+    t_workflow_parameter_history: f_robot_id
+    t_workflow_plugin_history: f_robot_id
+    t_workflow_ref_agent_history: f_app_biz_id
+    t_workflow_ref_credential_history: f_app_biz_id
+    t_workflow_ref_db_knowledge_history: f_app_biz_id
+    t_workflow_ref_knowledge_history: f_robot_id
+    t_workflow_ref_widget_history: f_app_biz_id
+    t_workflow_reference_history: f_robot_id
+    t_workflow_var_history: f_robot_id
+  workflow_prod_table:
+    t_parameter: f_robot_id
+    t_robot_workflow: f_robot_id
+    t_workflow: f_robot_id
+    t_workflow_custom_model: f_robot_id
+    t_workflow_example: f_robot_id
+    t_workflow_parameter: f_robot_id
+    t_workflow_plugin: f_robot_id
+    t_workflow_ref_agent: f_app_biz_id
+    t_workflow_ref_credential: f_app_biz_id
+    t_workflow_ref_db_knowledge: f_app_biz_id
+    t_workflow_ref_knowledge: f_robot_id
+    t_workflow_ref_widget: f_app_biz_id
+    t_workflow_reference: f_robot_id
+    t_workflow_var: f_robot_id
+  workflow_table:
+    t_export_file: f_robot_id
+    t_feedback_reason: f_robot_id
+    t_feedback_record: f_robot_id
+    t_node_run: f_app_id
+    t_parameter: f_robot_id
+    t_robot_workflow: f_robot_id
+    t_sync_task: robot_id
+    t_sync_task_log: robot_id
+    t_vector_group: f_robot_id
+    t_vector_store: f_robot_id
+    t_workflow: f_robot_id
+    t_workflow_custom_model: f_robot_id
+    t_workflow_example: f_robot_id
+    t_workflow_import: f_robot_id
+    t_workflow_parameter: f_robot_id
+    t_workflow_plugin: f_robot_id
+    t_workflow_ref_agent: f_app_biz_id
+    t_workflow_ref_credential: f_app_biz_id
+    t_workflow_ref_db_knowledge: f_app_biz_id
+    t_workflow_ref_knowledge: f_robot_id
+    t_workflow_ref_widget: f_app_biz_id
+    t_workflow_reference: f_robot_id
+    t_workflow_run: f_app_id
+    t_workflow_run_snapshot_map: f_app_id
+    t_workflow_snapshot: f_app_id
+    t_workflow_var: f_robot_id
+workflow_export:
+  example_file:
+    deprecated_en_file_name: Example Queries.xlsx
+    deprecated_en_head:
+    - Workflow ID
+    - Example Query ID
+    - Example Query Content
+    deprecated_zh_file_name: 示例问法.xlsx
+    deprecated_zh_head:
+    - 工作流ID
+    - 示例问法ID
+    - 示例问法内容
+    file_name: example_queries.xlsx
+    head:
+    - WorkflowId
+    - ExampleQueryContent
+  example_max_row: 1000
+  export_limit: 200
+  max_row: 200
+  min_row: 1
+  param_file:
+    deprecated_en_file_name: Parameters.xlsx
+    deprecated_en_head:
+    - Workflow ID
+    - Workflow Node ID
+    - Workflow Node Name
+    - Parameter ID
+    - Parameter Name
+    - Parameter Description
+    - Parameter Type
+    - Parameter Correct Example
+    - Parameter Incorrect Example
+    - Parameter Parent ID
+    deprecated_zh_file_name: 参数.xlsx
+    deprecated_zh_head:
+    - 工作流ID
+    - 工作流节点ID
+    - 工作流节点名称
+    - 参数ID
+    - 参数名称
+    - 参数描述
+    - 参数类型
+    - 参数正确示例
+    - 参数错误示例
+    - 父参数ID
+    file_name: parameters.xlsx
+    head:
+    - WorkflowId
+    - WorkflowNodeId
+    - WorkflowNodeName
+    - ParameterId
+    - ParameterName
+    - ParameterDescription
+    - ParameterType
+    - ParameterCorrectExample
+    - ParameterIncorrectExample
+    - ParameterParentId
+    - ParameterRequiredStatus
+  var_file:
+    deprecated_en_file_name: Variables.xlsx
+    deprecated_en_head:
+    - Workflow ID
+    - Variable ID
+    - Variable Name
+    - Variable Description
+    - Variable Type
+    - Variable Default Value
+    - Variable Default Value File Name
+    - Parameter Type
+    deprecated_zh_file_name: 变量.xlsx
+    deprecated_zh_head:
+    - 工作流ID
+    - 变量ID
+    - 变量名称
+    - 变量描述
+    - 变量类型
+    - 变量默认值
+    - 变量默认值文件名称
+    - 参数类型
+    file_name: variables.xlsx
+    head:
+    - WorkflowId
+    - VariableId
+    - VariableName
+    - VariableDescription
+    - VariableType
+    - VariableDefaultValue
+    - VariableDefaultValueFileName
+    - ParameterType
+  workflow_config_file_name: workflow_config.json
+  workflow_file:
+    deprecated_en_file_name: Workflow.xlsx
+    deprecated_en_head:
+    - Workflow ID
+    - Workflow Name
+    - Workflow Description
+    - Canvas Structure
+    deprecated_zh_file_name: 工作流程.xlsx
+    deprecated_zh_head:
+    - 工作流ID
+    - 工作流名称
+    - 工作流描述
+    - 画布结构
+    file_name: workflows.xlsx
+    head:
+    - WorkflowId
+    - WorkflowName
+    - WorkflowDescription
+    - CanvasStructure
+    - WorkflowUseType
+  workflow_ref_file:
+    deprecated_en_file_name: Workflow References.xlsx
+    deprecated_en_head:
+    - Workflow ID
+    - Workflow Node ID
+    - Workflow Reference ID
+    - Workflow Reference Name
+    deprecated_zh_file_name: 工作流程引用.xlsx
+    deprecated_zh_head:
+    - 工作流ID
+    - 工作流节点ID
+    - 工作流引用ID
+    - 工作流引用名称
+    file_name: workflow_references.xlsx
+    head:
+    - WorkflowId
+    - WorkflowNodeId
+    - ReferenceWorkflowId
+    - ReferenceWorkflowName
+workflow_node_llm_support:
+  intent_recognition:
+    default_selected:
+    - Youtu/youtu-mrc-pro
+    - cs-normal-70b
+    depth_think:
+    - Deepseek/deepseek-r1-250528
+    - lke-deepseek-r1
+    high_performance_price:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+    limit_time_free: []
+    more_balanced:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    not_show:
+    - Youtu/youtu-mllm
+    - cs-normal-mllm-72B
+    recommend:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+  llm:
+    default_selected:
+    - Youtu/youtu-mrc-pro
+    - cs-normal-70b
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    depth_think:
+    - Deepseek/deepseek-r1-250528
+    - lke-deepseek-r1
+    high_performance_price:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+    limit_time_free: []
+    more_balanced:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    not_show:
+    - Youtu/youtu-mllm
+    - cs-normal-mllm-72B
+    recommend:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+  llm_knowledge_qa:
+    default_selected:
+    - Youtu/youtu-mrc-pro
+    - cs-normal-70b
+    depth_think:
+    - Deepseek/deepseek-r1-250528
+    - lke-deepseek-r1
+    high_performance_price:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+    limit_time_free: []
+    more_balanced:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    not_show:
+    - Youtu/youtu-mllm
+    - cs-normal-mllm-72B
+    recommend:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+  logic_evaluator:
+    default_selected:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    depth_think:
+    - Deepseek/deepseek-r1-250528
+    - lke-deepseek-r1
+    high_performance_price:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+    limit_time_free: []
+    more_balanced:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    not_show:
+    - Youtu/youtu-mllm
+    - cs-normal-mllm-72B
+    recommend:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+  option_card:
+    default_selected:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    depth_think:
+    - Deepseek/deepseek-r1-250528
+    - lke-deepseek-r1
+    high_performance_price:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+    limit_time_free: []
+    more_balanced:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    not_show:
+    - Youtu/youtu-mllm
+    - cs-normal-mllm-72B
+    recommend:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+  parameter_extractor:
+    default_selected:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    depth_think:
+    - Deepseek/deepseek-r1-250528
+    - lke-deepseek-r1
+    high_performance_price:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+    limit_time_free: []
+    more_balanced:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    not_show:
+    - Youtu/youtu-mllm
+    - cs-normal-mllm-72B
+    recommend:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+  tag_extractor:
+    default_selected:
+    - Youtu/youtu-mrc-pro
+    - cs-normal-70b
+    depth_think:
+    - Deepseek/deepseek-r1-250528
+    - lke-deepseek-r1
+    high_performance_price:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+    limit_time_free: []
+    more_balanced:
+    - Youtu/youtu-intent-pro
+    - workflow-pro
+    not_show:
+    - Youtu/youtu-mllm
+    - cs-normal-mllm-72B
+    recommend:
+    - Hunyuan/hunyuan
+    - Youtu/youtu-mrc-pro
+    - Deepseek/deepseek-v3-250324
+    - hunyuan
+    - cs-normal-70b
+    - lke-deepseek-v3
+workflow_vector_group:
+  Biz: ${VDB_BIZ}
+  EmbeddingModelName: Youtu/youtu-offline-embedding
+  EmbeddingVersionControl:
+    Youtu/youtu-embedding:
+      GroupSuffix: v1
+      WorkflowCombinationExampleNum: 10
+      WorkflowCombinationTemplate: |-
+        问题:{{ .WorkflowName }}
+        {{- if .WorkflowExampleList }}
+        {{- range $index, $q := $.WorkflowExampleList }}
+        相似问:{{ $q }}
+        {{- end }}
+        {{- end }}
+        答案:{{ .WorkflowDescription }}
+      WorkflowExampleTemplate: 问题:{{ .Example }}
+      WorkflowNameTemplate: 问题:{{ .WorkflowName }}
+    Youtu/youtu-offline-embedding:
+      GroupSuffix: v1
+      WorkflowCombinationExampleNum: 10
+      WorkflowCombinationTemplate: |-
+        问题:{{ .WorkflowName }}
+        {{- if .WorkflowExampleList }}
+        {{- range $index, $q := $.WorkflowExampleList }}
+        相似问:{{ $q }}
+        {{- end }}
+        {{- end }}
+        答案:{{ .WorkflowDescription }}
+      WorkflowExampleTemplate: 问题:{{ .Example }}
+      WorkflowNameTemplate: 问题:{{ .WorkflowName }}
+    default:
+      GroupSuffix: v1
+      WorkflowCombinationExampleNum: 10
+      WorkflowCombinationTemplate: |-
+        问题:{{ .WorkflowName }}
+        {{- if .WorkflowExampleList }}
+        {{- range $index, $q := $.WorkflowExampleList }}
+        相似问:{{ $q }}
+        {{- end }}
+        {{- end }}
+        答案:{{ .WorkflowDescription }}
+      WorkflowExampleTemplate: 问题:{{ .Example }}
+      WorkflowNameTemplate: 问题:{{ .WorkflowName }}
+    embedding_1121_7500:
+      GroupSuffix: ''
+      WorkflowCombinationExampleNum: 0
+      WorkflowCombinationTemplate: ''
+      WorkflowExampleTemplate: '{{ .Example }}'
+      WorkflowNameTemplate: '{{ .WorkflowName }}'
+    offline-sn-large-multi-language-v0.2.5:
+      GroupSuffix: v1
+      WorkflowCombinationExampleNum: 10
+      WorkflowCombinationTemplate: |-
+        问题:{{ .WorkflowName }}
+        {{- if .WorkflowExampleList }}
+        {{- range $index, $q := $.WorkflowExampleList }}
+        相似问:{{ $q }}
+        {{- end }}
+        {{- end }}
+        答案:{{ .WorkflowDescription }}
+      WorkflowExampleTemplate: 问题:{{ .Example }}
+      WorkflowNameTemplate: 问题:{{ .WorkflowName }}
+    sn-large-multi-language-v0.2.5:
+      GroupSuffix: v1
+      WorkflowCombinationExampleNum: 10
+      WorkflowCombinationTemplate: |-
+        问题:{{ .WorkflowName }}
+        {{- if .WorkflowExampleList }}
+        {{- range $index, $q := $.WorkflowExampleList }}
+        相似问:{{ $q }}
+        {{- end }}
+        {{- end }}
+        答案:{{ .WorkflowDescription }}
+      WorkflowExampleTemplate: 问题:{{ .Example }}
+      WorkflowNameTemplate: 问题:{{ .WorkflowName }}
+  LatestEmbeddingModelName: Youtu/youtu-offline-embedding
+  OperationMaxIDs: 100
+  Secret: ${VDB_SECRET}
+  WorkflowUseVdb: true

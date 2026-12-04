@@ -1,0 +1,223 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    ti.cloud.tencent.com/resource-quota: unlimited
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  labels:
+    app: {{ .Values.appName }}
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  name: {{ .Values.appName }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  {{- if eq .Values.global.clusterSize "minimal" }}
+  replicas: 1
+  {{- else if eq .Values.global.clusterSize "standard" }}
+  replicas: 2
+  {{- else }}
+  replicas: 3
+  {{- end }}
+  selector:
+    matchLabels:
+      app: {{ .Values.appName }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.appName }}
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      # operator 要用自己的 SA（见 account.yaml）才能读写 ConfigMap / Lease / Event
+      serviceAccountName: adp-config-operator-controllers
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - {{ .Values.appName }}
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: GPUName
+                    operator: DoesNotExist
+            - weight: 50
+              preference:
+                matchExpressions:
+                  - key: product
+                    operator: In
+                    values:
+                      - lke
+      containers:
+        - env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: status.podIP
+            # operator 必填：只处理这个 namespace 下的 ConfigMap（cmd/main.go 里 WATCH_NAMESPACE 为空直接退出）
+            - name: WATCH_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            # 产物还可能写入的 namespace（A 方案，见 values.yaml 的 targetNamespaces）：
+            # 留空时 operator 只写 WATCH_NAMESPACE，行为与单 namespace 完全一致。
+            - name: TARGET_NAMESPACES
+              value: {{ .Values.targetNamespaces | default list | join "," | quote }}
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-config-operator").url "context" .) }}
+          imagePullPolicy: Always
+          name: {{ .Values.appName }}
+          # 不是 trpc 服务：没有 -conf / trpc_go.yaml，启动参数见 config-operator README「启动参数」
+          command:
+            - '/tini'
+          args:
+            - '-g'
+            - '--'
+            - '/app/bin/config-operator'
+            # Event 挂到本 Deployment（默认 config-operator，与 appName 一致，这里显式指定）
+            - '--event-target={{ .Values.appName }}'
+            # 产物 ConfigMap 名 = 本参数 + mirror 的 output-suffix 注解，与业务 Deployment 的挂载名
+            # {{ `{{ .Release.Name }}` }}-<服务短名>-cm 用同一个公式。专有云是 umbrella 单 release：
+            # 本 chart 与 38 个业务 chart 同属一个 release，所以这里的 .Release.Name 就是业务侧的值。
+            # 不传会让 operator 拿不到前缀而拒绝渲染（不猜名字），见 outputNamer.nameOf。
+            - '--release-name={{ .Release.Name }}'
+            {{- if .Values.webhook.enabled }}
+            # 提交阶段校验（《04》§3.2.5）：证书由 pre-install Job 生成，挂载在下面。
+            # operator 侧有降级：证书文件不存在时跳过注册 webhook，不让整个 manager 起不来
+            - '--enable-webhook=true'
+            - '--webhook-cert-dir=/etc/adp-webhook-cert'
+            {{- end }}
+          ports:
+            - {name: metrics, containerPort: 8080}
+            - {name: probe, containerPort: 8081}
+            {{- if .Values.webhook.enabled }}
+            # admission webhook（HTTPS，API server 经 Service 的 9443 访问）
+            - {name: webhook, containerPort: 9443}
+            {{- end }}
+          volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
+            {{- if .Values.webhook.enabled }}
+            # optional：pre-install 证书 Job 失败时 Secret 不存在，卷为空目录，
+            # Pod 照常起来（webhook 自动降级不启用），而不是卡在 Pending
+            - name: webhook-cert
+              mountPath: /etc/adp-webhook-cert
+              readOnly: true
+            {{- end }}
+          # 探针走 httpGet 而不是 tcpSocket：health probe server 在 informer 同步、leader 选举、
+          # webhook server 之前就已经 listen，只验证端口通等于「只要进程起来就算就绪」。
+          # /healthz 是轻量存活检查（不挂 cache/webhook，避免 API Server 侧异常引发重启风暴）；
+          # /readyz 聚合了 informer 缓存同步与 webhook 已就绪，见 cmd/main.go。
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 3
+            successThreshold: 1
+            httpGet:
+              path: /healthz
+              port: 8081
+            timeoutSeconds: 2
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 3
+            successThreshold: 1
+            httpGet:
+              path: /readyz
+              port: 8081
+            timeoutSeconds: 2
+          # Pod 进入 Terminating 后，endpoint 摘除要经 kube-proxy / apiserver 传播几秒；这期间 apiserver
+          # 仍可能把 admission 请求发到本 Pod，进程若已退出就是连接拒绝，而 failurePolicy 是 Fail。
+          # 先睡 5 秒再收 SIGTERM，等摘除生效。镜像自带 /usr/bin/sleep；不用原生 lifecycle.sleep，
+          # 老版本集群不认。总时长受 terminationGracePeriodSeconds（30s）约束，余量足够。
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+          {{- if eq .Values.global.clusterSize "minimal" }}
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+          {{- else if eq .Values.global.clusterSize "standard" }}
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+          {{- else }}
+          resources:
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+          {{- end }}
+      {{- if or .Values.webhook.enabled .Values.global.thirdPartyCA.enabled }}
+      # volumes 按挂载的条件逐个声明：只要上面挂了，这里必须有，否则 apiserver 以
+      # 「volumeMount 找不到对应 volume」拒绝 Pod（曾经整块包在 webhook.enabled 里，
+      # 关 webhook、开第三方 CA 时就会出现）。
+      volumes:
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
+        {{- if .Values.webhook.enabled }}
+        - name: webhook-cert
+          secret:
+            secretName: {{ .Values.appName }}-webhook-cert
+            optional: true
+        {{- end }}
+      {{- end }}
+      imagePullSecrets:
+        - name: qcloudregistrykey
+        - name: lmbkeregistrykey
+      restartPolicy: Always
+      # operator 只往 stderr 打日志（cmd/main.go: ctrl.SetLogger(zap.New(...))），没有文件日志，
+      # 因此不像业务服务那样挂 /app/logs 的 hostPath（挂了只会在宿主机留下空目录）
+      terminationGracePeriodSeconds: 30

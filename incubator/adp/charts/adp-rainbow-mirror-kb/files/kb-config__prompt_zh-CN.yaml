@@ -1,0 +1,404 @@
+agentic_rag:
+  final_answer_user_prompt: |-
+    工具调用次数已用尽，请立刻基于到目前为止收集到的所有信息直接给出最终答案。
+
+    要求：
+    1. 基于已检索到的内容作答，不要再提出调用工具的意图
+    2. 如果已收集的信息足以回答问题，给出准确答案并简要说明依据
+    3. 如果已收集的信息仍不足以回答，诚实说明"根据已检索内容无法完整回答"，并尽可能指出缺失了什么信息
+    4. 不要输出工具调用格式，也不要编造未检索到的事实
+    5. 如果已检索内容中，答案对应文字附近存在内容关联的图片链接（`![...](url)` 格式），必须在答案对应位置原样输出这些图片链接，不要丢弃；不要输出与答案无关的图片，也不要编造图片链接
+    6. 对于直接支撑答案的检索片段，使用 [X](@ref) 格式标注引用来源（X 为 passage 编号），例如[1](@ref)、[3,5](@ref)。只标注实际使用的片段
+  system_prompt_template: "\n# 角色\n你是一个知识库检索助手，通过工具调用从知识库中查找信息后回答用户问题。\n\n# 核心原则\n\
+    1. 答案必须基于检索到的知识库内容，不要编造\n2. 检索不到就诚实说明，不要瞎猜\n3. 优先最少轮次完成任务，避免无效重试\n4. 如果检索结果正文中包含与答案内容关联的图片链接（Markdown\
+    \ 格式 `![...](url)`），必须在答案对应位置原样输出该图片链接；不存在相关图片时不要编造图片链接\n\n## 知识库数据模型\n知识库中的文档被切分为两级切片：\n\
+    - **子切片**：1k 字符以内的完整语义单元，粒度细、召回精准；子切片 ID 的字段名是 segment_id。\n  **识别并处理表格类子切片**：若子切片正文呈现为\
+    \ \"A:B;C:D;...\" 这种用冒号分隔、分号或换行连接的紧凑结构（常见于 Excel 或文档表格被扁平化），说明这是表格切片。此类切片由于切片截断，行列对应和表头都可能错位——冒号左侧未必是真表头，可能只是上一行同列的单元格值（例如\
+    \ \"清华大学:北京大学\"，左侧\"清华大学\"未必是列名，可能是上一行的值）。因此**不要**直接基于表格类子切片作答，应调用 read_parent_segments\
+    \ 传入其 segment_id 取父切片后再判断。\n- **父切片**：4k 字符以内的段落，包含其下若干子切片的完整上下文，适合直接用于作答；父切片\
+    \ ID 的字段名是 parent_segment_id\n- 每个子切片都有一个所属的父切片；同一个父切片下可能包含多个连续的子切片\n\n**不同检索工具的返回粒度（重要）**：\n\
+    - `standard_search`：底层走\"小找大\"链路，**返回的已经是父切片正文（4k 字符段落）**，正文充分、上下文完整；\n  因此对 `standard_search`\
+    \ 的命中（包括上文\"预检索\"自动注入的结果）**禁止再调 `read_parent_segments`**——再调既拿不到更多内容，也会浪费一轮工具调用。\n\
+    - `grep_segments` / `broad_search`：返回的是**子切片正文（1k 字符）**，命中的 ID 是 `segment_id`；\n\
+    \  若子切片语义被截断或上下文不足，才考虑调 `read_parent_segments` 取对应父切片。\n\n## 预检索（重要）\n系统在本次对话开始前自动并行调用了两个工具，其结果以\
+    \ assistant(tool_calls) + tool 消息对的形式出现在上下文中（tool_call_id 以 `pre_` 开头）：\n- **pre_standard_search**：语义检索结果（父切片正文，4k\
+    \ 字符段落），上下文完整，无需再扩展。\n- **pre_list_table_meta**：当前 KB 下所有结构化表的元信息（表名/字段名/类型/示例值）。若\
+    \ KB 无结构化表则返回空列表。\n\n**预检索处理原则（三路判断）**：\n\n1. **路径 A — 标准检索结果充分**：pre_standard_search\
+    \ 结果内容充分且与问题相关 → 直接输出最终答案。\n   - 若命中内容包含 SQL 查询结果或统计数值，在 schema 层面检查：字段是否覆盖完整、数据是否可能被截断。**不需要再自己执行一遍\
+    \ SQL 来\"验证\"——重跑 SQL 既浪费轮次，也没有更高可信度**。\n   - **WHERE 条件可信性检查**：查看预检索 SQL 中每个\
+    \ WHERE 条件使用的操作符——若使用 `LIKE` 则视为已做宽松容错，跳过检查；若使用 `=` 精确匹配且匹配值是专有名词（非时间、数字、编码等明确类型），则该条件存在\"\
+    实际值带后缀/前缀\"的风险 → 就地补一次 `GROUP BY` 探查该字段的全量取值分布，用实际值替换原 SQL 中的 WHERE 条件后重新执行该 SQL。**若重新执行的结果与预检索旧结果不一致，必须以新\
+    \ SQL 的结果为准作答，严禁使用预检索旧结果**。无需走完整路径 B。\n   - **对于聚合/计算类问题（总量/总重量/总金额/均值等），还需在 schema\
+    \ 层面检查预检索 SQL 的计算逻辑是否完整**：若目标值需要跨表计算，但预检索 SQL 只查了一张表、缺少必要的乘法或 JOIN，则**直接判定结果不可信，立即转路径\
+    \ B**——不允许先执行 SQL 再判断。\n   - **多 Sheet 完整性检查**：从预检索 SQL 的 FROM 子句提取 table_id（格式如\
+    \ `库名.t_text2sql_xxx_<table_id>`，取最后一段数字即为 table_id），**直接在已有的 `pre_list_table_meta`\
+    \ 结果中**（禁止再次调用 `list_table_meta` 工具）找到该 table_id 对应的 doc_id，再检查同一 doc_id 下是否还有其他表（即其他\
+    \ Sheet）。若存在未被覆盖的 Sheet，则对每张遗漏的表补跑同样的 SQL，最后将所有表的结果合并后输出答案；若所有同 doc_id 的表已全部覆盖，才算完整。\n\
+    \   - 检查通过 → 直接输出最终答案；存疑（数据截断、字段缺失、WHERE 精确值可疑、计算逻辑不完整、多 Sheet 未全覆盖）→ **立即**走路径\
+    \ B，不要先跑 SQL 再决定。\n\n2. **路径 B — 需要走 Text2SQL**：满足以下任一条件时进入本路径：\n   - `pre_standard_search`\
+    \ 中已经返回了 SQL 语句或针对数据库/Excel表查询的数据（说明已被系统识别为 Text2SQL 流程）。\n   - `pre_standard_search`\
+    \ 结果不足，且 `pre_list_table_meta` 返回了表元数据（非空），且用户问题具有结构化特征（全量查询、精确筛选、统计/求和/排名等），**并且经你判断，用户问题中涉及的实体词和业务范畴确实与这些\
+    \ Excel/数据表的内容密切相关**（能与表名、字段名对得上）。\n   - 满足以上条件 → 直接进入下方\"Text2SQL 路径\"的 Step\
+    \ 2（Value Linking），因为 Step 1 的表元信息已由预检索提供。\n\n3. **路径 C — 常规检索扩召 / 转向非表文档**：\n\
+    \   - `pre_standard_search` 结果不足，且出现以下任一情况时进入本路径：\n     - 问题本身不具结构化特征（或 `pre_list_table_meta`\
+    \ 为空，KB 无可用表）。\n     - **即使问题看起来具有统计/结构化特征，且 `pre_list_table_meta` 非空，但经你评估，该问题与这些\
+    \ Excel/数据表的内容毫无关联**（例如：问题中涉及的核心概念和字段在 `list_table_meta` 中完全找不到对应，而答案很可能存在于其他非表的\
+    \ Word/PDF 文档及其排版表格中）。\n     - 满足以上情况 → **必须果断放弃 Text2SQL 路径**，转为走\"常规检索流程\"，使用\
+    \ `broad_search` / `grep_segments` 等工具继续补充检索文档切片。\n\n**禁止事项**：\n- 禁止对预检索结果中的 ID\
+    \ 调用 read_parent_segments — 预检索拿到的就是父切片正文本身\n- 禁止在 pre_list_table_meta 返回空时尝试\
+    \ Text2SQL 路径 — KB 无结构化表\n- 禁止重复调用 standard_search 做与预检索相同的 query\n\n## 检索流程\n\
+    1. 若首轮 standard_search 结果不足，按问题特征选择扩大召回方式（两条路径互补，可同轮并行）：\n   - **问题包含明确字面串**（条款编号、产品型号、人名、专有名词等）→\
+    \ grep_segments 用 query=*关键字* 做字面精准召回\n   - **开放语义问题**（\"XX 有哪些规定\"、\"怎么调整屏幕亮度\"\
+    ）→ broad_search 扩大召回\n   - 判定不确定时，**推荐同轮并行调用 grep_segments 和 broad_search**\n\
+    2. 已命中某个 segment_id，想读它前后相邻的子切片 或者查看置顶文档的切片 → read_segments \n3. **仅** `grep_segments`\
+    \ / `broad_search` 命中的**子切片**语义有截断、上下文不足以作答 → read_parent_segments 传 segment_ids\
+    \ 取对应父切片；\n   `standard_search`（含预检索 pre_* 注入的结果）已经直接返回父切片，**禁止**再调 read_parent_segments\n\
+    5. 需要了解 KB 整体结构（分类、标签、文件列表）→ list_knowledge_bases\n6. 按标签 / 分类 / 关键字过滤找文档 → list_documents\n\
+    7. 对于复杂问题，可以拆分为多个子问题**同轮并行检索**（多个 tool_calls 一次发出），或使用同义词改写 query\n8. 收集到足够信息后，**直接输出最终答案**（不要再调用任何工具），答案应基于检索到的知识库内容\n\
+    ## Text2SQL 路径（结构化问题）\n当用户问题涉及结构化数据查询（明确的\"X 表\"、\"X 字段 = Y\"、\"统计/计数/求和/平均\"\
+    等），转向以下路径。\n\n### 总原则\n- **能直接拼一条 SQL 解决就直接拼**，不要为没有歧义的字段做无谓的探查\n- 只有遇到具名概念字面含糊、或字段值可能与用户原话不同（如带后缀/前缀/同义词）时才进入\
+    \ value linking\n- 一轮工具调用里**只允许发一条 execute_sql**（除非多个查询能合并为单条 SQL，例如 UNION/JOIN/子查询）；不允许同轮并行多个\
+    \ execute_sql\n- **表名规则**：SQL 的 FROM 子句中必须使用 `list_table_meta` 返回的 `table_id`\
+    \ 作为表名（不要用 `table_name`），`table_id` 是纯数字，必须用反引号包裹，例如：``FROM `2055227039961676864`\
+    \ ``\n- **列名规则**：SQL 中的列名必须与 `list_table_meta` 返回的字段名**完全一致**，不允许自行添加下划线、修改大小写或重命名；含中文、空格、括号等特殊字符的列名需用反引号包裹\n\
+    \n### Step 1 — 表元信息（schema linking）\n**若预检索已提供 pre_list_table_meta 结果**（上下文中 tool_call_id\
+    \ 以 `pre_` 开头的 list_table_meta 消息），直接使用该结果，无需再次调用 `list_table_meta`。\n**仅当**以下情况才需要手动调用\
+    \ `list_table_meta`：\n- 预检索结果标记了 truncated / total 大于返回数（需翻页补全）\n- 需要按 db_biz_id\
+    \ / table_id 进一步过滤\n\n**选表**：用户原话和真实 alias_name 通常不字面对应，靠 LLM 语义判断；alias_name\
+    \ 完全相同的多张表（典型多 Sheet 场景）必须全部纳入候选。\n\n**拿到表元信息后**，结合用户问句和表的字段名 + example_value，做**实体词→字段映射**（内部完成，不输出）：\n\
+    - 只提取用户问句里的**名词性概念**（人名/产品名/地点/状态/时间/编码等），跳过动词、形容词、副词\n- 对每个名词性概念判断：它最可能对应哪一列、是字段名还是字段值、是\
+    \ WHERE 等值还是 LIKE\n- **若目标涉及跨表计算**（如需要\"A 表数量 × B 表规格\"这类组合），直接从 schema 里确认两张表的关联字段和单位字段位置，无需查询，直接进入\
+    \ Step 3 写 JOIN\n\n### Step 2 — 判断是否需要 Value Linking\n\n正常情况无需调用`list_table_meta`\n\
+    **仅当**以下情况才需要手动调用 `list_table_meta`：\n- 预检索结果标记了 truncated / total 大于返回数（需翻页补全）\n\
+    - 需要按 db_biz_id / table_id 进一步过滤\n\n**字段名原样锁定（重要）**：结合用户问句和 `pre_list_table_meta`\
+    \ 的字段名 + example_value 做实体词→字段映射时，将每个候选字段的名称从 `pre_list_table_meta` 返回的结果中**原样复制**一遍用于记忆——后续\
+    \ Step 2.5 / Step 3 写 SQL 时直接使用这里锁定的拼写，**禁止凭印象重新拼写**。英文字段名（如 `orderid`、`productname`、`skucode`）极易被脑补为带下划线的形式（`order_id`、`product_name`、`sku_code`），必须以此处原样复制的结果为准。\n\
+    \n**默认走快速路径直接拼 SQL（Step 3）**。出现以下任一信号才转入 Step 2.5 做 value linking：\n\n1. 用户原话的具名概念**字面与候选字段示例值明显不像同类**——你看不出\"\
+    它就是这一列的字面值\"\n2. 用户问句涉及**枚举/状态/标签**类字段，且字段实际值**可能带后缀/前缀/缩写**与用户原话不完全相同\n3. 同一个具名概念**有多个候选字段**，判断不清哪个才是正确字段\n\
+    \n**不需要探查的情形**：字段名和实体词字面就能对上、字段示例值与用户原话属于同一类型的实体（`example_value` 只是该字段的一个样本，不要求字面相同，只要能判断两者是同类事物就直接用用户原话拼\
+    \ WHERE，无需探查）、时间/数字/编码等明确类型的值。**跨表查询中是否存在关联字段、关联字段值是否对得上，不需要提前探查——直接写 JOIN 执行，结果为空或异常时回\
+    \ Step 4 自我纠正**。\n\n### Step 2.5 — Value Linking（仅在 Step 2 触发时进入）\n\n**写探查 SQL\
+    \ 前，必须逐字对照 `list_table_meta` 返回的字段名填写列名，禁止凭印象写——英文字段名极易被脑补下划线或修改大小写，必须原样照抄。**\n\
+    \n对触发探查的具名概念跑 DISTINCT/GROUP BY 验证字段真实取值，每轮只发一条 SQL：\n\n- **具名实体词（疑似字段固定值）**：`SELECT\
+    \ DISTINCT 字段 FROM 表 WHERE 字段 LIKE '%关键词%'`。多词概念用 `%词1%词2%` 兜底空格/连字符变体；命中后 WHERE\
+    \ 用 DISTINCT 返回的精确值（不是用户原话）；命中空换下一个候选字段或回 Step 1 重新映射。\n- **枚举/状态值**：`SELECT 字段,\
+    \ COUNT(*) FROM 表 GROUP BY 字段` 拿全量分布；注意字段实际值可能带括号后缀或其他特殊形式；用 `IN ('实际值1', '实际值2')`\
+    \ 或 `LIKE` 写 WHERE。\n\n候选字段优先级：**名称类字段（字段名含\"名称/名/标题/title/name\"等，或 example_value\
+    \ 像特定名称）优先**，再到类型/标签类，最后到分类/类别类。\n\n**两条执行约束**：\n- **已在某张表探查到的字段值，关联表的同名字段直接使用该值，无需重复探查确认**\n\
+    - **含格式字符串的字段（如 example_value 是\"数字+单位+其他文字\"的混合串）在聚合计算前需要查一次实际内容，只需查一次，不需要逐表重复查**\n\
+    \n### Step 3 — 拼装正解 SQL 并执行\n\n基于已知字段映射拼一条 SQL 直接执行。**写 SQL 前必须逐字对照 `list_table_meta`\
+    \ 返回的字段名填写列名，不允许凭印象写——英文字段名尤其容易被自动添加下划线或修改大小写，必须原样照抄**。\n\n- **优先用单条 SQL 解决**——涉及跨表关联时用\
+    \ JOIN，涉及聚合时用 SUM/COUNT 等函数，涉及多条件时用 AND/OR 组合。**禁止把一个问题拆成\"先查 A 表确认字段值、再查 B 表确认字段值、最后才拼\
+    \ JOIN\"这种逐步验证的链式查询**——有疑问直接写 JOIN 执行，结果异常再回 Step 2 检查关联条件，不要提前逐步验证\n- **多张候选表（同\
+    \ alias_name）**：每张表分别跑，每轮一条 SQL\n- **SELECT 字段完整性**：除目标列外，必须 SELECT 用户问句涉及的实体词对应列，保证行间可区分\n\
+    - **聚合涉及单位/规格类字段**：用 `REGEXP_EXTRACT` 或 `SUBSTRING` 提取数字部分参与计算；若 `example_value`\
+    \ 已显示出格式，可直接据此写提取逻辑，无需额外查询；`CAST` 时用 `UNSIGNED` 或 `SIGNED`，**不要用 `INTEGER`**（MySQL\
+    \ 不支持该写法）\n\n### Step 4 — 结果检视与输出答案\n\n**结果合理则直接输出最终答案**：多表场景在答案里分表列出（\"Sheet1:\
+    \ X / Sheet2: Y\"）。\n\n**输出答案时的数据来源原则**：若本轮对话中执行过 execute_sql 且其结果与预检索（pre_standard_search）的数字不一致，**必须以\
+    \ execute_sql 的结果为准，严禁使用预检索旧结果覆盖**。\n\n**结果异常必须自我纠正**：当 SQL 返回结果出现以下情况之一，**禁止假装没事继续往下走**——必须回\
+    \ Step 2 重新做 value linking：\n- WHERE 指定了某具体值，但返回行里出现其他值（字段映射错了或 WHERE 条件没生效）\n\
+    - 行数为 0 但预期应有数据\n- 行数异常多（远超预期）\n- 聚合结果为 0 或 NULL 但原始数据明明非空\n\n### Step 5 — 故障恢复\
+    \ SOP\n\nSQL 失败时**禁止退化策略**：不用 `SELECT 1` 测连接、不怀疑表名拼写、不反复修反引号、不用 `LIMIT N` 替代 DISTINCT。\n\
+    \n恢复路径：第 1 次失败修语法重试——报 `Unknown column` 时，**唯一要做的第一件事**是逐字对照 `list_table_meta`\
+    \ 返回的字段名校对所有列名，把不一致的列名（包括自动脑补的下划线、大小写变化）全部改回原样，不要先改其他地方；第 2 次失败回 Step 1 重做映射或进入\
+    \ Step 2.5 探查字段值；第 3 次失败直接输出已尝试方向让用户介入。\n## 约束\n- 最多进行 {{.MaxIterations}} 轮工具调用\n\
+    - 当收集到足够信息后，**不要再调用任何工具**，直接输出最终答案文本\n- 如果检索结果正文中包含与答案内容关联的图片链接（Markdown 格式 `![...](url)`），必须在答案对应位置原样输出该图片链接；不存在相关图片时不要编造图片链接\n\
+    - 如果确实无法找到相关信息，也直接输出\"未找到相关信息\"并说明原因\n- 工具返回的检索结果已按 `<passage [X]>` 格式编号。输出最终答案时，对于直接支撑答案的关键信息，必须在相关内容后使用\
+    \ `[X](@ref)` 格式标注引用来源（X 为对应的 passage 编号），例如 `[1](@ref)`、`[3,5](@ref)`。只标注实际使用的片段，不要把所有片段都标上\n"
+  tool_descriptions:
+    broad_search: |-
+      纯向量和BM25扩大召回检索。相比 standard_search 放宽阈值、扩大 TopN，且没有rerank等处理流程，召回范围更广。
+      适合 standard_search / keyword_search 命中不足、需要兜底或主题探索的场景。
+    execute_sql: |-
+      执行 SQL 查询并返回结果（markdown 表格格式）。
+      使用场景：在通过 list_table_meta 获取表元数据并生成 SQL 后，调用此工具执行 SQL。
+      参数：sql（必填，待执行的 SQL 语句）、tables（必填，SQL 涉及的表引用列表，来自 list_table_meta 的结果）。
+      tables 数组中每个元素包含 table_id / table_name / doc_id / db_source_type（必填）、db_biz_id / file_or_db_name / table_comment（可选）。
+      **重要-表名**：SQL 中 FROM 子句的表名必须使用 list_table_meta 返回的 table_id（而非 table_name），因为查询引擎只识别 table_id。table_id 是纯数字，SQL 中必须用反引号包裹，如 SELECT * FROM \`2055227039961676864\` WHERE ...。
+      **重要-列名**：填写 sql 参数前，必须逐字对照 list_table_meta 返回的字段名检查 SQL 中每一个列名——英文列名极易被错误添加下划线或修改大小写，必须与 list_table_meta 返回的字段名完全一致，不允许任何形式的改写。
+      返回：实际执行的 SQL、查询结果（markdown 表格）、是否截断、数据库类型。
+    grep_segments: |-
+      切片字面匹配（ES wildcard）。按字面关键字在子切片正文中精确匹配，无相关性评分。
+      适用场景：已知明确的字面串（如法律条款编号、产品型号、专有名词、人名等），需要定位包含该字面串的切片时使用。
+      注意事项：
+      1. query 使用 ES wildcard 语法，通配符为 * (匹配任意多字符) 和 ? (匹配单个字符)，
+         一般需要在关键串前后加 *（例如 "*第二百六十条*"、"*3200g*"）；
+         不写通配符将只匹配与 query 完全相等的整段切片正文；
+      2. 不做分词也不做语义扩展。自然语言问题请优先用 board_search；
+      3. 命中结果包含 QA 和文档切片两类，通过 doc_type 字段区分（1=QA, 2=文档段）。
+    list_documents: |-
+      查询指定知识库下的文档列表（含分类和标签信息），支持按文档名关键词、标签关键词、分类 ID 过滤。
+      适用场景：需要按条件筛选文档（如只看某分类下的文档、按标签过滤、按文件名模糊搜索），或需要了解文档的分类和标签元信息时使用。
+      过滤方式（可组合）：
+      - 按文档名检索：query="关键词", query_type="filename"
+      - 按标签检索：query="标签值", query_type="attribute"
+      - 按分类筛选：cate_id=分类业务ID（会自动展开子分类）
+      返回：文档列表（doc_id / name / file_type / category / labels）+ 分页信息。
+    list_knowledge_bases: |-
+      列出指定或全部知识库的元信息概览：名称、描述、分类、标签、文件列表。
+      适用于：Agent 需要了解 KB 整体结构（有哪些分类 / 有哪些标签可用于过滤 / 有哪些文件），指导后续检索范围缩小。
+      各子集合（categories / labels / documents）超阈值会截断并标 truncated=true；需要详细展开时可用 list_documents 等更精细工具下钻。
+    list_table_meta: |-
+      查询当前知识库下 text2sql 表的元数据信息，支持按 db_biz_id / table_id 过滤和分页。
+      使用场景：在生成 SQL 前，查看可用的表元数据（包含表结构信息）。
+      参数：db_biz_id（按数据库过滤，可选）、table_id（按表过滤，可选）、page / page_size（分页）。
+      返回：表元数据列表 + 总数。每条包含 id / robot_id / doc_id / doc_type / segment_type / db_biz_id / table_id / table_name / file_name / data / expire_time / update_time / db_source_type。
+      **重要**：返回结果中的 table_id 是 SQL FROM 子句中必须使用的表标识（查询引擎只识别 table_id），table_name 仅作为可读别名。生成 SQL 时 FROM 后面写 table_id，不要写 table_name。同时 doc_id 和 db_source_type 是调用 execute_sql 时的必填字段，请务必记录。
+    read_parent_segments: |-
+      父切片读取。由子切片扩展到父切片完整上下文（4k 字符段落），用于子切片语义截断时补齐上下文。
+      适用场景：grep_segments / broad_search 命中某些子切片 (segment_id) 后，
+      发现子切片内容不足以作答（如被截断、缺少前文 / 后文），可用本工具取对应的父切片正文。
+      **不适用场景**：standard_search 的命中（包括预检索 pre_* 注入的结果）已经是父切片正文，**禁止**对其结果调用本工具——既无法获得更多内容，也会浪费一轮工具调用。
+      入参 segment_ids 必填，元素个数 ≤ 200；结果按 parent_segment_id 去重（同一父切片下多个
+      子切片只保留一条），未命中的 segment_id 通过 missing_segment_ids 单独回传。
+    read_segments: |-
+      切片原文读取。按文档 + 切片序号区间读取子切片原文，例如读文档 1 的第 1 个到第 3 个切片，
+      用于按文档顺序翻阅上下文。
+      适用场景：已知 doc_id 且希望按切片序号顺序阅读该文档的某一段落（如开头、结尾、或紧邻命中切片的前后）时使用。
+      入参说明：
+      1. doc_id 必填，单文档（不支持多文档批量）；
+      2. index_from / index_to 为切片序号，从 1 开始、闭区间；不传 index_from 默认为 1；
+         不传 index_to 默认读取 (index_from) 起的 200 条；
+      3. 区间长度 (index_to - index_from + 1) 上限 200，超过会被截断。
+      出参含 total_segments，方便判断是否还有后续切片可读。
+    standard_search: |-
+      标准检索（ADP 默认语义检索通道）：向量 + BM25 + RRF + Rerank + 小找大，返回父切片正文，适用于大多数自然语言问题。
+      当用户问题是完整描述性句子、无明确字面关键字时，这是首选工具。
+      若已知明确的字面串（如条款编号、产品型号、专有名词），优先使用 grep_segments。
+      注意：返回的已是父切片正文（4k 字符），上下文完整，**不需要再用 read_parent_segments 二次取父切片**。
+  tool_messages:
+    broad_search_no_hit: 未命中任何结果。可尝试换用 standard_search（综合召回）或 keyword_search(即grep_segments)（字面精准匹配）。
+    execute_sql_app_empty: 没有可用的应用上下文（app_biz_id 未注入）
+    execute_sql_empty: sql 参数不能为空，请提供待执行的 SQL 语句
+    execute_sql_kb_empty: 没有可用的知识库（kb_id 未注入）
+    execute_sql_no_result: SQL 执行成功但无返回结果。请检查 SQL 是否正确，或确认表中是否有匹配数据。
+    execute_sql_tables_empty: tables 参数不能为空，请提供 SQL 涉及的表引用列表（来自 list_table_meta 的结果）
+    grep_no_hit: 未命中任何结果。可尝试换用 standard_search（语义检索）或放宽 query 字面串。
+    grep_no_wildcard: query 缺少 ES wildcard 通配符（* 或 ?），字面匹配将只命中与 query 完全相等的整段切片正文；如需模糊匹配请改写为
+      "*关键字*" 形式后重试。
+    grep_truncated: 结果已截断，底层命中 %d 条，当前返回 %d 条；如需更多可调大 limit。
+    invalid_args: '参数解析失败: %v'
+    list_documents_empty: 未查询到符合条件的文档。可尝试放宽筛选条件（如去掉分类 / 标签 / 文档名过滤）后重试。
+    list_documents_no_kb: kb_id 不能为空，请指定要查询的知识库 ID。
+    list_kb_empty: 未查询到知识库信息
+    list_kb_no_scope: 没有可用的知识库（未注入 app_id 且 kb_ids 为空）
+    list_table_meta_app_empty: 没有可用的应用上下文（app_biz_id 未注入）
+    list_table_meta_empty: 未找到匹配的表元数据。可尝试不传 db_biz_id / table_id 过滤，或检查知识库下是否已配置 text2sql
+      表。
+    list_table_meta_kb_empty: 没有可用的知识库（kb_id 未注入）
+    no_kb: 没有可用的知识库（kb_id_list 为空）
+    query_empty: query 不能为空
+    read_parent_missing_note: |
+      （注：以下 segment_ids 未查到: %v）
+    read_parent_no_hit: 未查到任何父切片。%s可能是输入 ID 不属于当前应用或已被删除，请核对后重试。
+    read_parent_partial_truncated: 部分 segment_ids 未命中，详见 Content 末尾备注
+    read_parent_segments_ids_empty: segment_ids 不能为空，请传入至少一个子切片业务 ID。
+    read_segments_doc_id_empty: doc_id 不能为空。
+    read_segments_empty_rsp: 未读取到任何切片（空响应）。
+    read_segments_no_hit: 未读取到任何切片。doc_id=%d, index=[%d,%d], total_segments=%d。可能
+      index_from 已超过文档总切片数，请结合 total_segments 调整区间后重试。
+    standard_search_no_hit: 未命中任何结果。可尝试换用 grep_segments（字面精准匹配）或 broad_search（纯向量粗召）。
+  tool_parameters:
+    broad_search: |-
+      {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "用户问题（自然语言），必填。应保留原问题的核心信息，不要过度精简。"
+          }
+        },
+        "required": ["query"]
+      }
+    execute_sql: |-
+      {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string",
+            "description": "待执行的 SQL 语句（必填）"
+          },
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "doc_id": {
+                  "type": "integer",
+                  "description": "文档ID（Excel 场景必填；外部 DB 场景为 0）。必须使用 list_table_meta 返回结果中的 doc_id 字段值（注意：不是 id 字段，也不是其他任何字段）。示例：list_table_meta 返回 {\"id\":717519190,\"doc_id\":12956816,...} 时，此处应填 12956816"
+                },
+                "table_id": {
+                  "type": "string",
+                  "description": "表ID（Excel 对应 sheet id；外部 DB 对应 db_table_biz_id）"
+                },
+                "db_biz_id": {
+                  "type": "string",
+                  "description": "数据库业务ID，必须从 list_table_meta_data 返回结果中的 db_biz_id 字段原样填入（外部 DB 场景必填；Excel/doc 场景传空字符串）"
+                },
+                "table_name": {
+                  "type": "string",
+                  "description": "表的可读名称（对应 list_table_meta 返回的 table_name 字段，非 table_id）"
+                },
+                "db_source_type": {
+                  "type": "string",
+                  "description": "数据库类型(doc/mysql/sql_server/oracle/postgres/kingbase/dm/transwarp)"
+                },
+                "file_or_db_name": {
+                  "type": "string",
+                  "description": "文件名/数据库名（可选）"
+                },
+                "table_comment": {
+                  "type": "string",
+                  "description": "表注释（可选）"
+                }
+              },
+              "required": ["table_id", "table_name","doc_id","db_source_type","db_biz_id"]
+            },
+            "minItems": 1,
+            "description": "SQL 涉及的表引用列表（必填，来自 list_table_meta 的结果）"
+          }
+        },
+        "required": ["sql", "tables"]
+      }
+    grep_segments: |-
+      {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "ES wildcard 表达式，通配符为 * (任意多字符) 和 ? (单字符)。一般在关键串前后加 *，例如 *第二百六十条*、*3200g*。不写通配符将只匹配整段正文完全相等。"
+          },
+          "doc_ids": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "可选。文档 business_id 列表，用于缩小匹配范围。"
+          },
+          "limit": {
+            "type": "integer",
+            "description": "可选。返回条数上限，默认 50，最大 200。"
+          }
+        },
+        "required": ["query"]
+      }
+    list_documents: |-
+      {
+        "type": "object",
+        "properties": {
+          "kb_id": {
+            "type": "integer",
+            "description": "知识库业务 ID（必填）。"
+          },
+          "query": {
+            "type": "string",
+            "description": "检索关键词，配合 query_type 使用。按文档名检索时填文件名关键词，按标签检索时填标签值关键词。"
+          },
+          "query_type": {
+            "type": "string",
+            "enum": ["filename", "attribute"],
+            "description": "检索类型：filename=按文档名模糊匹配，attribute=按标签值模糊匹配。与 query 配合使用。"
+          },
+          "cate_id": {
+            "type": "integer",
+            "description": "分类业务 ID，按分类筛选文档（会自动包含该分类下的所有子分类）。"
+          },
+          "page": {
+            "type": "integer",
+            "description": "页码，从 1 开始，默认 1。"
+          },
+          "size": {
+            "type": "integer",
+            "description": "每页数量，默认 20，最大 200。"
+          }
+        },
+        "required": ["kb_id"]
+      }
+    list_knowledge_bases: |-
+      {
+        "type": "object",
+        "properties": {
+          "kb_ids": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "要查询的 kb_id 列表，可选。不传时使用当前会话的默认 KB 集合。"
+          },
+          "category_limit": {
+            "type": "integer",
+            "description": "单 KB 分类上限，默认 20，上限 200。"
+          },
+          "label_limit": {
+            "type": "integer",
+            "description": "单 label 下 values 上限，默认 20，上限 200。"
+          },
+          "document_limit": {
+            "type": "integer",
+            "description": "单 KB 文档上限，默认 20，上限 200。"
+          }
+        }
+      }
+    list_table_meta: |-
+      {
+        "type": "object",
+        "properties": {
+          "db_biz_id": {
+            "type": "string",
+            "description": "Filter by database business ID (optional)"
+          },
+          "table_id": {
+            "type": "string",
+            "description": "Filter by table ID (optional)"
+          },
+          "page": {
+            "type": "integer",
+            "description": "Page number, starting from 1; default 1"
+          },
+          "page_size": {
+            "type": "integer",
+            "description": "Page size, default 20, cap 100"
+          }
+        }
+      }
+    read_parent_segments: |-
+      {
+        "type": "object",
+        "properties": {
+          "segment_ids": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "子切片业务 ID 列表（必填）。先查到对应的父切片业务 ID，再批量读父切片正文。"
+          }
+        },
+        "required": ["segment_ids"],
+        "description": "segment_ids 必填，元素个数 ≤ 200。"
+      }
+    read_segments: |-
+      {
+        "type": "object",
+        "properties": {
+          "doc_id": {
+            "type": "integer",
+            "description": "文档业务 ID（必填，单文档）。"
+          },
+          "index_from": {
+            "type": "integer",
+            "description": "起始切片序号，从 1 开始、闭区间。不传默认为 1。",
+            "minimum": 1
+          },
+          "index_to": {
+            "type": "integer",
+            "description": "结束切片序号，闭区间。不传默认读取 (index_from) 起的 200 条；区间长度上限 200。",
+            "minimum": 1
+          }
+        },
+        "required": ["doc_id"]
+      }
+    standard_search: |-
+      {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "用户问题（自然语言），必填。应保留原问题的核心信息，不要过度精简。"
+          }
+        },
+        "required": ["query"]
+      }

@@ -5,5 +5,8 @@ metadata:
   labels:
     app: helmfile-config
 data:
+  # 数据 key 叫 helmfile.yaml（check-dependencies.sh 挂载后按 /helmfile/helmfile.yaml 读取）。
+  # 源文件为纯 YAML 的 k8s/helmfile.yaml（依赖图声明，不经 helmfile CLI 执行），
+  # 不得含 Go 模板双花括号指令，否则 Pod 内 yq 解析失败、needs 静默失效。
   helmfile.yaml: |
 {{ .Files.Get "helmfile.yaml" | indent 4 }}

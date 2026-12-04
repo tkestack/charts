@@ -1,0 +1,57 @@
+# 由 rainbow-gitops/iaas 的 make init-config 生成，勿手改。
+# services 段不在这里：已由 make init-config 从契约（仓库根 adp-init-config.yaml）的 services 段
+# 静态展开到 templates/configmap.yaml 的 `# >>> services` 区（业务方在那里定义键和值，
+# 值可以写确定的默认值，也可以写 helm 表达式，渲染时由 helm 求值）。
+# platform 段也不在这里：逐字段映射写在 templates/configmap.yaml，由部署方的 global.* 换算。
+tad:
+  type: helm
+  instanceStrategy:
+    level: region
+  labels: {}
+  namespace: adp-service
+  product: llm-knowledge-engine
+  registries:
+    images: registry.tce.com
+    packages: http://registry.tce.com:1181
+  services: {}
+# global 骨架：保证 configmap.yaml 里 .Values.global.<路径> 链式取值不会 nil pointer。
+# 部署方在 global-values.yaml 里填值，helm 与这份骨架深合并；没填的键取模板里的缺省。
+global:
+  admin: {}
+  agentRuntime:
+    cfs: {}
+    instances:
+      clawAgs: {}
+      commonAgs: {}
+      smartDeskAgs: {}
+  components:
+    clickhouse: {}
+    db: {}
+    es: {}
+    kafka: {}
+    redis: {}
+    s3:
+      cos: {}
+  contentSecurity: {}
+  credential: {}
+  easygraph:
+    credentials: {}
+  finance: {}
+  modelServices:
+    hunyuan: {}
+  oneid:
+    account: {}
+    portal: {}
+  observability:
+    apm:
+      attributes: {}
+    cls: {}
+    prometheus: {}
+  thirdParty:
+    googledrive: {}
+    microsoft: {}
+    notion: {}
+    sharepoint: {}
+    wechat: {}
+  ti_license: {}
+  wechat: {}

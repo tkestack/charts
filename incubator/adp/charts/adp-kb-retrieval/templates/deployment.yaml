@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    configmap.reloader.stakater.com/reload: "adp-kb-retrieval"
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     ti.cloud.tencent.com/resource-quota: unlimited
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
@@ -82,6 +82,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: MKL_NUM_THREADS
               value: "2"
             - name: LOG_SPACES
@@ -111,21 +115,25 @@ spec:
           image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-kb-retrieval").url "context" .) }}
           imagePullPolicy: Always
           readinessProbe:
-            failureThreshold: 2
-            initialDelaySeconds: 60
-            periodSeconds: 3
-            successThreshold: 1
-            timeoutSeconds: 5
-            tcpSocket:
-              port: 9091
-          livenessProbe:
-            failureThreshold: 2
-            initialDelaySeconds: 10
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 9091
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
             timeoutSeconds: 2
+            failureThreshold: 3
+          startupProbe:
+            tcpSocket:
+              port: 9091
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
           #command: ["sh","/usr/local/app/start.sh"]
           name: adp-kb-retrieval
           {{- if eq .Values.global.clusterSize "minimal" }}
@@ -154,6 +162,11 @@ spec:
               memory: "1Gi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/logs
@@ -171,18 +184,9 @@ spec:
             - mountPath: /app/conf/whitelist.yaml
               name: config
               subPath: whitelist.yaml
-            - mountPath: /app/conf/retrieval_en-US.json
+            - mountPath: /app/conf/time.yaml
               name: config
-              subPath: retrieval_en-US.json
-            - mountPath: /app/conf/retrieval_zh-CN.json
-              name: config
-              subPath: retrieval_zh-CN.json
-            - mountPath: /app/conf/error_en-US.json
-              name: config
-              subPath: error_en-US.json
-            - mountPath: /app/conf/error_zh-CN.json
-              name: config
-              subPath: error_zh-CN.json
+              subPath: time.yaml
             - mountPath: /app/conf/infrastructure.yaml
               name: infrastructure
               subPath: infrastructure.yaml
@@ -190,6 +194,12 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime
@@ -199,7 +209,7 @@ spec:
           name: logdata
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-kb-retrieval
+            name: {{ .Release.Name }}-kb-retrieval-cm
           name: config
 
         - configMap:

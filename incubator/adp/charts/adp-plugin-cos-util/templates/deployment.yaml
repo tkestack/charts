@@ -12,7 +12,7 @@ metadata:
     {{- end }}
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-plugin-cos-util
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -86,6 +86,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: MKL_NUM_THREADS
               value: "2"
             - name: LOG_SPACES
@@ -114,12 +118,12 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: infra-credentials
-                  key: INFRA_MIDDLEWARES_S3_COS_SECRETID
+                  key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID
             - name: LKE_COS_SECRET_KEY
               valueFrom:
                 secretKeyRef:
                   name: infra-credentials
-                  key: INFRA_MIDDLEWARES_S3_COS_SECRETKEY
+                  key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY
             - name: LKE_COS_REGION
               value: {{ .Values.global.components.s3.cos.region | quote }}
             - name: LKE_COS_BUCKET
@@ -197,6 +201,11 @@ spec:
               memory: "1Gi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/conf/infrastructure.yaml
@@ -210,6 +219,12 @@ spec:
       restartPolicy: Always
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime

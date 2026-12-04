@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-agent-secret-vault
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -84,6 +84,13 @@ spec:
           image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-agent-secret-vault").url "context" .) }}
           imagePullPolicy: Always
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
+            # 与 gateway 共用同一镜像，靠 COMPONENT 选择启动哪个 binary（entrypoint.sh）
+            - name: COMPONENT
+              value: secret-vault
             - name: PORT
               value: "8080"
             - name: POD_NAME
@@ -100,16 +107,23 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: status.podIP
+            # Redis 的地址/密码只保留 infra-credentials 一份：native 模式由
+            # global.components.redis 渲染，vault 模式由 ExternalSecret 从 Vault 同步
+            # （此时 components.redis.password 为空，不能再复制一份到这里）。
             - name: REDIS_HOST
               valueFrom:
                 secretKeyRef:
                   name: infra-credentials
                   key: INFRA_MIDDLEWARES_REDIS_0_HOSTS
+                  optional: false
             - name: REDIS_PORT
               valueFrom:
                 secretKeyRef:
                   name: infra-credentials
                   key: INFRA_MIDDLEWARES_REDIS_0_PORT
+                  optional: false
+            # secretKeyRef 只能取单键，infra-credentials 里没有合并好的 addr 键
+            # （vault 侧 remoteRef 也只有 redis_host / redis_port），故由两个引用拼装。
             - name: REDIS_ADDR
               value: "$(REDIS_HOST):$(REDIS_PORT)"
             - name: REDIS_PASSWORD
@@ -117,14 +131,17 @@ spec:
                 secretKeyRef:
                   name: infra-credentials
                   key: INFRA_MIDDLEWARES_REDIS_0_PASSWORD
+                  optional: false
             - name: REDIS_DB
               value: {{ .Values.secretVault.redisDb | default "0" | quote }}
-            - name: REDIS_KEY_PREFIX
-              value: {{ .Values.secretVault.redisKeyPrefix | default "" | quote }}
+            {{- $av := dig "agentRuntime" "agentSecretVault" dict (.Values.global | default dict) }}
+            # AES_KEY / AUTH_SIGN_KEY 直接取 global.agentRuntime.agentSecretVault（k8s/values.yaml），
+            # gateway 取同一个 aesKey，保证两侧密钥不会漂移（见
+            # iterations/v4.2.2.0/专有云-证书方案/01-专有云-egressCA配置与Secret写入设计.md）。
             - name: AUTH_SIGN_KEY
-              value: {{ .Values.secretVault.authSignKey | default "" | quote }}
+              value: {{ required "global.agentRuntime.agentSecretVault.authSignKey 未配置" (get $av "authSignKey") | quote }}
             - name: AES_KEY
-              value: {{ .Values.secretVault.aesKey | default "" | quote }}
+              value: {{ required "global.agentRuntime.agentSecretVault.aesKey 未配置" (get $av "aesKey") | quote }}
             - name: TTL_SECONDS
               value: {{ .Values.secretVault.ttlSeconds | default "7200" | quote }}
             - name: TIMESTAMP_SKEW_SECONDS
@@ -141,22 +158,22 @@ spec:
             failureThreshold: 3
             httpGet:
               path: /v1/health
-              port: http
+              port: 8080
               scheme: HTTP
             initialDelaySeconds: 10
             periodSeconds: 10
             successThreshold: 1
-            timeoutSeconds: 3
+            timeoutSeconds: 1
           readinessProbe:
             failureThreshold: 3
             httpGet:
               path: /v1/health
-              port: http
+              port: 8080
               scheme: HTTP
-            initialDelaySeconds: 5
-            periodSeconds: 10
+            initialDelaySeconds: 2
+            periodSeconds: 5
             successThreshold: 1
-            timeoutSeconds: 3
+            timeoutSeconds: 1
           {{- if eq .Values.global.clusterSize "minimal" }}
           resources:
             limits:
@@ -183,6 +200,11 @@ spec:
               memory: "512Mi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - name: logs
               mountPath: /data/log/
               subPathExpr: $(POD_NAME)
@@ -192,6 +214,12 @@ spec:
       restartPolicy: Always
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /data/ti-platform/log/adp-agent-secret-vault
             type: DirectoryOrCreate

@@ -1,0 +1,77 @@
+COS_TARGET: dns://cos-internal.${platform.components.object_storage.main.region}.tencentcos.cn
+LOG_WRITER: ''
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+POD_CONFIG:
+  internal_max_pods: 100
+  internal_min_pods: 100
+  lower_thr: 0.3
+  max_pods: 360
+  min_pods: ${platform.features.plugin.code_interpreter.min_pods}
+  namespace: ${platform.profile.k8s_namespace}
+  service_name: adp-plugin-code-kernel
+  type: lb
+  upper_thr: 0.8
+RAINBOW_APP_ID: ''
+RAINBOW_ENV_NAME: ''
+REDIS_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/1
+STORAGE:
+  cos_map:
+    code-interpret:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: 10m
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  type: cos
+TOKEN_CONFIG:
+  default_uin_max_pod: 5
+  k8s_burst: 20
+  k8s_qps: 10
+  limit_uin_max_pod: true
+  max_try_count: 120
+  node_expire_time: 300
+  real_time: false
+  token_max_use_count: 100
+  try_wait_time: 500ms
+  uin_limit_whitelist:
+    100004528167: 100
+    100006012523: 20
+    100006623454: 50
+    100020322809: 30
+    100022476908: 30
+    100034032793: 100
+    100034812856: 300
+    100036958148: 40
+    100037164921: 20
+    100041742779: 20
+    100042596873: 30
+    100044249647: 50
+    100044597907: 100
+    100044785308: 100
+    1954609918: 15
+    3009085157: 30
+    3289682752: 100
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+UPLOAD:
+  channel_size: 10
+  image_types:
+    bmp: 1
+    gif: 1
+    jpeg: 1
+    jpg: 1
+    png: 1
+    svg: 1
+    tiff: 1
+  prefix: code-interpreter/%s/%s

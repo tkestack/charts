@@ -1,0 +1,112 @@
+client:
+  namespace: Production
+  service:
+  - name: mysql.qbot.short_url.db
+    target: dsn://${SHORT_URL_MYSQL_USER}:${SHORT_URL_MYSQL_PASSWORD}@tcp(${SHORT_URL_MYSQL_HOST}:${SHORT_URL_MYSQL_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: redis.qbot.short_url
+    network: tcp
+    password: ${SHORT_URL_REDIS_PASSWORD}
+    target: ip://${SHORT_URL_REDIS_HOST}:${SHORT_URL_REDIS_PORT}/${SHORT_URL_REDIS_DB_NUMBER}
+    timeout: 800
+  - name: tdsql.db_llm_robot
+    target: dsn://${TDSQL_USER}:${TDSQL_PASSWORD}@tcp(${TDSQL_HOST}:${TDSQL_PORT})/db_llm_robot?timeout=10s&readTimeout=30s&writeTimeout=30s&parseTime=true&loc=Local
+global:
+  container_name: ${POD_NAME}
+  enable_set: false
+  env_name: formal
+  full_set_name: adp
+  local_ip: ${POD_IP}
+  namespace: Production
+  serverConnector:
+    joinPoint: ${TRPC_GLOBAL_JOIN_POINT}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      join_point: ${TRPC_GLOBAL_JOIN_POINT}
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: 0.0.0.0
+    port: 8081
+  app: adp
+  filter:
+  - validation
+  - opentelemetry
+  - recovery
+  - simpledebuglog
+  - cos_rewrite
+  server: app-shorturl
+  service:
+  - ip: 0.0.0.0
+    name: qbot.qbot.short_url.ShortUrl
+    network: tcp
+    port: 8080
+    protocol: restful
+    timeout: 1000
+  - ip: 0.0.0.0
+    name: qbot.qbot.short_url.Admin
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 3000

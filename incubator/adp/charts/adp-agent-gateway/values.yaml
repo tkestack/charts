@@ -1,0 +1,37 @@
+images:
+  # 与 adp-agent-secret-vault 同一个镜像（同一镜像内含 secret-vault / gateway 两个二进制，
+  # 由 COMPONENT=gateway 选择入口），实际地址由 servers/adp-agent-gateway/config/<variant>/.image 注入。
+  adp-agent-gateway:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/agent-secret-vault:3_2612032222_stable_v4.2.2.0_iaas_02b2d26d_private"
+# 资源档位与 adp-agent-secret-vault 保持一致（k8s/resource_require.conf 三档同值），
+# 出包时 inject-resource-config.sh 会按集群规模改写为 if-else，这里给 minimal 档作为默认。
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 125m
+    memory: 512Mi
+replicas: 1
+
+gateway:
+  # AES_KEY 不在本 chart 配置：Deployment 直接取 k8s/values.yaml 的
+  # global.agentRuntime.agentSecretVault.aesKey，与 adp-agent-secret-vault 同源，
+  # 不存在两侧不一致的问题。
+  # 以下两项（db / ttlSeconds）也必须与 adp-agent-secret-vault 对齐，
+  # 否则 gateway 读不到 secret-vault 写的 placeholder。
+  # Redis key 前缀不注入：两侧都走代码默认空串（`env:` / `auth_nonce:` 由服务自己拼），
+  # 若将来要自定义，必须 secret-vault 与 gateway 同时加回 REDIS_KEY_PREFIX，否则读不到同一个 key。
+  redisDb: "0"
+  ttlSeconds: "7200"
+  # 按 SNI 动态签发叶子证书的 LRU 缓存容量
+  leafCertCacheSize: "8192"
+  gomaxprocs: "4"
+  # 注意：容器内存 limit 只有 512Mi（与 secret-vault 同档），5GiB 的软上限实际不会先触发，
+  # 真正的兜底是 limit 的 OOMKill。要让 Go 自己限住内存，把这里下调到 limit 以内（如 384MiB）。
+  gomemlimit: "5GiB"
+  # MITM CA 不在这里配置：固定挂载 Secret adp-egress-ca（由 common-config-map 渲染，
+  # 每环境一套自签 CA，tls.crt + tls.key）。企业自带 CA 时运维直接覆盖同名 Secret，
+  # chart 因 lookup 命中不会再改它。
+  # Service 固定 type=LoadBalancer 并复用客户提供的内网 CLB（AGS 沙箱到 ClusterIP 不可路由），
+  # CLB 的 id / vip 由部署侧填 global.agentRuntime.agentGateway.clb。

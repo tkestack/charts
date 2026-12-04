@@ -1,0 +1,37 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cluster-role-admin
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+rules:
+  - apiGroups: ["*"]
+    resources: ["*"]
+    verbs: ["get", "list", "watch"]
+  - nonResourceURLs: ["/metrics"]
+    verbs: ["get"]
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cluster-role-admin-binding
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+subjects:
+  - kind: ServiceAccount
+    name: custom-exporter
+    namespace: opentelemetry
+  - kind: ServiceAccount
+    name: tpstelemetry-prometheus
+    namespace: opentelemetry
+  - kind: ServiceAccount
+    name: opentelemetry-exporter
+    namespace: opentelemetry
+roleRef:
+  kind: ClusterRole
+  name: cluster-role-admin
+  apiGroup: rbac.authorization.k8s.io
+{{- end }}

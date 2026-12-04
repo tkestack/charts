@@ -1,0 +1,10 @@
+[
+  {
+    "name": "adp-wecom",
+    "template": "{{ define \"adp-wecom\" }}\n\n{{ if gt (len .Alerts.Firing) 0 }}\n##### <font color=\"warning\">🚨 触发中告警 [{{ len .Alerts.Firing }}]</font>\n{{ range .Alerts.Firing }}\n> <font color=\"comment\">开始时间</font>: {{ (.StartsAt.Add 28800000000000).Format \"2006-01-02 15:04:05\" }}\n> <font color=\"comment\">告警描述</font>: {{ .Annotations.description }}\n{{ if .GeneratorURL }}> 🔍 [告警详情]({{ .GeneratorURL }}){{ end }}\n{{ if .SilenceURL }}> 🤫 [静默入口]({{ .SilenceURL }}){{ end }}\n{{ end }}\n{{ end }}\n\n{{ if gt (len .Alerts.Resolved) 0 }}\n##### <font color=\"info\">✅ 已恢复告警 [{{ len .Alerts.Resolved }}]</font>\n{{ range .Alerts.Resolved }}\n> <font color=\"comment\">结束时间</font>: {{ (.EndsAt.Add 28800000000000).Format \"2006-01-02 15:04:05\" }}\n> <font color=\"comment\">告警描述</font>: {{ .Annotations.description }}\n{{ end }}\n{{ end }}\n{{ end }}"
+  },
+  {
+    "name": "adp-email",
+    "template": "{{ define \"adp-email\" }}{{ if gt (len .Alerts.Firing) 0 }}🚨 触发中告警 [{{ len .Alerts.Firing }}]\n{{ range $a := .Alerts.Firing }}\n开始时间: {{ ($a.StartsAt.Add 28800000000000).Format \"2006-01-02 15:04:05\" }}\n告警描述: {{ $a.Annotations.description }}\n查看告警: {{ $a.GeneratorURL }}\n{{ if $a.SilenceURL }}静默入口: {{ $a.SilenceURL }}{{ end }}\n{{ end }}{{ end }}{{ if gt (len .Alerts.Resolved) 0 }}✅ 已恢复告警 [{{ len .Alerts.Resolved }}]\n{{ range $a := .Alerts.Resolved }}\n结束时间: {{ ($a.EndsAt.Add 28800000000000).Format \"2006-01-02 15:04:05\" }}\n告警描述: {{ $a.Annotations.description }}\n{{ end }}{{ end }}{{ end }}"
+  }
+]

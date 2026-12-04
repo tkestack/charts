@@ -1,0 +1,322 @@
+client:
+  filter:
+  - cle-route-propagator
+  - chat-trace
+  namespace: ${CLIENT_NAMESPACE}
+  service:
+  - name: redis.bot-workflow-dm-server
+    target: ${REDIS_BOT_WORKFLOW_DM_SERVER_TARGET}
+  - name: redis-cluster.workflow-exec
+    target: ${REDIS_CLUSTER_WORKFLOW_EXEC_TARGET}
+  - name: redis.lke.limiter
+    network: tcp
+    password: ${REDIS_LIMITER_PASSWORD}
+    protocol: redis
+    target: ${REDIS_LKE_LIMITER_TARGET}
+    timeout: 800
+  - name: mysql.qbot.qbot
+    target: ${MYSQL_QBOT_QBOT_TARGET}
+  - name: mysql.llm_workflow_formal_prod
+    target: ${MYSQL_LLM_WORKFLOW_FORMAL_PROD_TARGET}
+  - name: mysql.adp.prompt
+    target: ${MYSQL_ADP_PROMPT_TARGET}
+  - name: tdsql.qbot.qbot
+    target: ${TDSQL_QBOT_QBOT_TARGET}
+  - name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_INTERNAL_TARGET}
+    timeout: 50000
+  - callee: trpc.http.widget_view
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${WIDGET_VIEW_TARGET}
+    timeout: 50000
+  - callee: trpc.adp.kb_retrieval.Retrieval
+    namespace: ${NAMESPACE}
+    target: ${KB_RETRIEVAL_RETRIEVAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.kb_retrieval.DirectIndex
+    namespace: ${NAMESPACE}
+    target: ${KB_RETRIEVAL_DIRECTINDEX_TARGET}
+    timeout: 30000
+  - callee: trpc.KEP.bot_admin_config_server.Login
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${ADMIN_CONFIG_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${APP_ADMIN_PROXY_API_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.app_admin_proxy.Api
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${APP_ADMIN_PROXY_API_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.kb_config.Api
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${KB_CONFIG_API_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.plugin_config.PluginConfigApi
+    env_name: ${ENV_NAME2}
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${PLUGIN_CONFIG_API_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.plugin_exec.PluginExec
+    env_name: ${ENV_NAME2}
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${PLUGIN_EXEC_TARGET}
+    timeout: 7200000
+  - callee: trpc.adp.plugin_code_interpret.CodeExec
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLUGIN_CODE_INTERPRET_EXEC_TARGET}
+    timeout: 60000
+  - callee: qbot.finance.finance.Finance
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    target: ${PLATFORM_CHARGER_FINANCE_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_charger.Finance
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    target: ${PLATFORM_CHARGER_FINANCE_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.model_token_count.Tokenizer
+    namespace: ${CLIENT_NAMESPACE}
+    target: ${MODEL_TOKEN_COUNT_TOKENIZER_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.app_memory.MemoryInner
+    env_name: ${ENV_NAME2}
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    target: ${APP_MEMORY_MEMORY_INNER_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.agent_exec.chat
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: http
+    serialization: 2
+    target: ${AGENT_EXEC_CHAT_TARGET}
+    timeout: 600000
+  - callee: trpc.adp.resource_gallery.Admin
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.ai-gateway.api
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${AI_GATEWAY_API_TARGET}
+    timeout: 1800000
+  - callee: trpc.adp.rag_exec.Chat
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${RAG_EXEC_CHAT_TARGET}
+    timeout: 300000
+  - callee: trpc.adp.resource_gallery.Login
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_LOGIN_TARGET}
+    timeout: 50000
+  - callee: trpc.adp.platform_manager.Admin
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 6000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 6000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_INTERNAL_TARGET}
+    timeout: 6000
+  - callee: trpc.adp.platform_metrology.Api
+    env_name: ${ENV_NAME4}
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_METROLOGY_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_account.Internal
+    namespace: ${CLIENT_NAMESPACE}
+    protocol: trpc
+    target: ${PLATFORM_ACCOUNT_API_TARGET}
+    timeout: 5000
+  - callee: trpc.adp.widget_config.WidgetConfigInner
+    namespace: ${CLIENT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${WIDGET_CONFIG_INNER_TARGET}
+    timeout: 50000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_INTERNAL_TARGET}
+    timeout: 50000
+  timeout: 0
+global:
+  namespace: Production
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: rainbow-comm
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: dm
+        type: rainbow
+      default_lang: ${I18N_DEFAULT_LANG}
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  registry: null
+  selector:
+    polaris:
+      enable_servicerouter: true
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  filter:
+  - recovery
+  - i18n-adp
+  - cle-route-propagator
+  - chat-trace
+  - opentelemetry
+  - cos_rewrite
+  log_path: /app/logs/
+  server: workflow-exec
+  service:
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-workflow-dm-server.workflow-dm
+    network: tcp
+    port: 8000
+    protocol: trpc
+    server_async: true
+    timeout: 601000
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-workflow-dm-server.workflow-dm-http
+    network: tcp
+    port: 8001
+    protocol: http
+    server_async: true
+    timeout: 0
+  - filter:
+    - session
+    - permission
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-workflow-dm-server.workflow-dm-outer
+    network: tcp
+    port: 8002
+    protocol: trpc
+    server_async: true
+    timeout: 50000
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-workflow-dm-server.runtime-data-cleanup
+    network: 0 0 12,23 * * *?scheduler=runtime_data_cleanup&holdTime=30&startAtOnce=0&disable=0
+    port: 8005
+    protocol: timer
+    timeout: 36000000
+  - filter:
+    - session
+    - permission
+    idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.adp.workflow_exec.v2.External
+    network: tcp
+    port: 8006
+    protocol: adp-capi
+    server_async: true
+    timeout: 50000

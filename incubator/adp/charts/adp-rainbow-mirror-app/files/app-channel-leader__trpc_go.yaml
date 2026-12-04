@@ -1,0 +1,125 @@
+client:
+  filter:
+  - cle-route-propagator
+  namespace: ${NAMESPACE}
+  service:
+  - name: tdsql.tcadp.channel
+    target: ${CHANNEL_TDSQL_TARGET}
+global:
+  container_name: ${POD_NAME}
+  enable_set: ${ENABLE_SET}
+  env_name: ${ENV_NAME}
+  full_set_name: ${FULL_SET_NAME}
+  local_ip: ${POD_IP}
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: leader
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /usr/local/trpc/log/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  registry:
+    polaris:
+      heartbeat_interval: 3000
+      heartbeat_timeout: 1000
+      register_self: false
+      service:
+      - name: trpc.adp.app-channel-leader.Admin
+        namespace: ${NAMESPACE}
+        token: ${POLARIS_LEADER_TOKEN}
+  selector:
+    polaris:
+      enable_servicerouter: true
+      enable_trans_meta: true
+      protocol: grpc
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  bin_path: /usr/local/trpc/bin/
+  conf_path: /usr/local/trpc/conf/
+  data_path: /usr/local/trpc/data/
+  filter:
+  - recovery
+  - i18n-adp
+  - cle-route-propagator
+  - opentelemetry
+  - cos_rewrite
+  server: app-channel-leader
+  service:
+  - ip: ${POD_IP}
+    name: trpc.adp.app-channel-leader.Admin
+    network: tcp
+    port: 9300
+    protocol: trpc
+    timeout: 30000

@@ -1,0 +1,404 @@
+auditor_callback_failed:
+  audit_timeout: 300
+  audit_timeout_tian_yu: 300
+  audit_timeout_xin_an: 900
+  auditor_callback_failed_count: 10000
+  batch_size: 5
+  channel_size: 200
+  fetch_interval: 120000
+  retry_limit: 3
+  worker_num: 1
+callback:
+  batch_size: 50
+  channel_size: 200
+  fetch_interval: 2000
+  retry_limit: 3
+  worker_num: 5
+clear_check_task_interval: 72h
+is_direct: true
+refresh_data:
+  batch_size: 50
+  channel_size: 200
+  fetch_interval: 30000
+  refresh_data_count: 100000
+  retry_limit: 3
+  worker_num: 1
+ssd:
+  auditors:
+    tianyu:
+      product_id: 10163
+    xinan:
+      product_id: 10153
+  biz_type_whitelist: ${BIZ_TYPE_WHITELIST}
+  check_source:
+    admin.background_image.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    admin.bare_answer.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    admin.bare_answer.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    admin.doc.2:
+      allow_list_enabled: true
+      auditor: xinan
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100410
+    admin.opening_questions.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    admin.release_qa.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    admin.release_qa.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    admin.robot_avatar.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    admin.robot_avatar.5:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    admin.robot_description.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: trpc://trpc.KEP.bot_admin_config_server.Api/AuditResultCallback?target=polaris://trpc.KEP.bot-admin-config-server.Api
+      is_async: true
+      sid: ${SID_TEXT}
+    admin.robot_greeting.5:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    admin.robot_name.5:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    admin.role_description.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${ADMIN_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    atomic-knowledge.doc.2:
+      allow_list_enabled: false
+      auditor: xinan
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${ATOMIC_KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100406
+    atomic.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: true
+      block_list_enabled: true
+      is_async: false
+      sid: 100436
+    chat.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: true
+      block_list_enabled: true
+      is_async: false
+      sid: 100436
+    chat.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      is_async: false
+      sid: 100437
+    chat.inner.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: true
+      block_list_enabled: true
+      is_async: false
+      sid: 100411
+    knowledge.bare_answer.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100430
+    knowledge.bare_answer.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100431
+    knowledge.db_desc.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: true
+      block_list_enabled: true
+      is_async: false
+      sid: 100434
+    knowledge.db_name.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: true
+      block_list_enabled: true
+      is_async: false
+      sid: 100434
+    knowledge.doc.2:
+      allow_list_enabled: false
+      auditor: xinan
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100406
+    knowledge.doc_name.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    knowledge.doc_segment.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    knowledge.doc_segment.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    knowledge.qa.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100434
+    knowledge.qa.3:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    knowledge.qa.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    knowledge.qa.6:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100435
+    knowledge.rejected_question.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: trpc://trpc.KEP.bot_knowledge_config_server.Api/AuditResultCallback?target=polaris://trpc.KEP.bot-knowledge-config-server.Api
+      is_async: true
+      sid: ${SID_TEXT}
+    knowledge.release_qa.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100430
+    knowledge.release_qa.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100431
+    knowledge.robot_avatar.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100431
+    knowledge.robot_avatar.5:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100431
+    knowledge.robot_greeting.5:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100430
+    knowledge.robot_name.5:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100430
+    knowledge.role_description.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      callback: ${KNOWLEDGE_AUDIT_CALLBACK}
+      is_async: true
+      sid: 100430
+    skill.2:
+      allow_list_enabled: false
+      auditor: xinan
+      auto_submit_appeal: false
+      block_list_enabled: false
+      callback: trpc://trpc.adp.skill_config.SkillConfigInner/ContentModerationCallback?target=polaris://trpc.adp.skill_config.SkillConfigInner
+      is_async: true
+      is_not_direct: true
+      sid: 300238
+    voice-assistants.1:
+      allow_list_enabled: true
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: true
+      is_async: false
+      sid: 100436
+    voice-assistants.4:
+      allow_list_enabled: false
+      auditor: tianyu
+      auto_submit_appeal: false
+      block_list_enabled: false
+      is_async: false
+      sid: 100437
+tianyu:
+  disable_image_check: ${CONTENTSECURITY_DISABLEIMAGECHECK}
+  http:
+    app_id: ${CONTENTSECURITY_APPID}
+    ims_biz_type: ${CONTENTSECURITY_BIZTYPE}
+    ims_url: ${CONTENTSECURITY_IMSURL}
+    sub_account_uin: ${CONTENTSECURITY_SUBUIN}
+    tms_biz_type: ${CONTENTSECURITY_BIZTYPE}
+    tms_url: ${CONTENTSECURITY_TMSURL}
+    uin: ${CONTENTSECURITY_UIN}
+  image_sdk_err:
+    ClientError.NetworkError: 网络错误
+    InvalidParameterValue.EmptyImageContent: 图片内容参数为空。
+    InvalidParameterValue.InvalidFileContentSize: 图片大小超限制
+    InvalidParameterValue.InvalidImageContent: 图片内容错误。
+    RequestLimitExceeded: 超过了每秒频率上限
+    ResourceUnavailable.ImageDownloadError: 图片文件下载失败。
+    ResourceUnavailable.InvalidImageContent: 图片资源错误。
+  label_result_type:
+    Abuse: 20007
+    Ad: 10001
+    Custom: 21000
+    Illegal: 20006
+    Normal: 100
+    Polity: 20001
+    Porn: 20002
+    Terror: 24001
+  sdk: ${TIANYU_SDK}
+  suggestion:
+    Block: 建议屏蔽
+    Pass: 建议通过
+    Review: 建议人工复审
+  target: https://atomic.internal.cloud.tencent.com:443
+  type: ${CONTENTSECURITY_TYPE}
+tianyu_biz_type:
+  1228: QD_CM
+  1540: QD_CM
+  259: QD_CM
+  298: QD_CM
+  3232: QD_JT
+  5038: QD_ZF
+  5535: QD_CM
+  563: QD_CM
+  569: QD_CM
+  851: QD_CM
+xinan:
+  appid: null
+  password: null
+  path: /interface/request/json
+  sid: null

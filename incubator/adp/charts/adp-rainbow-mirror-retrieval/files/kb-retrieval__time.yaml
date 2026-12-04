@@ -1,0 +1,256 @@
+blacklist:
+- 最新版本是什么含义
+- 最新定义
+- 最新定理
+chinese_number_map:
+  一: 1
+  七: 7
+  三: 3
+  两: 2
+  九: 9
+  二: 2
+  五: 5
+  八: 8
+  六: 6
+  十: 10
+  十一: 11
+  十二: 12
+  半: 0.5
+  四: 4
+current_default_window_days: 0
+enabled: true
+fuzzy_time_mapping:
+- range_type: current_year
+  word: 今年
+- range_type: current_year
+  word: 本年
+- range_type: current_month
+  word: 本月
+- range_type: current_week
+  word: 本周
+- range_type: today
+  word: 今天
+- range_type: yesterday
+  word: 昨天
+- range_type: yesterday
+  word: 昨日
+- range_type: last_year
+  word: 去年
+- range_type: last_year
+  word: 上年
+- range_type: last_month
+  word: 上个月
+- range_type: last_month
+  word: 上月
+- range_type: last_week
+  word: 上周
+- range_type: recent_90d
+  word: 近期
+- range_type: recent_90d
+  word: 前段时间
+- range_type: current_quarter
+  word: 本季度
+fuzzy_year_offsets:
+  今年: 0
+  前年: -2
+  去年: -1
+  明年: 1
+implicit_min_level: M
+implicit_temporal_words:
+- 政策
+- 通知
+- 资费
+- 价格
+- 活动
+- 调度策略
+- 扩容配置
+- 计费规则
+- 公告
+- 报价
+- 行情
+- 新规
+- 财报
+intent_current_words:
+- 最新
+- 最近
+- 现在
+- 当前
+- 目前
+- 如今
+- 当下
+- 此刻
+- 今天
+- 今日
+- 今年
+- 本月
+- 本周
+- 最新版
+- 最新款
+- 新版
+- 现行
+- 刚发布
+- 刚刚
+- 实时
+- 现价
+- 现阶段
+- 截止目前
+- 截至目前
+- 本年度
+- 刚更新
+- 近期
+- 近来
+intent_history_words:
+- 往年
+- 早年
+- 历史
+- 曾经
+- 过去
+- 前几年
+- 早先
+- 此前
+- 之前
+- 去年
+- 上月
+- 往年同期
+- 历史同期
+- 发展历程
+- 演变
+- 变迁
+- 趋势
+- 变化
+- 调整过程
+- 历史沿革
+- 前世今生
+level_high_words:
+- 行情
+- 汇率
+- 股价
+- 价格
+- 报价
+- 新闻
+- 热搜
+- 地震
+- 天气
+- 预报
+- 预警
+- 库存
+- 余量
+- 排队
+- 预约
+- 实时
+- 监测
+- 最新进展
+- 疫情
+- 开盘
+- 收盘
+- 涨停
+- 跌停
+- 即时
+level_low_words:
+- 原理
+- 定义
+- 机制
+- 定理
+- 概念
+- 公式
+- 症状
+- 解剖
+- 科普
+- 化学式
+- 历史事实
+- 文学作品
+- 数学公式
+level_medium_words:
+- 法规
+- 政策
+- 指南
+- 说明书
+- 目录
+- 程序
+- 规格
+- 技术参数
+- 财报
+- 公告
+- 资费
+- 计费规则
+- 新规
+- 活动
+- 优惠
+- 招聘
+- 招生
+- 名单
+- 版本
+- 更新日志
+- 处罚
+- 标准
+- 通知
+- 调度策略
+- 扩容配置
+time_decay:
+  alpha: 0.7
+  disable: false
+  lambda_high: 0.5
+  lambda_low: 0.02
+  lambda_medium: 0.2
+  time_unit_high: 1
+  time_unit_low: 30
+  time_unit_medium: 7
+time_window_rules:
+- name: year_range
+  parser: year_range
+  pattern: (\d{4})\s*[-—~至到]\s*(\d{4})\s*年?
+  priority: 10
+- name: quarter
+  not_followed_by:
+  - 月
+  - 年级
+  parser: quarter
+  pattern: (\d{4})\s*年?\s*(?:[Qq]\s*([1-4])|第\s*([一二三四])\s*季度|([1-4一二三四])\s*季度)
+  priority: 20
+- name: short_year_quarter
+  not_followed_by:
+  - 月
+  - 年级
+  parser: short_year_quarter
+  pattern: (\d{2})年\s*(?:[Qq]\s*([1-4])|第\s*([一二三四])\s*季度|([1-4一二三四])\s*季度)
+  priority: 30
+- name: fuzzy_quarter
+  not_followed_by:
+  - 月
+  - 年级
+  parser: fuzzy_quarter
+  pattern: (今年|去年|前年|明年)\s*(?:[Qq]\s*([1-4])|第\s*([一二三四])\s*季度|([1-4一二三四])\s*季度)
+  priority: 40
+- name: bare_quarter
+  parser: bare_quarter
+  pattern: '[Qq]\s*([1-4])\s*(?:季度)?|第\s*([一二三四])\s*季度'
+  priority: 50
+- name: relative_time
+  parser: relative_time
+  pattern: (最近|近|过去|未来|接下来|后续)\s*([一二三四五六七八九十百两半\d]+)\s*个?\s*(天|日|周|月|季度|年)
+  priority: 60
+- name: from_year
+  parser: from_year
+  pattern: 从\s*(\d{4})\s*年?\s*(起|开始|以来)
+  priority: 70
+- name: until_year
+  parser: until_year
+  pattern: 截[至止]?\s*(\d{4})\s*年?\s*(底|末|初)?
+  priority: 80
+- name: before_year
+  parser: before_year
+  pattern: (\d{4})\s*年?\s*(前|以前|之前)
+  priority: 90
+- name: exact_date
+  parser: exact_date
+  pattern: (\d{4})\s*[年\-/.]\s*(\d{1,2})\s*[月\-/.]?\s*(\d{1,2})?\s*日?
+  priority: 100
+- name: bare_year
+  parser: bare_year
+  pattern: (\d{4})\s*年
+  priority: 110
+version_exclude_patterns:
+- (?i)(v|ver|version|版本|iOS|Android|Windows|macOS|Ubuntu)\s*\d+
+- \d{4}\s*款
+- (?i)(Mate|iPhone|Galaxy|RTX|GTX|RX)\s*\d+
+- 第\s*\d+\s*(代|版|期)

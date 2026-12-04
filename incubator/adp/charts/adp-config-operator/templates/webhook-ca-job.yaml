@@ -1,0 +1,90 @@
+# 把自签 CA 注入 ValidatingWebhookConfiguration，并把 failurePolicy 打开为 Fail。
+#
+# 为什么单独一个 post-install Job：Helm 渲染时证书还不存在，caBundle 没法写进 chart；
+# 而 caBundle 又不能等到 operator 自己去 patch（那要给 operator 集群级权限）。
+# 由 Helm 的 hook Job 在 VWC 建好之后 patch，权限只给「这一个 VWC 的 get/patch」。
+#
+# 顺序：pre-install 生成证书 → operator Deployment 启动（挂载 Secret）→ 本 Job 等它
+# Available 后注入 caBundle。中间窗口 VWC 是 failurePolicy: Ignore，写入不被阻塞。
+{{- if .Values.webhook.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.appName }}-webhook-ca
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-weight": "10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  {{- if .Values.global.customLabels }}
+  labels:
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+  {{- end }}
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 300
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: adp-config-bootstrap
+      imagePullSecrets:
+        - name: qcloudregistrykey
+      containers:
+        - name: inject-ca
+          # 专有云统一由 values.webhookCertJob.image 指定（见 values.yaml）
+          # 同 webhook-cert-job.yaml：出包扫尾会把值改写成模板串，必须过 tpl
+          image: {{ tpl .Values.webhookCertJob.image . | quote }}
+          imagePullPolicy: Always
+          command: ["/bin/sh", "-ecx"]
+          args:
+            - |
+              NS="{{ .Release.Namespace }}"
+              SEC="{{ .Values.appName }}-webhook-cert"
+              VWC="{{ .Values.appName }}"
+              DEPLOY="{{ .Values.appName }}"
+              # 工具检查必须排在 kubectl wait 前面：没有 kubectl 时 wait 会直接失败，
+              # 而 hook Job 失败会让 helm install 整个失败
+              command -v kubectl >/dev/null 2>&1 || {
+                echo "!! 镜像里没有 kubectl，跳过 caBundle 注入：admission webhook 不会生效（配置渲染不受影响）"
+                exit 0
+              }
+              CA=$(kubectl -n "$NS" get secret "$SEC" -o 'jsonpath={.data.ca\.crt}')
+              [ -n "$CA" ] || {
+                echo "!! Secret $SEC 里没有 ca.crt（证书 Job 没成功），跳过注入：admission webhook 不会生效（配置渲染不受影响）"
+                exit 0
+              }
+              # 等不到 Deployment Available 就退出 0：post-install hook 失败同样会让整个
+              # helm upgrade 中止，而这里只是「还不能打开 Fail」，保持 Ignore 即可（安全侧）。
+              kubectl -n "$NS" wait --for=condition=Available "deploy/$DEPLOY" --timeout=300s || {
+                echo "!! Deployment $DEPLOY 未在 300s 内 Available，保持 failurePolicy: Ignore"
+                exit 0
+              }
+              # 关键：确认 operator 真的启用了 webhook 才敢打开 Fail。
+              # operator 可能因为证书缺失而降级（webhook 没起来），此时把 failurePolicy 设成 Fail，
+              # API server 会去调一个没人监听的 9443，把两个 CM 的所有写入全部拒绝——
+              # 这比「没有门禁」严重得多。用 operator 自己的指标确认
+              EN=$(kubectl -n "$NS" exec "deploy/$DEPLOY" -- sh -c \
+                'wget -qO- http://127.0.0.1:8080/metrics | grep -c "^adp_config_webhook_enabled 1"' 2>/dev/null | tr -d '\r\n')
+              if [ "$EN" != "1" ]; then
+                echo "!! operator 未启用 webhook（adp_config_webhook_enabled != 1），保持 failurePolicy: Ignore：两个 CM 的写入不会被阻塞"
+                exit 0
+              fi
+              # 用 add 而不是 replace：caBundle 初始不存在，replace 会因 path 不存在报错；
+              # add 对「不存在」和「已存在」都能得到想要的结果
+              # patch 失败也只告警：此时 failurePolicy 仍是 Ignore，属于「门禁没开」而不是「写不进去」
+              kubectl patch validatingwebhookconfiguration "$VWC" --type=json -p '[
+                {"op":"add","path":"/webhooks/0/clientConfig/caBundle","value":"'"$CA"'"},
+                {"op":"add","path":"/webhooks/0/failurePolicy","value":"Fail"}
+              ]' || {
+                echo "!! 注入 caBundle 失败，failurePolicy 保持 Ignore：admission webhook 不会生效"
+                exit 0
+              }
+              echo "已注入 caBundle 并打开 failurePolicy: Fail"
+{{- end }}

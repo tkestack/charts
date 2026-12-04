@@ -1,0 +1,30 @@
+{{- if eq (include "reloader.isEnabled" .) "true" }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: reloader
+  namespace: {{ include "reloader.namespace" . }}
+  labels:
+    {{- include "reloader.labels" . | nindent 4 }}
+rules:
+  # 监听 ConfigMap / Secret 变化（namespace-scoped，仅 release NS）
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["list", "get", "watch"]
+  # 触发 workload 的 pod template annotation patch（核心权限）
+  - apiGroups: ["apps"]
+    resources: ["deployments", "daemonsets", "statefulsets"]
+    verbs: ["list", "get", "update", "patch"]
+  - apiGroups: ["extensions"]
+    resources: ["deployments", "daemonsets"]
+    verbs: ["list", "get", "update", "patch"]
+  # Reloader v1.4.9 会自动扫 jobs/cronjobs（即使我们没在用），
+  # 不给这个权限日志里会持续报 forbidden 噪音，不影响功能但污染日志
+  - apiGroups: ["batch"]
+    resources: ["jobs", "cronjobs"]
+    verbs: ["list", "get", "watch"]
+  # 事件上报（便于排查）
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+{{- end }}

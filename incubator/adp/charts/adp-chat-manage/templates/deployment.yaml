@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-chat-manage
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -81,6 +81,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: POD_NAME
               valueFrom:
                 fieldRef:
@@ -111,23 +115,27 @@ spec:
           image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-chat-manage").url "context" .) }}
           imagePullPolicy: Always
           # command: ["sh","-c", "crond start; touch /var/log/log.txt && tail -f /var/log/log.txt"]
-          livenessProbe:
-            failureThreshold: 2
-            initialDelaySeconds: 20
-            periodSeconds: 3
-            successThreshold: 1
+          startupProbe:
             tcpSocket:
               port: 9090
+            periodSeconds: 3
             timeoutSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
           name: adp-chat-manage
           readinessProbe:
-            failureThreshold: 2
-            initialDelaySeconds: 20
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 9090
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
             timeoutSeconds: 2
+            failureThreshold: 3
           {{- if eq .Values.global.clusterSize "minimal" }}
           resources:
             limits:
@@ -164,6 +172,11 @@ spec:
           stdin: true
           tty: true
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /app/logs
               name: logdata
               subPathExpr: $(POD_NAME)
@@ -182,21 +195,6 @@ spec:
             - mountPath: /app/conf/agent.yaml
               name: config
               subPath: agent.yaml
-            - mountPath: /app/conf/chat_en-US.json
-              name: config
-              subPath: chat_en-US.json
-            - mountPath: /app/conf/chat_zh-CN.json
-              name: config
-              subPath: chat_zh-CN.json
-            - mountPath: /app/conf/chat_zh.json
-              name: config
-              subPath: chat_zh.json
-            - mountPath: /app/conf/error_en-US.json
-              name: config
-              subPath: error_en-US.json
-            - mountPath: /app/conf/error_zh-CN.json
-              name: config
-              subPath: error_zh-CN.json
             - mountPath: /app/scurl.yaml
               name: rainbow-comm
               subPath: scurl.yaml
@@ -207,13 +205,19 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /data/ti-platform/log/chat
             type: DirectoryOrCreate
           name: logdata
         - configMap:
             defaultMode: 420
-            name:  {{ .Release.Name }}-chat-manage
+            name:  {{ .Release.Name }}-chat-manage-cm
           name: config
         - configMap:
             name: rainbow-comm

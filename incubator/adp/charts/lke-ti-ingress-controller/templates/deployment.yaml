@@ -13,7 +13,7 @@ metadata:
     {{- end }}
     {{- end }}
   annotations:
-    configmap.reloader.stakater.com/reload: "ti-ingress-controller-config"
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -116,6 +116,11 @@ spec:
               memory: "512Mi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /ingress-apisix/conf/config.yaml
               name: ti-ingress-controller-configmap
               subPath: config.yaml
@@ -126,6 +131,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: POD_NAMESPACE
               valueFrom:
                 fieldRef:
@@ -156,6 +165,12 @@ spec:
             failureThreshold: 3
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - configMap:
             name: ti-ingress-controller-config
           name: ti-ingress-controller-configmap

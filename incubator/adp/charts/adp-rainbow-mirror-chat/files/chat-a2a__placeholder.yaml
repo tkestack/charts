@@ -1,0 +1,68 @@
+A2A_CHAT_TDSQL_TARGET: dsn://${platform.components.database.main.user}:${platform.components.database.main.password}@tcp(${platform.components.database.main.hosts}:${platform.components.database.main.port})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+AGENT_CONFIG_V3_INTERNAL_TARGET: ip://adp-agent-config.${platform.profile.k8s_namespace}.svc.cluster.local:9011
+AGENT_EXEC_AGENT_TARGET: ''
+APP_CONFIG_ADMIN_TARGET: ip://adp-app-config.${platform.profile.k8s_namespace}.svc.cluster.local:9090
+CHAT_A2A_ADDITIONAL_ENDPOINTS: []
+CHAT_A2A_ALLOWED_ORIGINS: []
+CHAT_A2A_CHAT_MANAGE_URL: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/v2/chat
+CHAT_A2A_ENDPOINT:
+  base_path: /
+  public_url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/a2a
+CHAT_A2A_FORWARDED_HEADERS:
+- X-Forwarded-For
+- X-Real-IP
+- X-Client-IP
+- X-Real-Host
+- X-Forwarded-Host
+- X-Forwarded-Proto
+- X-TC-Language
+- Language
+- Accept-Language
+- X-Route-Env
+- X-Qbot-Envset
+- X-TC-Canary
+- uin
+- sub_account_uin
+- login_uin
+- login_sub_account_uin
+CHAT_A2A_MAX_ACTIVE_TASKS_PER_APP: 20
+CHAT_A2A_MAX_ACTIVE_TASKS_PER_APP_WHITELIST: {}
+CHAT_A2A_PUBLIC_CARD_RPM: 300
+CHAT_A2A_PUBLIC_IP_BLACKLIST: []
+CHAT_A2A_PUBLIC_IP_WHITELIST: []
+CHAT_A2A_PUBLIC_RPC_RPM: 30
+CHAT_A2A_PUBLIC_TRUSTED_PROXIES: []
+CHAT_A2A_PUSH:
+  allowed_hosts: []
+  delivery_queue_size: 1024
+  enabled: false
+  key_id: chat-a2a-1
+  max_concurrent_deliveries: 32
+  private_key_file: ''
+  require_https: true
+CHAT_A2A_TASK_CLEANUP:
+  batch_size: 2000
+  enabled: true
+  max_batches_per_run: 10
+  retention: 720h
+CHAT_MANAGE_CHAT_TARGET: ip://adp-chat-manage.${platform.profile.k8s_namespace}.svc.cluster.local:9093
+CHAT_MANAGE_SSE_TARGET: ip://adp-chat-manage.${platform.profile.k8s_namespace}.svc.cluster.local:9099
+CLIENT_NAMESPACE: ''
+GLOBAL_ENV_NAME: formal
+GLOBAL_NAMESPACE: Production
+GLOBAL_SERVER_CONNECTOR: ''
+I18N_DEFAULT_LANG: zh-CN
+LOG_WRITER: ''
+PLATFORM_MANAGER_LOGIN_TARGET: ip://adp-platform-manager.${platform.profile.k8s_namespace}.svc.cluster.local:9091
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+RAINBOW_APP_ID: ''
+RAINBOW_ENV_NAME: ''
+REDIS_TARGET: redis://:${platform.components.redis.main.password}@${platform.components.redis.main.hosts}:6379/0
+REGISTRY_NAMESPACE: ''
+REGISTRY_TOKEN: ''
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}

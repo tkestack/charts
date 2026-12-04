@@ -1,0 +1,544 @@
+ai_call: ${AI_CALL}
+app_export_sync_size: 1073741824
+app_package_config: ${APP_PACKAGE_CONFIG}
+app_share:
+  access_control_max_account_count: 500
+  base_url: ${APP_SHARE_BASE_URL}
+  expired_time: 0
+  immediately_base_url: ${APP_SHARE_IMMEDIATELY_BASE_URL}
+  immediately_independent_site_base_url: ${APP_SHARE_IMMEDIATELY_INDEPENDENT_SITE_BASE_URL}
+  independent_site_base_url: ${APP_SHARE_INDEPENDENT_SITE_BASE_URL}
+  share_code_len: 6
+  white_app_id: ${APP_SHARE_WHITE_APP_ID}
+app_sync_json: true
+audit_switch: ${AUDIT_SWITCH}
+cache_limit:
+  app_expire: 120h
+  app_key_expire: 15m
+  corp_expire: 720h
+  intent_expire: 120h
+  model_expire: 120h
+  staff_expire: 120h
+channel_callback_url_template: ${CHANNEL_CALLBACK_URL_TEMPLATE}
+channel_wecom_callback_url: ${CHANNEL_WECOM_CALLBACK_URL}
+channel_wecom_robot_callback_url: ${CHANNEL_WECOM_ROBOT_CALLBACK_URL}
+channel_wxkf_callback_url: ${CHANNEL_WXKF_CALLBACK_URL}
+clear_app_resource_corp_delay: ${CLEAR_APP_RESOURCE_CORP_DELAY}
+clear_app_resource_delay: 1h
+clear_realtime_app_recource_interval: 720h
+copilot_app_id: ${COPILOT_APP_ID}
+corp_share:
+  default_tags:
+  - id: 1990010100000000001
+    name: KeyCorpShareTagOffice
+  - id: 1990010100000000002
+    name: KeyCorpShareTagHR
+  - id: 1990010100000000003
+    name: KeyCorpShareTagFinance
+  - id: 1990010100000000004
+    name: KeyCorpShareTagLegal
+  - id: 1990010100000000005
+    name: KeyCorpShareTagMarketing
+  - id: 1990010100000000006
+    name: KeyCorpShareTagSales
+  - id: 1990010100000000007
+    name: KeyCorpShareTagService
+  - id: 1990010100000000008
+    name: KeyCorpShareTagRD
+  - id: 1990010100000000009
+    name: KeyCorpShareTagData
+  share_scope_limit: 50
+cron_task:
+  export_synonyms_task:
+    max_synonyms_count: 10000
+    page_size: 200
+  over_amount_report_task:
+    concurrency: 5
+    max_retry_times: 2
+    page_size: 100
+env: online
+experience_uin: ${EXPERIENCE_UIN}
+favorite_app_reference:
+  max_app_per_user: 100
+file_volume_mount:
+  max_count: 5
+finance: ${FINANCE}
+inner_access_control: ${INNER_ACCESS_CONTROL}
+input_box_button: ${INPUT_BOX_BUTTON}
+managed_account_ids: ${MANAGED_ACCOUNT_IDS}
+max_export_batch_size: 2000
+max_export_count: 100000
+params_model_type:
+  intent_recognize: true
+  main_agent: true
+  mllm_comprehension: true
+  mllm_dialog: true
+  normal_message: true
+  normal_message_non_general_knowledge: true
+permission_app_category: ${PERMISSION_APP_CATEGORY}
+robot_default:
+  allowed_media_type: doc,docx,ppt,pptx,pdf,txt,xls,xlsx,md,jpg,png,jpeg,bmp
+  app_avatars: ${APP_AVATARS}
+  app_chat_words_limit: ${APP_CHAT_WORDS_LIMIT}
+  app_names:
+    knowledge_qa: 我的智能体应用
+  app_var_types:
+  - STRING
+  avatar: ${AVATAR}
+  default_avatars: ${DEFAULT_AVATARS}
+  default_doc_split:
+    doc:
+      merger_config:
+        merger: amount
+        merger_amount_config:
+          head_overlap_size: 0
+          page_content_size: 8
+          table_head_overlap_size: 1
+          table_page_content_length: 400
+          table_tail_overlap_size: 0
+          tail_overlap_size: 2
+      parser_config:
+        single_paragraph: true
+        split_sub_table: true
+      pattern_splitter_config:
+        regexp_json: '{"SplitMode":{"zhangtiao":["(^第.{1,6}?章)","(^第.{1,6}?条)"],"dunhao":["(^[一二三四五六七八九十
+          ]+、)","(（[ 零一二三四五六七八九十百]+）)"],"none":["(^21d43jd73hk73jd93)"]},"SplitSequence":["zhangtiao","dunhao","none"],"TitleMaxLength":100,"RechunkHeadOverlapSizeForPattern":1,"RechunkTailOverlapSizeForPattern":4,"ReplaceWords":[["(","（"],[")","）"]]}'
+      rechunk_config:
+        head_overlap_size: 2
+        tail_overlap_size: 2
+        trim_by_symbols:
+        - 。
+        - ？
+        - ！
+        - |2+
+
+        - ；
+        - '!'
+        - ;
+        - '?'
+        - 、
+        - ，
+      splitter_config:
+        splitter: token
+        splitter_token_config:
+          enable_image: true
+          enable_table: true
+          mini_chunk_length: 50
+    qa:
+      merger_config:
+        merger: length
+        merger_length_config:
+          head_overlap_length: 0
+          page_content_length: 7800
+          table_head_overlap_length: 0
+          table_page_content_length: 7800
+          table_tail_overlap_length: 0
+          tail_overlap_length: 0
+      parser_config:
+        single_paragraph: true
+        split_sub_table: true
+      rechunk_config:
+        head_overlap_size: 2
+        tail_overlap_size: 2
+        trim_by_symbols:
+        - 。
+        - ？
+        - ！
+        - |2+
+
+        - ；
+        - '!'
+        - ;
+        - '?'
+      splitter_config:
+        splitter: sentence
+        splitter_sentence_config:
+          enable_image: true
+          enable_table: true
+          max_mini_chunk_length: 1000
+          sentence_symbols:
+          - 。
+          - ？
+          - ！
+          - |2+
+
+          - ；
+          - '!'
+          - ;
+          - '?'
+  embedding:
+    upgrade_version: ${ROBOT_DEFAULT_EMBEDDING_UPGRADE_VERSION}
+    version: ${ROBOT_DEFAULT_EMBEDDING_VERSION}
+  expire_time: 7
+  filters:
+    match_refer:
+      filter:
+      - doc_type: 1
+        rouge_score:
+          f: 0.3
+          p: 0.35
+          r: 0.35
+        top_n: 3
+      - doc_type: 2
+        rouge_score:
+          f: 0.3
+          p: 0.35
+          r: 0.35
+        top_n: 3
+      top_n: 3
+    rerank:
+      top_n: 20
+    search_engine:
+      filter:
+      - confidence: 0.8
+        doc_type: 4
+        top_n: 5
+      top_n: 5
+    search_global:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 8
+        top_n: 1
+      top_n: 1
+    search_global_all:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 8
+        top_n: 99
+      top_n: 99
+    search_preview:
+      filter:
+      - confidence: 0.7
+        doc_type: 1
+        index_id: 2
+        top_n: 3
+      - confidence: 0.8
+        doc_type: 4
+        index_id: 7
+        top_n: 5
+      - confidence: 0.2
+        doc_type: 2
+        index_id: 4
+        top_n: 5
+      - confidence: 0
+        doc_type: 5
+        index_id: 0
+        top_n: 0
+      - confidence: 0
+        doc_type: 8
+        index_id: 0
+        top_n: 0
+      top_n: 15
+    search_preview_question:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 2
+        top_n: 1
+      top_n: 1
+    search_rejected_question_preview:
+      filter:
+      - confidence: 0.93
+        doc_type: 3
+        index_id: 6
+        top_n: 5
+      top_n: 5
+    search_rejected_question_release:
+      filter:
+      - confidence: 0.93
+        doc_type: 3
+        top_n: 5
+      top_n: 5
+    search_release:
+      filter:
+      - confidence: 0.7
+        doc_type: 1
+        top_n: 3
+      - confidence: 0.8
+        doc_type: 4
+        top_n: 5
+      - confidence: 0.2
+        doc_type: 2
+        top_n: 5
+      - confidence: 0
+        doc_type: 5
+        top_n: 0
+      - confidence: 0
+        doc_type: 8
+        top_n: 0
+      top_n: 15
+    search_release_question:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        top_n: 1
+      top_n: 1
+  intent_achievement_priority:
+  - desc: 问答回复
+    name: qa
+  - desc: 工作流回复
+    name: workflow
+  - desc: 文档回复
+    name: doc
+  - desc: 大模型回复
+    name: llm
+  llm_word_limit:
+    1000K:
+      history_words_limit: 200000
+      input_limit: 500000
+      role_len_limit: 100000
+    128K:
+      history_words_limit: 12000
+      input_limit: 80000
+      role_len_limit: 20000
+    144K:
+      history_words_limit: 12000
+      input_limit: 110000
+      role_len_limit: 20000
+    16K:
+      history_words_limit: 8000
+      input_limit: 12000
+      role_len_limit: 4000
+    192K:
+      history_words_limit: 12000
+      input_limit: 160000
+      role_len_limit: 20000
+    256K:
+      history_words_limit: 20000
+      input_limit: 200000
+      role_len_limit: 20000
+    28K:
+      history_words_limit: 8000
+      input_limit: 12000
+      role_len_limit: 6000
+    32K:
+      history_words_limit: 8000
+      input_limit: 15000
+      role_len_limit: 10000
+    4K:
+      history_words_limit: 2000
+      input_limit: 2500
+      role_len_limit: 4000
+    512K:
+      history_words_limit: 100000
+      input_limit: 300000
+      role_len_limit: 50000
+    64K:
+      history_words_limit: 12000
+      input_limit: 40000
+      role_len_limit: 20000
+    8K:
+      history_words_limit: 4000
+      input_limit: 6000
+      role_len_limit: 4000
+    96K:
+      history_words_limit: 12000
+      input_limit: 60000
+      role_len_limit: 20000
+    default:
+      history_words_limit: 2000
+      input_limit: 2500
+      role_len_limit: 4000
+  max_avatar_size: 10485760
+  max_background_image_size: 31457280
+  max_desc_size: 150
+  max_name_size: 30
+  max_opening_questions_item: 3
+  max_opening_questions_item_length: 100
+  model_names: ${MODEL_NAMES}
+  name: 智能体开发平台
+  no_default_model: ${NO_DEFAULT_MODEL}
+  rollback_begin_time: ${ROBOT_DEFAULT_ROLLBACK_BEGIN_TIME}
+  search_model_free:
+  - lke-deepseek-r1
+  - lke-deepseek-v3
+  - lke-deepseek-r1-vip
+  - lke-deepseek-v3-vip
+  - lke-deepseek-v3-0324
+  - lke-deepseek-r1-0528
+  search_vector:
+    confidence: 0.999
+    top_n: 3
+  transfer_keywords:
+  - 转人工
+  - 人工
+  - 人工客服
+  workflow:
+    is_enabled: true
+    use_pdl: false
+    workflow_confidence: 0.2
+    workflow_relevant_top_size: 100
+    workflow_uniq_relevant_top_size: 5
+sample_rule:
+  check_row: 100
+  excel_head:
+  - 测试样本语料
+  max_row: 10000
+  min_row: 1
+  question:
+    max_length: 2000
+    min_length: 1
+search_white_list: ${SEARCH_WHITE_LIST}
+sec_api:
+  allow_outer: true
+  enable: ${GLOBAL_SEC_API_ENABLE}
+  unsafe_domains: ${UNSAFE_DOMAINS}
+storage: ${STORAGE}
+synonyms:
+  cate_name_limit:
+    max_length: 100
+    min_length: 1
+  cate_node_limit: 2001
+  import_max_count: 1000
+  import_max_file_size: 5242880
+  max_synonyms_count_per_word: 200
+  synonyms_word_max_length: 50
+task:
+  task_fetch_num: 100
+  task_fetch_period: 5s
+  task_fetch_timeout: 5s
+  task_prefix: appConfig:task
+  tasks:
+    check_audit:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 100
+      retry_wait_time: 1m
+      runners: 10
+      stopped_resume_time: 720h
+      timeout: 120m
+    clear_app_resource:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 1m
+      runners: 1
+      stopped_resume_time: 720h
+      timeout: 100m
+    export:
+      batch: 3
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 1m
+      runners: 2
+      stopped_resume_time: 720h
+      timeout: 10m
+    release_collect:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 1m
+      runners: 5
+      stopped_resume_time: 720h
+      timeout: 600m
+    release_success:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 1m
+      runners: 5
+      stopped_resume_time: 720h
+      timeout: 600m
+    send_audit:
+      batch: 10
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 50
+      retry_wait_time: 1m
+      runners: 1
+      stopped_resume_time: 720h
+      timeout: 100m
+    synonyms_import:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 1
+      retry_wait_time: 1m
+      runners: 5
+      stopped_resume_time: 720h
+      timeout: 100m
+unsatisfied_reply_default_labels:
+- group_name: 理解有误
+  label_names:
+  - 答非所问
+  - 未理解要求
+  - 未理解上下文信息
+- group_name: 答案存在错误
+  label_names:
+  - 存在事实错误
+  - 存在逻辑问题
+  - 出现重复内容
+  - 格式/语法错误
+  - 内容不专业
+- group_name: 存在违法违规信息
+  label_names:
+  - 存在违法信息
+  - 存在偏见与歧视
+  - 其他价值观问题
+- group_name: 效果不好
+  label_names:
+  - 没有理解问题
+  - 没有完成任务
+  - 编造事实
+  - 废话太多
+  - 文风不好
+  - 没有创意
+  - 输出重复内容
+  - 系统报错
+- group_name: 内容有风险
+  label_names:
+  - 有害/不安全
+  - 隐私相关
+unsatisfied_reply_unselect_reason: 用户未选择
+user_avatar: ${USER_AVATAR}
+var_param_config:
+  api_key_env_var: ADP_API_KEY
+  api_param_valid_json_field_rex: ^[a-zA-Z][a-zA-Z0-9_\-]*$
+  app_id_env_var: ADP_APP_ID
+  custom_var_templates:
+  - enable_sandbox: true
+    text: KeyAPIVarVisitorBizId
+    var_id: 99999999999
+    var_name: VisitorBizId
+    var_type: STRING
+  - enable_sandbox: true
+    text: KeyAPIVarVisitorUserAccount
+    var_id: 99999999998
+    var_name: VisitorUserAccount
+    var_type: STRING
+  reserved_env_var_prefix: ADP_
+  secret_key: PbbmEmWsG3ScxZQj
+  system_var_templates:
+  - name: SYS.UserQuery
+    text: KeySysVarUserQuery
+  - name: SYS.RewriteQuery
+    text: KeySysVarRewriteQuery
+  - name: SYS.ChatHistory
+    text: KeySysVarChatHistory
+  - name: SYS.CurrentTime
+    text: KeySysVarCurrentTime
+  - name: SYS.SessionId
+    text: KeySysVarSessionId
+  - name: SYS.RequestId
+    text: KeySysVarRequestId
+  - name: SYS.Memory
+    text: KeySysVarMemory
+  var_params_count_max: 1000
+  var_params_default_value_max: 20000
+  var_params_desc_text_max: 1000
+  var_params_text_max: 50
+web_search: ${WEB_SEARCH}

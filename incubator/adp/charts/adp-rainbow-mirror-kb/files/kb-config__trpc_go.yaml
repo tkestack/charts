@@ -1,0 +1,499 @@
+client:
+  filter:
+  - opentelemetry
+  - cle-route-propagator
+  namespace: ${CLIENT_CLIENT_NAMESPACE}
+  service:
+  - name: mysql.qbot.admin
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_TARGET}
+  - name: mysql.qbot.admin.read
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_READ_TARGET}
+  - name: tdsql.qbot.qbot
+    target: ${CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_TARGET}
+  - name: tdsql.qbot.qbot.read
+    target: ${CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_READ_TARGET}
+  - name: mysql.qbot.admin.delete
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_QBOT_ADMIN_DELETE_TARGET}
+  - name: isearch.tdsql.qbot.qbot
+    target: ${CLIENT_CLIENT_SERVICE_ISEARCH_TDSQL_QBOT_QBOT_TARGET}
+  - name: tdsql.qbot.qbot.delete
+    target: ${CLIENT_CLIENT_SERVICE_TDSQL_QBOT_QBOT_DELETE_TARGET}
+  - name: mysql.db_text2sql
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_DB_TEXT2SQL_TARGET}
+  - name: tdsql.qbot.graph
+    target: ${CLIENT_CLIENT_SERVICE_TDSQL_QBOT_GRAPH_TARGET}
+  - name: mysql.qbot.pipeline
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_QBOT_PIPELINE_TARGET}
+  - name: trpc.mysql.vdm.common
+    namespace: ${CLIENT_CLIENT_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_VDM_COMMON_TARGET}
+  - name: trpc.mysql.plugin.common
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_PLUGIN_COMMON_TARGET}
+  - name: trpc.mysql.workflow.common
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_WORKFLOW_TARGET}
+  - name: trpc.mysql.db_llm_robot_workflow_prod
+    target: ${CLIENT_CLIENT_SERVICE_MYSQL_WORKFLOW_PROD_TARGET}
+  - name: redis.qbot.admin
+    target: ${CLIENT_CLIENT_SERVICE_REDIS_QBOT_ADMIN_TARGET}
+    timeout: 5000
+  - name: redis.qbot.retrieval.config
+    target: ${CLIENT_CLIENT_SERVICE_REDIS_QBOT_RETRIEVAL_CONFIG_TARGET}
+    timeout: 5000
+  - name: basic.interface.trpc_to_inner.Cloudcc
+    namespace: ${CLIENT_CLIENT_SERVICE_BASIC_INTERFACE_TRPC_TO_INNER_CLOUDCC_NAMESPACE}
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_BASIC_INTERFACE_TRPC_TO_INNER_CLOUDCC_TARGET}
+    timeout: 5000
+  - name: trpc.http.cos.Access
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET}
+    timeout: 10000
+  - callee: trpc.SmartAssistant.LLMManagerServer.Chat
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_LLM_MANAGER_SERVER_CHAT_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    service_name: trpc.SmartAssistant.LLMManagerServer.Chat
+    target: ${SERVICE_CHAT_TARGET}
+    timeout: 300000
+  - callee: trpc.smartservice.accessmanager.AccessManager
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_ACCESS_MANAGER_SERVER_ACCESS_MANAGER_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_ACCESS_MANAGER_SERVER_ACCESS_MANAGER_TARGET}
+    timeout: 3000
+  - callee: trpc.KEP.bot_task_config_server.TaskConfig
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_TASK_CONFIG_SERVER_TASK_CONFIG_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${SERVICE_TASK_CONFIG_TARGET}
+    timeout: 4000
+  - callee: trpc.SmartService.AIConfManagerServer.AIConfManagerHttp
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_AI_CONF_MANAGER_SERVER_AI_CONF_MANAGER_HTTP_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_AI_CONF_MANAGER_SERVER_AI_CONF_MANAGER_HTTP_TARGET}
+    timeout: 10000
+  - callee: lke-code-node-tdoclinker
+    namespace: ${CLIENT_CLIENT_SERVICE_LKE_CODE_NODE_TDOCLINKER_NAMESPACE}
+    network: tcp
+    protocol: http
+    timeout: 10000
+  - callee: qbot.qbot.short_url.Admin
+    target: ${SERVICE_SHORT_URL_ADMIN_TARGET}
+  - callee: trpc.SmartAssistant.EntityExtractorServer.EntityExtractorObj
+    name: trpc.SmartAssistant.EntityExtractorServer.EntityExtractorObj
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_ENTITY_EXTRACTOR_SERVER_ENTITY_EXTRACTOR_OBJ_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_ENTITY_EXTRACTOR_SERVER_ENTITY_EXTRACTOR_OBJ_TARGET}
+    timeout: 1000
+  - callee: trpc.SmartAssistant.EntityExtractorServer.EntityExtractorObj
+    name: trpc.SmartAssistant.EntityExtractorServerSandBox.EntityExtractorObj
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_ENTITY_EXTRACTOR_SERVER_SAND_BOX_ENTITY_EXTRACTOR_OBJ_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_ASSISTANT_ENTITY_EXTRACTOR_SERVER_SAND_BOX_ENTITY_EXTRACTOR_OBJ_TARGET}
+    timeout: 1000
+  - callee: trpc.KEP.bot_admin_config_server.Login
+    network: tcp
+    protocol: trpc
+    target: ${SERVICE_BOT_ADMIN_CONFIG_SERVER_LOGIN_TARGET}
+    timeout: 4000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    network: tcp
+    protocol: trpc
+    target: ${SERVICE_BOT_ADMIN_CONFIG_SERVER_API_TARGET}
+    timeout: 4000
+  - callee: trpc.SmartAssistant.WebParserServer.ParserObj
+    network: tcp
+    protocol: trpc
+    target: ${SERVICE_PARSEROBJ_TARGET}
+    timeout: 30000
+  - name: pipeline-flow-detail
+    target: ${CLIENT_CLIENT_SERVICE_PIPELINE_FLOW_DETAIL_TARGET}
+  - callee: trpc.SmartAssistant.FileManagerServer.ManagerObj
+    protocol: trpc
+    target: ${SERVICE_MANAGEROBJ_TARGET}
+  - callee: trpc.SmartAssistant.NRTFileManagerServer.ManagerObj
+    network: tcp
+    protocol: trpc
+    target: ${SERVICE_MANAGEROBJ_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.ai-gateway.api
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_AI_GATEWAY_API_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_AI_GATEWAY_API_TARGET}
+    timeout: 1800000
+  - callee: trpc.SmartService.AIConfManagerServer.AIConfManager
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_AI_CONF_MANAGER_SERVER_AI_CONF_MANAGER_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_SMART_SERVICE_AI_CONF_MANAGER_SERVER_AI_CONF_MANAGER_TARGET}
+    timeout: 3000
+  - callee: qbot.qbot.infosec.Infosec
+    namespace: ${CLIENT_CLIENT_SERVICE_QBOT_QBOT_INFOSEC_INFOSEC_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_QBOT_QBOT_INFOSEC_INFOSEC_TARGET}
+    timeout: 10000
+  - callee: trpc.KEP.bot_data_statistics_server.Api
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_DATA_STATISTICS_SERVER_API_NAMESPACE}
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_KEP_BOT_DATA_STATISTICS_SERVER_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_metrology.Api
+    env_name: test
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_METROLOGY_API_NAMESPACE}
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_METROLOGY_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_config.Admin
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_ADMIN_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_ADMIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_LOGIN_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_manager.Admin
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_ADMIN_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_ADMIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_RESOURCE_GALLERY_ADMIN_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.kb_retrieval.Retrieval
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_RETRIEVAL_RETRIEVAL_NAMESPACE}
+    target: ${SERVICE_RETRIEVAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.kb_retrieval.DirectIndex
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_RETRIEVAL_DIRECT_INDEX_NAMESPACE}
+    target: ${SERVICE_DIRECTINDEX_TARGET}
+    timeout: 30000
+  - callee: qbot.finance.finance.Finance
+    namespace: ${CLIENT_CLIENT_SERVICE_QBOT_FINANCE_FINANCE_FINANCE_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_QBOT_FINANCE_FINANCE_FINANCE_TARGET}
+    timeout: ${CLIENT_CLIENT_SERVICE_QBOT_FINANCE_FINANCE_FINANCE_TIMEOUT}
+  - callee: trpc.adp.kb_parse_router.ParseRouter
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_PARSE_ROUTER_PARSE_ROUTER_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${SERVICE_PARSEROUTER_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_charger.Finance
+    namespace: Test
+    network: tcp
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_CHARGER_FINANCE_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_config.Api
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_API_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_APP_CONFIG_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_manager.Api
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_API_NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_API_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.plugin_config.PluginConfigApi
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_API_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_API_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.kb_file_manager.Internal
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_FILE_MANAGER_INTERNAL_NAMESPACE}
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_FILE_MANAGER_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_account.Internal
+    namespace: ${CLIENT_CLIENT_SERVICE_PLATFORM_ACCOUNT_API_NAMESPACE}
+    protocol: trpc
+    target: ${SERVICE_API_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.kb_ima_proxy.Internal
+    network: tcp
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_KB_IMA_PROXY_INTERNAL_TARGET}
+    timeout: 3900000
+  - callee: trpc.adp.platform_file_manager.Internal
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_FILE_MANAGER_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.plugin_config.v2.Internal
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.credential_config.Internal
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_CREDENTIAL_CONFIG_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_V2_INTERNAL_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.platform_permission_config.Api
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_PERMISSION_CONFIG_API_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.platform_manager.v2.External
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLATFORM_MANAGER_V2_EXTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.plugin_config.PluginConfig
+    protocol: trpc
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_ADP_PLUGIN_CONFIG_TARGET}
+    timeout: 60000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${CLIENT_CLIENT_SERVICE_TRPC_HTTP_COS_ACCESS_TARGET}
+    timeout: 10000
+  - callee: trpc.SmartAssistant.VectorDBManager.VectorObj
+    method:
+      AddVector:
+        timeout: 15000
+      CreateGroup:
+        timeout: 10000
+      DeleteCollection:
+        timeout: 10000
+      DeleteGroup:
+        timeout: 10000
+      Embedding:
+        timeout: 15000
+    network: tcp
+    protocol: trpc
+    target: ${SERVICE_VECTOROBJ_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.ai_gateway.Admin
+    network: tcp
+    protocol: trpc
+    target: ${SERVICE_AI_GATEWAY_ADMIN_TARGET}
+    timeout: 5000
+global:
+  container_name: ${POD_NAME}
+  enable_set: false
+  env_name: ${TRPC_GO_GLOBAL_ENV_NAME}
+  full_set_name: adp
+  local_ip: ${POD_IP}
+  namespace: ${TRPC_GO_GLOBAL_NAMESPACE}
+  serverConnector:
+    joinPoint: ${TRPC_GO_GLOBAL_SERVER_CONNECTOR_JOIN_POINT}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: kb-config
+        type: rainbow
+      default_lang: ${TRPC_GO_PLUGINS_I18N_I18N_ADP_DEFAULT_LANG}
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    clues:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/clues.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      join_point: ${TRPC_GO_PLUGINS_SELECTOR_POLARIS_JOIN_POINT}
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  filter:
+  - recovery
+  - i18n-adp
+  - validation
+  - accesslog
+  - opentelemetry
+  - cos_rewrite
+  server: kb-config
+  service:
+  - filter:
+    - session
+    - permission
+    - actionLog
+    ip: ${POD_IP}
+    name: trpc.adp.kb_config.Admin
+    network: tcp
+    port: 9090
+    protocol: trpc
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.Api
+    network: tcp
+    port: 9092
+    protocol: trpc
+    timeout: ${TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__API_TIMEOUT}
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.QASimilarTask
+    network: '*/5 * * * * *?scheduler=QASimilarTask&holdTime=5'
+    port: 9094
+    protocol: timer
+    timeout: 600000
+  - filter:
+    - session
+    - permission
+    - actionLog
+    ip: ${POD_IP}
+    name: trpc.adp.kb_config.v2.External
+    network: tcp
+    port: 9190
+    protocol: adp-capi
+    timeout: 120000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.v2.Internal
+    network: tcp
+    port: 9192
+    protocol: trpc
+    timeout: ${TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__API_TIMEOUT}
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.DeleteCharSizeExceededTask
+    network: 0 0 2 * * *?scheduler=DeleteCharSizeExceededTask&holdTime=5
+    port: 9098
+    protocol: timer
+    timeout: 600000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.CleanVectorSyncHistoryTask
+    network: 0 0 */10 * * *?scheduler=CleanVectorSyncHistoryTask&holdTime=5
+    port: 9099
+    protocol: timer
+    timeout: 3600000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.UpdateAttributeLabelsTaskPreview
+    network: 0 0 * * * *?scheduler=UpdateAttributeLabelsTaskPreview&holdTime=5
+    port: 9101
+    protocol: timer
+    timeout: 900000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.UpdateAttributeLabelsTaskProd
+    network: 0 30 * * * *?scheduler=UpdateAttributeLabelsTaskProd&holdTime=5
+    port: 9102
+    protocol: timer
+    timeout: 900000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.CleanDatabaseCommonData
+    network: ${TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__CLEAN_DATABASE_COMMON_DATA_NETWORK}
+    port: 9103
+    protocol: timer
+    timeout: ${TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__CLEAN_DATABASE_COMMON_DATA_TIMEOUT}
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.AutoDocRefresh
+    network: ${TRPC_GO_SERVER_SERVICE_TRPC_ADP_KB_CONFIG__AUTO_DOC_REFRESH_NETWORK}
+    port: 9104
+    protocol: timer
+    timeout: 900000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.CheckCustomESHealthTask
+    network: 0 0 * * * *?scheduler=CheckCustomESHealthTask&holdTime=5
+    port: 9106
+    protocol: timer
+    timeout: 900000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.DailyKBStatReportTask
+    network: 0 0 1 * * *?scheduler=DailyKBStatReportTask&holdTime=5
+    port: 9107
+    protocol: timer
+    timeout: 7200000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.ReportKbOverAmountTask
+    network: 0 30 0 * * *?scheduler=ReportKbOverAmountTask&holdTime=5
+    port: 9108
+    protocol: timer
+    timeout: 1800000
+  - ip: ${POD_IP}
+    name: trpc.adp.kb_config.CloudDocParsePollingTask
+    network: 0 */1 * * * *?scheduler=CloudDocParsePollingTask&holdTime=5
+    port: 9106
+    protocol: timer
+    timeout: 900000

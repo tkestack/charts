@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: "adp-app-config"
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -59,6 +59,18 @@ spec:
                   - {{ .Values.appName }}
               topologyKey: kubernetes.io/hostname
             weight: 1
+            {{- range .Values.podAntiAffinityTargets }}
+            # {{ . }}: 跨服务流量回环规避，禁止与本服务同节点（软约束，单节点集群仍可调度）
+          - podAffinityTerm:
+              labelSelector:
+                matchExpressions:
+                - key: app
+                  operator: In
+                  values:
+                  - {{ . }}
+              topologyKey: kubernetes.io/hostname
+            weight: 100
+            {{- end }}
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 50
@@ -83,6 +95,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: POD_NAME
               valueFrom:
                 fieldRef:
@@ -147,23 +163,32 @@ spec:
               cpu: "1"
               memory: "2Gi"
           {{- end }}
+          startupProbe:
+            tcpSocket:
+              port: 9090
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
           livenessProbe:
-            failureThreshold: 3
-            initialDelaySeconds: 10
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 9090
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 10
             timeoutSeconds: 2
+            failureThreshold: 3
           readinessProbe:
-            failureThreshold: 3
-            initialDelaySeconds: 10
-            periodSeconds: 3
-            successThreshold: 1
-            tcpSocket:
-              port: 9090
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
             timeoutSeconds: 2
+            failureThreshold: 3
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/logs
@@ -196,18 +221,6 @@ spec:
             - mountPath: /app/conf/white_list.yaml
               name: config
               subPath: white_list.yaml
-            - mountPath: /app/conf/app-config_en-US.json
-              name: config
-              subPath: app-config_en-US.json
-            - mountPath: /app/conf/app-config_zh-CN.json
-              name: config
-              subPath: app-config_zh-CN.json
-            - mountPath: /app/conf/errors_en-US.json
-              name: config
-              subPath: errors_en-US.json
-            - mountPath: /app/conf/errors_zh-CN.json
-              name: config
-              subPath: errors_zh-CN.json
             - mountPath: /app/conf/infrastructure.yaml
               name: infrastructure
               subPath: infrastructure.yaml
@@ -215,6 +228,12 @@ spec:
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime
@@ -224,7 +243,7 @@ spec:
           name: logdata
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-app-config
+            name: {{ .Release.Name }}-app-config-cm
           name: config
 
         - configMap:

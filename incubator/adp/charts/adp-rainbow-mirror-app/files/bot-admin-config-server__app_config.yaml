@@ -1,0 +1,579 @@
+robot_default:
+  allowed_media_type: doc,docx,ppt,pptx,pdf,txt,xls,xlsx,md,jpg,png,jpeg,bmp
+  app_avatars:
+  - /adp/static/templates/adp/lke/app-default-avatar.png
+  - /adp/static/templates/adp/adp/app-default-avatar.png
+  app_chat_words_limit:
+    classify: 6000
+    knowledge_qa: 6000
+    summary: 6000
+  app_default_model:
+    knowledge_qa:
+    - alias_name: youtu-mrc-pro
+      chat_words_limit: 2000
+      desc: 针对企业知识问答场景精调训练，擅长多模态知识问答，适合图文表答案关联输出、数学计算、逻辑推理、表格问答等复杂场景有需求的场景。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      is_default: true
+      name: cs-normal-70b
+    - alias_name: youtu-mrc-standard
+      chat_words_limit: 2000
+      desc: 针对企业知识问答场景精调训练，擅长多模态知识问答。性价比相对更高，适合需要同时平衡效果、价格的场景。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: cs-normal
+    - alias_name: hunyuan-pro
+      chat_words_limit: 2000
+      desc: 万亿级参数规模 MOE-32k 长文模型，具备复杂数学能力，支持 functioncall，在多语言翻译、金融法律医疗等领域应用重点优化。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: hunyuan
+    - alias_name: hunyuan-standard
+      chat_words_limit: 2000
+      desc: 采用更优的路由策略，同时缓解了负载均衡和专家趋同的问题， 性价比相对更高，在平衡效果、价格的同时，可对实现对长文本输入的处理。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: hunyuan-13B
+    - alias_name: hunyuan-turbo
+      chat_words_limit: 2000
+      desc: 采用全新的混合专家模型（MoE）结构，相比混元大模型高级版推理效率更快，效果表现更强。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: hunyuan-turbo
+    - alias_name: hunyuan-standard-256K
+      chat_words_limit: 12000
+      desc: 采用更优的路由策略，同时缓解了负载均衡和专家趋同的问题。长文方面，大海捞针指标达到99.9%。MOE-256k 在长度和效果上进一步突破，极大的扩展了可输入长度。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: hunyuan-standard-256K
+    - alias_name: hunyuan-role
+      chat_words_limit: 2000
+      desc: 混元最新版角色扮演模型，混元官方精调训练推出的角色扮演模型，基于混元模型结合角色扮演场景数据集进行增训，在角色扮演场景具有更好的基础效果。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: hunyuan-role
+    - alias_name: youtu-mrc-finance
+      chat_words_limit: 2000
+      desc: 基于金融领域数据进行预训练和精调训练，擅长金融领域知识问答，适用于投资知识问答、金融产品问答等应用场景。
+      icon: /adp/static/templates/adp/lke/cloud.png
+      is_close: true
+      name: finance-13b
+    - alias_name: 教育行业大模型标准版
+      chat_words_limit: 2000
+      desc: 基于教育领域数据专项训练，适用于英语口语对话练习和教案场景。英语口语陪练场景中，支持教材课后对话练习、对话难度设定、语法分析等能力；教案场景中，支持教案生成、教案润色、教案题目生成。
+      icon: /adp/static/templates/adp/lke/cloud.png
+      is_close: true
+      name: sn-edu-13b
+    - alias_name: 教育行业大模型高级版
+      chat_words_limit: 2000
+      desc: 基于教育领域数据专项训练，适用于对于英语口语对话练习自然度和任务遵循程度、教案生成丰富度的效果表现有需求的场景。
+      icon: /adp/static/templates/adp/lke/cloud.png
+      is_close: true
+      name: sn-edu-70b
+    - alias_name: youtu-mrc-medical
+      chat_words_limit: 2000
+      desc: 基于医疗领域数据专项强化，擅长医疗领域知识问答，适用于医学实体抽取、医学对话总结、病历撰写等应用场景。
+      icon: /adp/static/templates/adp/lke/cloud.png
+      is_close: true
+      name: medical-6b
+    - alias_name: Deepseek-R1-0528
+      desc: DeepSeek-R1模型最新版，在理解意图、文案生成、编程能力和逻辑推理方面均有显著提升。能更好地理解复杂指令中的约束条件和内在逻辑。支持长时思考，可以胜任更复杂、耗时的任务。
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: lke-deepseek-r1-0528
+    - alias_name: DeepSeek-R1
+      desc: 强化学习（RL）驱动的推理模型，在数学、代码和推理任务中与 OpenAI-o1 表现相当。与DeepSeek助手深度思考模式为同款模型
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: lke-deepseek-r1
+    - alias_name: DeepSeek-V3
+      desc: 拥有6710 亿参数的混合专家（MoE）语言模型，采用多头潜在注意力（MLA）和 DeepSeekMoE 架构，结合无辅助损失的负载平衡策略，优化推理和训练效率。
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: lke-deepseek-v3
+    - alias_name: DeepSeek-V3-0324
+      desc: DeepSeek-V3模型最新版本，基于创新的混合专家（MoE）架构与多头潜在注意力（MLA）技术，在推理能力、代码生成和中文语义理解三大核心领域实现全面升级。
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: lke-deepseek-v3-0324
+    - alias_name: Deepseek-V3.1
+      desc: 采用混合推理架构，具备更高的思考效率，能在更短时间给出答案，需要多步推理的复杂搜索测试与多学科专家级难题测试上，性能已大幅提升。
+      name: lke-deepseek-v3.1
+    - alias_name: hunyuan-turbos-latest
+      desc: 混元旗舰大模型最新版本，具备更强的思考能力，更优的体验效果
+      name: hunyuan-turbos
+    - alias_name: hunyuan-T1-latest
+      desc: 业内首个超大规模Hybrid-Transformer-Mamba 推理模型，扩展推理能力，超强解码速度，进一步对齐人类偏好。
+      name: hunyuan-t1
+    - alias_name: DeepSeek-R1精调版
+      desc: 基于DeepSeek-R1精调，重点优化RAG场景阅读理解准确率、无关知识拒答准确率、多模态出图准确率。
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: deepseek-r1-sft
+    - alias_name: Tencent HY 2.0 Instruct
+      name: hunyuan-2.0-instruct-251111
+    - alias_name: Tencent HY 2.0 Think
+      name: hunyuan-2.0-thinking-251109
+    - alias_name: hunyuan-pro-preview
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: hunyuan-pro-preview
+    - alias_name: 三合一模型(32B)
+      desc: 三合一模型
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: workflow-merge-pro
+  app_default_plugin:
+  - is_binding_knowledge: true
+    name: KnowledgeRetrievalAnswer
+    plugin_id: 3ad93aae-587e-4bcc-ae07-ad13bfb1aaca
+    tool_id: 0ca8d482-1e77-462b-bc21-807c8f052f69
+  - name: Calculator
+    plugin_id: 4dcbd619-670c-403d-9f3f-8284880e2ffa
+    tool_id: 7624299e-490c-4ca6-8378-0fe432421491
+  - name: HunyuanSearchSummary
+    plugin_id: fbd411cd-dcd8-4351-9fe9-ca9491cc778f
+    tool_id: 16bfcfea-2ed8-4c00-b73d-3c1757d3d843
+  app_embedding_model:
+  - alias_name: youtu-embedding
+    is_default: true
+    is_free: true
+    name: sn-large-multi-language-v0.2.5
+  - alias_name: youtu-embedding-llm
+    is_free: true
+    name: sn-llm-embedding-2b-v0.2.2
+  app_names:
+    classify: 标签提取应用
+    knowledge_qa: 我的智能体应用
+    summary: 知识摘要应用
+  app_plugin_limit: 30
+  app_rerank_model:
+  - alias_name: youtu-reranker
+    desc: |
+      通用文本排序模型
+    is_free: true
+    name: Youtu/youtu-reranker
+  - alias_name: youtu-reranker-llm
+    desc: |
+      LLM 增强排序模型，准确率更高，耗时将会有所增加。
+    is_default: true
+    is_free: true
+    name: Youtu/youtu-reranker-llm
+  app_thought_model:
+    agent:
+    - alias_name: youtu-agent
+      chat_words_limit: 2000
+      desc: 具备任务规划、工具选择调用以及反思纠错能力，能够支持复杂问题的规划与执行。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      is_free: true
+      name: function-call-pro
+      source: Hunyuan
+    - alias_name: DeepSeek-R1-0528
+      desc: Deepseek-R1模型最新版，在理解意图、文案生成、编程能力和逻辑推理方面均有显著提升。能更好地理解复杂指令中的约束条件和内在逻辑。支持长时思考，可以胜任更复杂、耗时的任务。
+      finance_model_name: lke-deepseek-r1-0528
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: lke-deepseek-r1-0528-agent
+      source: Experience
+    - alias_name: DeepSeek-R1
+      desc: 强化学习（RL）驱动的推理模型，在数学、代码和推理任务中与 OpenAI-o1 表现相当。与DeepSeek助手深度思考模式为同款模型
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: lke-deepseek-r1
+      source: Experience
+    - alias_name: DeepSeek-V3-0324
+      desc: DeepSeek-V3模型最新版本，基于创新的混合专家（MoE）架构与多头潜在注意力（MLA）技术，在推理能力、代码生成和中文语义理解三大核心领域实现全面升级。
+      finance_model_name: lke-deepseek-v3-0324
+      icon: /adp/static/templates/adp/lke/ds.png
+      is_default: true
+      name: lke-deepseek-v3-function-call
+      source: Experience
+    - alias_name: Deepseek-V3.1
+      desc: 采用混合推理架构，具备更高的思考效率，能在更短时间给出答案，需要多步推理的复杂搜索测试与多学科专家级难题测试上，性能已大幅提升。
+      finance_model_name: lke-deepseek-v3.1
+      name: lke-deepseek-v3.1-function-call
+    - alias_name: hunyuan-turbos-latest
+      desc: 混元旗舰大模型最新版本，具备更强的思考能力，更优的体验效果
+      name: hunyuan-turbos
+    - alias_name: hunyuan-T1-latest
+      desc: 业内首个超大规模Hybrid-Transformer-Mamba 推理模型，扩展推理能力，超强解码速度，进一步对齐人类偏好。
+      name: hunyuan-t1
+    - alias_name: Tencent HY 2.0 Instruct
+      name: hunyuan-2.0-instruct-251111
+    - alias_name: Tencent HY 2.0 Think
+      name: hunyuan-2.0-thinking-251109
+    - alias_name: Deepseek-V3.1-Terminus
+      desc: 采用混合推理架构，具备更高的思考效率，能在更短时间给出答案，需要多步推理的复杂搜索测试与多学科专家级难题测试上，性能已大幅提升。
+      finance_model_name: lke-deepseek-v3.1-terminus
+      name: lke-deepseek-v3.1-terminus
+    - alias_name: 三合一模型(32B)
+      desc: 三合一模型
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      name: workflow-merge-pro
+      source: Hunyuan
+    standard:
+    - alias_name: youtu-intent-pro
+      chat_words_limit: 2000
+      desc: 适用于同时配置问答、文档、工作流的场景，意图识别效果更佳，并且支持在角色指令中自定义配置意图。但可能会增加一定的对话耗时。
+      icon: /adp/static/templates/adp/lke/hunyuan.png
+      is_default: true
+      is_free: true
+      name: workflow-pro
+      source: Hunyuan
+    - alias_name: DeepSeek-V3
+      desc: 拥有6710 亿参数的混合专家（MoE）语言模型，采用多头潜在注意力（MLA）和 DeepSeekMoE 架构，结合无辅助损失的负载平衡策略，优化推理和训练效率。
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: lke-deepseek-v3
+      source: Experience
+    - alias_name: DeepSeek-V3-0324
+      desc: DeepSeek-V3模型最新版本，基于创新的混合专家（MoE）架构与多头潜在注意力（MLA）技术，在推理能力、代码生成和中文语义理解三大核心领域实现全面升级。
+      icon: /adp/static/templates/adp/lke/ds.png
+      name: lke-deepseek-v3-0324
+      source: Experience
+    - alias_name: Deepseek-V3.1
+      desc: 采用混合推理架构，具备更高的思考效率，能在更短时间给出答案，需要多步推理的复杂搜索测试与多学科专家级难题测试上，性能已大幅提升。
+      name: lke-deepseek-v3.1
+    - alias_name: hunyuan-turbos-latest
+      desc: 混元旗舰大模型最新版本，具备更强的思考能力，更优的体验效果
+      name: hunyuan-turbos
+    - alias_name: hunyuan-T1-latest
+      desc: 业内首个超大规模Hybrid-Transformer-Mamba 推理模型，扩展推理能力，超强解码速度，进一步对齐人类偏好。
+      name: hunyuan-t1
+    - alias_name: Tencent HY 2.0 Instruct
+      name: hunyuan-2.0-instruct-251111
+    - alias_name: Tencent HY 2.0 Think
+      name: hunyuan-2.0-thinking-251109
+    - alias_name: 三合一模型(32B)
+      desc: 三合一模型
+      name: workflow-merge-pro
+  app_var_types:
+  - STRING
+  avatar: https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com/avatar.png
+  bare_answer: 作为一个智能助手，针对您这个问题，我所提供的答案或建议可能会存在不准确的地方。建议您转到人工，由专业顾问为您提供服务。
+  default_doc_split:
+    doc:
+      merger_config:
+        merger: amount
+        merger_amount_config:
+          head_overlap_size: 0
+          page_content_size: 8
+          table_head_overlap_size: 1
+          table_page_content_length: 400
+          table_tail_overlap_size: 0
+          tail_overlap_size: 2
+      parser_config:
+        single_paragraph: true
+        split_sub_table: true
+      pattern_splitter_config:
+        regexp_json: '{"SplitMode":{"zhangtiao":["(^第.{1,6}?章)","(^第.{1,6}?条)"],"dunhao":["(^[一二三四五六七八九十
+          ]+、)","(（[ 零一二三四五六七八九十百]+）)"],"none":["(^21d43jd73hk73jd93)"]},"SplitSequence":["zhangtiao","dunhao","none"],"TitleMaxLength":100,"RechunkHeadOverlapSizeForPattern":1,"RechunkTailOverlapSizeForPattern":4,"ReplaceWords":[["(","（"],[")","）"]]}'
+      rechunk_config:
+        head_overlap_size: 2
+        tail_overlap_size: 2
+        trim_by_symbols:
+        - 。
+        - ？
+        - ！
+        - |2+
+
+        - ；
+        - '!'
+        - ;
+        - '?'
+        - 、
+        - ，
+      splitter_config:
+        splitter: token
+        splitter_token_config:
+          enable_image: true
+          enable_table: true
+          mini_chunk_length: 50
+    qa:
+      merger_config:
+        merger: length
+        merger_length_config:
+          head_overlap_length: 0
+          page_content_length: 7800
+          table_head_overlap_length: 0
+          table_page_content_length: 7800
+          table_tail_overlap_length: 0
+          tail_overlap_length: 0
+      parser_config:
+        single_paragraph: true
+        split_sub_table: true
+      rechunk_config:
+        head_overlap_size: 2
+        tail_overlap_size: 2
+        trim_by_symbols:
+        - 。
+        - ？
+        - ！
+        - |2+
+
+        - ；
+        - '!'
+        - ;
+        - '?'
+      splitter_config:
+        splitter: sentence
+        splitter_sentence_config:
+          enable_image: true
+          enable_table: true
+          max_mini_chunk_length: 1000
+          sentence_symbols:
+          - 。
+          - ？
+          - ！
+          - |2+
+
+          - ；
+          - '!'
+          - ;
+          - '?'
+  default_model_prompt_limit: 4K
+  embedding:
+    upgrade_version: 7
+    version: 7
+  expire_time: 7
+  filters:
+    match_refer:
+      filter:
+      - doc_type: 1
+        rouge_score:
+          f: 0.3
+          p: 0.35
+          r: 0.35
+        top_n: 3
+      - doc_type: 2
+        rouge_score:
+          f: 0.3
+          p: 0.35
+          r: 0.35
+        top_n: 3
+      top_n: 3
+    rerank:
+      top_n: 20
+    search_engine:
+      filter:
+      - confidence: 0.8
+        doc_type: 4
+        top_n: 5
+      top_n: 5
+    search_global:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 8
+        top_n: 1
+      top_n: 1
+    search_global_all:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 8
+        top_n: 99
+      top_n: 99
+    search_preview:
+      filter:
+      - confidence: 0.7
+        doc_type: 1
+        index_id: 2
+        top_n: 3
+      - confidence: 0.8
+        doc_type: 4
+        index_id: 7
+        top_n: 5
+      - confidence: 0.2
+        doc_type: 2
+        index_id: 4
+        top_n: 5
+      - confidence: 0
+        doc_type: 5
+        index_id: 0
+        top_n: 0
+      - confidence: 0
+        doc_type: 8
+        index_id: 0
+        top_n: 0
+      top_n: 15
+    search_preview_question:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        index_id: 2
+        top_n: 1
+      top_n: 1
+    search_rejected_question_preview:
+      filter:
+      - confidence: 0.93
+        doc_type: 3
+        index_id: 6
+        top_n: 5
+      top_n: 5
+    search_rejected_question_release:
+      filter:
+      - confidence: 0.93
+        doc_type: 3
+        top_n: 5
+      top_n: 5
+    search_release:
+      filter:
+      - confidence: 0.7
+        doc_type: 1
+        top_n: 3
+      - confidence: 0.8
+        doc_type: 4
+        top_n: 5
+      - confidence: 0.2
+        doc_type: 2
+        top_n: 5
+      - confidence: 0
+        doc_type: 5
+        top_n: 0
+      - confidence: 0
+        doc_type: 8
+        top_n: 0
+      top_n: 15
+    search_release_question:
+      filter:
+      - confidence: 0.97
+        doc_type: 1
+        top_n: 1
+      top_n: 1
+  greeting: null
+  intent_achievement_priority:
+  - desc: 问答回复
+    name: qa
+  - desc: 工作流回复
+    name: workflow
+  - desc: 文档回复
+    name: doc
+  - desc: 大模型回复
+    name: llm
+  llm_input_num:
+  - length: 4k
+    limit: 3000
+  - length: 8k
+    limit: 6000
+  - length: 16k
+    limit: 12000
+  - length: 32k
+    limit: 12000
+  - length: 64k
+    limit: 12000
+  - length: 256k
+    limit: 12000
+  llm_support_ai_call:
+    not_support: []
+    poor_support:
+    - lke-deepseek-r1
+    support:
+    - function-call-pro
+    - lke-deepseek-v3-function-call
+    - lke-deepseek-v3
+    - cs-normal-70b
+    - hunyuan
+    - sn-edu-70b
+    - lke-deepseek-r1-vip
+    - lke-deepseek-v3-vip
+    - lke-deepseek-v3-0324
+    - cs-normal
+    - hunyuan-13B
+    - hunyuan-standard-256K
+    - hunyuan-turbo
+    - hunyuan-role
+    - finance-13b
+    - sn-edu-13b
+    - medical-6b
+  llm_support_workflow:
+    not_support:
+    - medical-6b
+    poor_support:
+    - cs-normal
+    - hunyuan-13B
+    - hunyuan-standard-256K
+    - hunyuan-turbo
+    - hunyuan-role
+    - finance-13b
+    - sn-edu-13b
+    support:
+    - lke-deepseek-v3
+    - lke-deepseek-r1
+    - cs-normal-70b
+    - hunyuan
+    - sn-edu-70b
+    - lke-deepseek-r1-vip
+    - lke-deepseek-v3-vip
+    - lke-deepseek-v3-0324
+  llm_word_limit:
+    1000K:
+      history_words_limit: 200000
+      input_limit: 500000
+      role_len_limit: 100000
+    128K:
+      history_words_limit: 12000
+      input_limit: 20000
+      role_len_limit: 20000
+    16K:
+      history_words_limit: 8000
+      input_limit: 12000
+      role_len_limit: 4000
+    256K:
+      history_words_limit: 20000
+      input_limit: 200000
+      role_len_limit: 20000
+    32K:
+      history_words_limit: 8000
+      input_limit: 12000
+      role_len_limit: 10000
+    4K:
+      history_words_limit: 2000
+      input_limit: 2500
+      role_len_limit: 4000
+    512K:
+      history_words_limit: 100000
+      input_limit: 200000
+      role_len_limit: 50000
+    64K:
+      history_words_limit: 12000
+      input_limit: 20000
+      role_len_limit: 20000
+    8K:
+      history_words_limit: 4000
+      input_limit: 6000
+      role_len_limit: 4000
+    96K:
+      history_words_limit: 12000
+      input_limit: 20000
+      role_len_limit: 20000
+    default:
+      history_words_limit: 2000
+      input_limit: 2500
+      role_len_limit: 4000
+  max_avatar_size: 10485760
+  max_background_image_size: 31457280
+  max_char_size: 15000000
+  max_concurrence:
+    standard: 5
+  max_desc_size: 150
+  max_file_size: 104857600
+  max_opening_questions_item: 3
+  max_opening_questions_item_length: 100
+  name: 智能体开发平台
+  parse_strategy: 1
+  role_description: null
+  search_model_free:
+  - lke-deepseek-r1
+  - lke-deepseek-v3
+  - lke-deepseek-r1-vip
+  - lke-deepseek-v3-vip
+  - lke-deepseek-v3-0324
+  - lke-deepseek-r1-0528
+  search_vector:
+    confidence: 0.999
+    top_n: 3
+  support_custom_model:
+    is_enabled: false
+    is_free: false
+    white_list: []
+  transfer_keywords:
+  - 转人工
+  - 人工
+  - 人工客服
+  vip_group:
+    isearch:
+    - old_app_biz_ids:
+      - 1918329717553627136
+      uin: 700001851693
+  workflow:
+    is_enabled: true
+    use_pdl: false
+    workflow_confidence: 0.2
+    workflow_relevant_top_size: 100
+    workflow_uniq_relevant_top_size: 5
+smart_cate_msg_prompt: '下面的聚类中包含了多个含义相似的问题，请为这个聚类生成一个简洁、准确的聚类名称。输出要求：1.聚类名称长度不超过50个字。2.仅返回结果，不包含解释。
+  问题: .Questions'

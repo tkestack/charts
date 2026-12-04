@@ -52,6 +52,11 @@ spec:
       {{- if .Values.rbac.create }}
       serviceAccountName: {{ include "pre-install-check.serviceAccountName" . }}
       {{- end }}
+      {{- if eq .Values.global.secrets.provider "vault" }}
+      # Vault 模式：等待 ESO 异步生成 infra-credentials（Helm 对 CRD 视为创建即 ready，不会等待）
+      initContainers:
+        {{- include "waitInfraCredentials.initContainer" . | nindent 8 }}
+      {{- end }}
       volumes:
       - name: check-script
         configMap:
@@ -83,13 +88,29 @@ spec:
           value: {{ dig "db" "enabled" true $components | toString | quote }}
         {{- if ne (dig "db" "enabled" true $components | toString) "false" }}
         - name: DB_HOST
-          value: {{ $components.db.host | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_DB_0_HOST
+              optional: true
         - name: DB_PORT
-          value: {{ $components.db.port | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_DB_0_PORT
+              optional: true
         - name: DB_USER
-          value: {{ $components.db.user | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_DB_0_USER
+              optional: true
         - name: DB_PASSWORD
-          value: {{ $components.db.password | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_DB_0_PASSWORD
+              optional: true
         - name: DB_PROVIDER_TYPE
           value: {{ $components.db.providerType | quote }}
         {{- end }}
@@ -98,24 +119,52 @@ spec:
           value: {{ dig "es" "enabled" true $components | toString | quote }}
         {{- if ne (dig "es" "enabled" true $components | toString) "false" }}
         - name: ES_HOST
-          value: {{ index $components.es.hosts 0 | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_ES_0_HOSTS
+              optional: true
         - name: ES_PORT
-          value: {{ $components.es.port | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_ES_0_PORT
+              optional: true
         - name: ES_USER
-          value: {{ $components.es.user | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_ES_0_USER
+              optional: true
         - name: ES_PASSWORD
-          value: {{ $components.es.password | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_ES_0_PASSWORD
+              optional: true
         {{- end }}
         # ---------- Redis ----------
         - name: ENABLE_REDIS
           value: {{ dig "redis" "enabled" true $components | toString | quote }}
         {{- if ne (dig "redis" "enabled" true $components | toString) "false" }}
         - name: REDIS_HOST
-          value: {{ index $components.redis.hosts 0 | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_REDIS_0_HOSTS
+              optional: true
         - name: REDIS_PORT
-          value: {{ $components.redis.port | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_REDIS_0_PORT
+              optional: true
         - name: REDIS_PASSWORD
-          value: {{ $components.redis.password | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_REDIS_0_PASSWORD
+              optional: true
         {{- end }}
         # ---------- Kafka ----------
         - name: ENABLE_KAFKA
@@ -123,9 +172,17 @@ spec:
         {{- if ne (dig "kafka" "enabled" true $components | toString) "false" }}
         {{- if hasKey $components "kafka" }}
         - name: KAFKA_HOST
-          value: {{ index $components.kafka.hosts 0 | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_KAFKA_0_HOSTS
+              optional: true
         - name: KAFKA_PORT
-          value: {{ $components.kafka.port | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_KAFKA_0_PORT
+              optional: true
         {{- end }}
         {{- end }}
         # ---------- ClickHouse ----------
@@ -140,13 +197,29 @@ spec:
         {{- if ne (dig "clickhouse" "disabled" false $components | toString) "true" }}
         {{- if hasKey $components "clickhouse" }}
         - name: CLICKHOUSE_HOST
-          value: {{ index $components.clickhouse.hosts 0 | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_CLICKHOUSE_0_HOSTS
+              optional: true
         - name: CLICKHOUSE_PORT
-          value: {{ $components.clickhouse.port | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_CLICKHOUSE_0_PORT
+              optional: true
         - name: CLICKHOUSE_USER
-          value: {{ $components.clickhouse.user | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_CLICKHOUSE_0_USER
+              optional: true
         - name: CLICKHOUSE_PASSWORD
-          value: {{ $components.clickhouse.password | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_CLICKHOUSE_0_PASSWORD
+              optional: true
         {{- end }}
         {{- end }}
         # ---------- VectorDB ----------
@@ -171,10 +244,33 @@ spec:
         - name: ENABLE_COS
           value: {{ dig "s3" "enabled" true $components | toString | quote }}
         {{- if ne (dig "s3" "enabled" true $components | toString) "false" }}
+        {{- if dig "s3" "cos" "enableSts" false $components }}
         - name: COS_SECRET_ID
-          value: {{ $components.s3.cos.secretId | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: ADP_ASSUME_ROLE_SECRET_ID
+              optional: true
         - name: COS_SECRET_KEY
-          value: {{ $components.s3.cos.secretKey | quote }}
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: ADP_ASSUME_ROLE_SECRET_KEY
+              optional: true
+        {{- else }}
+        - name: COS_SECRET_ID
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID
+              optional: true
+        - name: COS_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: infra-credentials
+              key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY
+              optional: true
+        {{- end }}
         - name: COS_REGION
           value: {{ $components.s3.cos.region | quote }}
         - name: COS_BUCKET

@@ -1,0 +1,300 @@
+adp_custom_model_prefix: ${ADP_CUSTOM_MODEL_PREFIX}
+adp_third_party_model_prefix: ${ADP_THIRD_PARTY_MODEL_PREFIX}
+alarm:
+  alarm_strategy_handle:
+    queue_size: 1000
+    worker_count: 100
+  cron_scheduler:
+    cron_expr: 0 */10 * * * *
+    enabled: true
+    lock_hold_time: 30s
+  dingtalk_url_reg: oapi.dingtalk.com
+  feishu_url_reg: open.feishu.cn
+  max_alarm_history_id: 10000
+  max_expression_count: 10
+  max_name_length: 50
+  sink:
+    ding_talk: 1
+    feishu: 1
+    tencent_email: 1
+    tencent_sms: 1
+    webhook: 1
+    wecom: 1
+  wecom_url_reg: qyapi.weixin.qq.com
+clean_alarm_history_expired_period_days: 180
+clean_expired_content_recognition_period_days: 366
+clean_msg_log_period_days: 210
+clean_record_trace_batch_size: 3000
+clean_record_trace_enabled: true
+clean_record_trace_es_requests_per_second: 5000
+clean_record_trace_retention_days: 180
+clean_schedule_task_expired_period_days: 366
+clean_statical_expired_period_days: 366
+cursor_pagination_since_time: ${CURSOR_PAGINATION_SINCE_TIME}
+data_migration_config:
+  tdsql_tables:
+  - effect_time: '2026-02-05 20:58:00'
+    table_name: t_visitor
+es_config:
+  index_name:
+    content_recognition: content_recognition
+    content_recognition_stats: content_recognition_stats
+  log:
+    enabled: true
+    request_body: true
+    request_enabled: true
+  name: trpc.elasticsearch.lke.admin
+  password: ${ES_PASSWORD}
+  timeout: 8000
+  url: ${ES_URL}
+  user: ${ES_USER}
+fetch_check_task_batch_size: 10
+fetch_check_task_workers: 5
+fetch_msg_record_batch_size: 100
+fetch_msg_record_workers: 10
+is_dedicated_cloud: ${is_dedicated_cloud}
+is_intl: false
+is_private: ${is_private}
+max_export_count: 200000
+mongo_database: lke-data-statistics
+msg_log_monthly_index: ${MSG_LOG_MONTHLY_INDEX}
+msg_log_to_kafka: ${MSG_LOG_TO_KAFKA}
+rdb_openapi:
+  api_key: ${RDB_OPENAPI_API_KEY}
+  enable: false
+  secret_key: ${RDB_OPENAPI_SECRET_KEY}
+record_trace:
+  daily_index:
+    clock_skew_allowance: 5m
+    cutover_time: '2026-09-01T00:00:00+08:00'
+    direct_query_max_days: 7
+    enabled: true
+    invalid_time_fallback_span: 24h
+    precreate_enabled: true
+    prefix: chat_procedure_trace
+    procedure_visibility_wait: 6s
+    template_name: procedure_trace_daily_template
+    timezone: Asia/Shanghai
+    transition_read_duration: 24h
+    unrouted_index: chat_procedure_trace-unrouted
+  es_config:
+    enable_compatibility_mode: false
+    name: trpc.elasticsearch.adp.chat_trace
+    password: ${RECORD_TRACE_ES_PASSWORD}
+    timeout: 8000
+    url: ${RECORD_TRACE_ES_URL}
+    user: ${RECORD_TRACE_ES_USER}
+  flush_interval: 1
+  index_name: chat_procedure_trace_merge
+  item_limit: 1000
+  max_depth: 3
+report_config:
+  batch_num: 20
+run_time_biz_effect_time: ${RUN_TIME_BIZ_EFFECT_TIME}
+schedule_task_list_unfinish_task_size: 10
+schedule_task_lookback_seconds: 86400
+schedule_task_touch_seconds: 10
+schedule_task_untouch_tick: 15
+schedule_task_worker_count: 5
+storage:
+  cos_map:
+    offline:
+      app_id: ${OFFLINE_COS_APP_ID}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+      bucket: ${OFFLINE_COS_BUCKET}
+      credential_time: 10m
+      domain: ${COS_DOMAIN}
+      expire_time: 30m
+      region: ${COS_REGION}
+      secret_id: ${OFFLINE_COS_SECRET_ID}
+      secret_key: ${OFFLINE_COS_SECRET_KEY}
+      ssm_tag: ${COS_SSM_TAG}
+    realtime:
+      app_id: ${REALTIME_COS_APP_ID}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+      bucket: ${REALTIME_COS_BUCKET}
+      credential_time: 10m
+      domain: ${COS_DOMAIN}
+      expire_time: 30m
+      region: ${COS_REGION}
+      secret_id: ${REALTIME_COS_SECRET_ID}
+      secret_key: ${REALTIME_COS_SECRET_KEY}
+      ssm_tag: ${COS_SSM_TAG}
+  file_limit:
+    offline:
+    - size: 200
+      type_name: document_200
+      types:
+      - pdf
+      - doc
+      - docx
+      - ppt
+      - mhtml
+      - pptx
+      - wps
+      - ppsx
+      - key
+      - pages
+    - size: 20
+      type_name: document_20
+      types:
+      - xlsx
+      - xls
+      - md
+      - txt
+      - csv
+      - html
+      - json
+      - log
+      - xml
+      - xmind
+      - numbers
+    - size: 50
+      type_name: image
+      types:
+      - jpg
+      - png
+      - jpeg
+      - tiff
+      - bmp
+      - gif
+    - size: 5
+      type_name: zip
+      types:
+      - zip
+    - size: 2048
+      type_name: video
+      types:
+      - wmv
+      - 3gp
+      - avi
+      - f4v
+      - m4v
+      - mp4
+      - mpg
+      - ogv
+      - vob
+      - mov
+      - flv
+      - mkv
+      - rm
+      - rmvb
+      - mpeg
+      - webm
+    - size: 50
+      type_name: meida_50
+      types:
+      - mp3
+      - wav
+      - aac
+      - flac
+    realtime:
+    - size: 20
+      type_name: document
+      types:
+      - doc
+      - docx
+      - ppt
+      - pptx
+      - pdf
+      - txt
+      - xls
+      - xlsx
+      - md
+    - size: 20
+      type_name: document_md
+      types:
+      - md
+      - csv
+      - json
+    - size: 20
+      type_name: image
+      types:
+      - jpg
+      - png
+      - jpeg
+      - bmp
+      - webp
+    - size: 100
+      type: video
+      types:
+      - mp4
+      - mkv
+      - avi
+      - mov
+      - wmv
+    - size: 100
+      type: media
+      types:
+      - mp3
+      - wav
+      - pcm
+      - m4a
+      - arm
+      - aac
+      - flac
+    - security_white_list:
+        700000306554: 2160h
+        700001046587: 720h
+        700001617213: 2160h
+        700001667238: 720h
+        700001861322: 2160h
+        700001873366: 720h
+      size: 100
+      type_name: zip
+      types:
+      - zip
+  type: cos
+task:
+  task_fetch_num: 400
+  task_fetch_period: 2s
+  task_fetch_timeout: 2s
+  task_prefix: platformMetrology:task
+  tasks:
+    export:
+      batch: 3
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 1m
+      runners: 2
+      stopped_resume_time: 720h
+      timeout: 10m
+tencent_cloud_config:
+  ses:
+    credential_duration: 30m
+    endpoint: ${TC_SES_ENDPOINT}
+    region: ${TC_SES_REGION}
+    secret_id: ${TC_SES_SECRET_ID}
+    secret_key: ${TC_SES_SECRET_KEY}
+    service_role: ${TC_SES_SERVICE_ROLE}
+    uin_map: ${TC_SES_UIN_MAP}
+  sms:
+    credential_duration: 30m
+    endpoint: ${TC_SMS_ENDPOINT}
+    region: ${TC_SMS_REGION}
+    secret_id: ${TC_SMS_SECRET_ID}
+    secret_key: ${TC_SMS_SECRET_KEY}
+    service_role: ${TC_SMS_SERVICE_ROLE}
+    uin_map: ${TC_SMS_UIN_MAP}
+  sts_endpoint: ${TC_STS_ENDPOINT}
+  sts_region: ${TC_STS_REGION}
+token_report:
+  agent_lens_api_endpoint: ''
+  agent_lens_api_key: ''
+  agent_lens_app_name: ''
+  api_key: ''
+  caller_product: tencent_cloud_adp
+  enabled: false
+  hr_app_name: ''
+  hr_app_token: ''
+  product_client: tencent_cloud_adp
+  quota_product: tencent_cloud_adp
+use_describe_dedicated_concurrency_graph_logic_v2: true

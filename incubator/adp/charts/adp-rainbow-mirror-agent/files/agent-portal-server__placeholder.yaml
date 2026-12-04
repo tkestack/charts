@@ -1,0 +1,429 @@
+AES_ROOT_KEYS:
+- ENC(6VGUgngTOXGhdSvdOwGwWVSk642K8AF+7Ocsc6s4aou1dfKaUNNtiygkhu7bh1oa)
+- ENC(2XZgC7HHVDJyT/uTPnC4y0vFvqf799QfP8/jomieEfOdC2g4QqRk+sW0n4uceYaT)
+AGENT_CONFIG_REDIS_DB: 6
+AGENT_ES_PASSWORD: ${platform.components.elasticsearch.main.password}
+AGENT_ES_URL: http://${platform.components.elasticsearch.main.hosts}:${platform.components.elasticsearch.main.port}
+AGENT_ES_USER: ${platform.components.elasticsearch.main.user}
+AGENT_REDIS_HOST: ${platform.components.redis.main.hosts}
+AGENT_REDIS_PASSWORD: ${platform.components.redis.main.password}
+AGENT_REDIS_PORT: ${platform.components.redis.main.port}
+AGENT_TDSQL_HOST: ${platform.components.database.main.hosts}
+AGENT_TDSQL_PASSWORD: ${platform.components.database.main.password}
+AGENT_TDSQL_PORT: ${platform.components.database.main.port}
+AGENT_TDSQL_USER: ${platform.components.database.main.user}
+CHANNEL_FATAL_ERROR_CONFIG:
+  dingtalk:
+  - authFailed
+  feishu:
+  - '1000040345'
+  - '1000040346'
+  ilink: []
+  wecom_robot_ws:
+  - '853000'
+COS_ACCESS_TARGET: ${platform.components.object_storage.main.cos_access_target}
+DEFAULT_AVATARS:
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/default.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/image-design.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/summary.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/recruitment.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/search.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/education.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/data-analysis.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/doc-writing.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/doc-processing.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/schedule.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/knowledge-qa.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/research.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/translation.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/video.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/roleplay.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/calculation.png
+- ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/static/adp/appavatar/audio-podcast.png
+IOA_PROVIDER_CORP_ID: ''
+JWT_AUDIENCE: agent-portal-web
+JWT_HMAC_SECRET: change-me-to-a-strong-secret-at-least-32-bytes
+JWT_ISSUER: agent-portal
+LOGIN_WHITELIST_DENY_REDIRECT_URI: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/access-denied
+LOG_WRITER: console
+NAMESPACE: ${platform.profile.k8s_namespace}
+OBJECT_STORAGE:
+  cos:
+    app_id: ${platform.components.object_storage.main.app_id}
+    assume_role:
+      duration_seconds: 43200
+      refresh_ahead_seconds: 300
+      role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+    bucket: ${platform.components.object_storage.main.bucket}
+    credential_time: ${platform.components.object_storage.main.cos_credential_time}
+    domain: ${platform.components.object_storage.main.cos_domain}
+    expire_time: ${platform.components.object_storage.main.cos_expire_time}
+    region: ${platform.components.object_storage.main.region}
+    secret_id: ${platform.components.object_storage.main.access_key}
+    secret_key: ${platform.components.object_storage.main.secret_key}
+  cos_map:
+    adp_default:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    async:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    code-interpret:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      batchnum: 10
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    default:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    fileparser:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    offline:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    realtime:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    sandbox:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${platform.components.object_storage.main.cos_sts_role_arn}
+      bucket: ${platform.components.object_storage.main.bucket}
+      credential_time: ${platform.components.object_storage.main.cos_credential_time}
+      domain: ${platform.components.object_storage.main.cos_domain}
+      expire_time: ${platform.components.object_storage.main.cos_expire_time}
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  file_limit:
+    offline:
+    - size: 200
+      type_name: document_200
+      types:
+      - pdf
+      - doc
+      - docx
+      - ppt
+      - mhtml
+      - pptx
+      - wps
+      - ppsx
+    - size: 50
+      type_name: document_50
+      types:
+      - key
+      - pages
+    - size: 20
+      type_name: document_20
+      types:
+      - xlsx
+      - xls
+      - md
+      - txt
+      - csv
+      - html
+      - json
+      - log
+      - xml
+      - xmind
+      - numbers
+      - pcap
+      - jsonl
+    - size: 50
+      type_name: image
+      types:
+      - jpg
+      - png
+      - jpeg
+      - tiff
+      - bmp
+      - gif
+    - size: 2048
+      type_name: zip
+      types:
+      - zip
+    - size: 2048
+      type_name: video
+      types:
+      - wmv
+      - 3gp
+      - avi
+      - f4v
+      - m4v
+      - mp4
+      - mpg
+      - ogv
+      - vob
+      - mov
+      - flv
+      - mkv
+      - rm
+      - rmvb
+      - mpeg
+      - webm
+    - size: 50
+      type_name: meida_50
+      types:
+      - mp3
+      - wav
+      - aac
+      - flac
+    realtime:
+    - size: 20
+      type_name: document
+      types:
+      - doc
+      - docx
+      - ppt
+      - pptx
+      - pdf
+      - txt
+      - xls
+      - xlsx
+      - md
+      - pcap
+      - yaml
+      - yml
+    - size: 20
+      type_name: document_md
+      types:
+      - md
+      - csv
+      - json
+      - html
+      - py
+    - size: 20
+      type_name: image
+      types:
+      - jpg
+      - png
+      - jpeg
+      - bmp
+      - webp
+    - size: 100
+      type: video
+      types:
+      - mp4
+      - mkv
+      - avi
+      - mov
+      - wmv
+    - size: 100
+      type: media
+      types:
+      - mp3
+      - wav
+      - pcm
+      - m4a
+      - arm
+      - aac
+      - flac
+    - size: 100
+      type_name: zip
+      types:
+      - zip
+    - size: 500
+      type_name: ClawAgent
+      types:
+      - '*'
+    - size: 500
+      type_name: CorpAssistant
+      types:
+      - '*'
+  type: cos
+  video_domain: ${platform.components.object_storage.main.bucket}.cos.${platform.components.object_storage.main.region}.${platform.components.object_storage.main.cos_domain}
+ONEID_AUTHORIZE_ENDPOINT: ${platform.oneid.authorize_endpoint}
+ONEID_BACKCHANNEL_LOGOUT_ENDPOINT: /eid/gw/oauth2/v1/bclogout
+ONEID_CLIENT_ID: ${service.oneid.client_id}
+ONEID_HTTP_TARGET: dns://oneid-gateway-svc.eid.svc.cluster.local:9085
+ONEID_ISSUER: ${platform.oneid.issuer}
+ONEID_JWKS_ENDPOINT: /eid/gw/oauth2/v1/.well-known/keys
+ONEID_POST_LOGIN_REDIRECT_URI: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/agentportal
+ONEID_PRIVATE_KEY_JWK: ${service.oneid.private_key_jwk}
+ONEID_REDIRECT_URI: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/agentportal/v1/auth/callback
+ONEID_SHADOW_ACCOUNT_UIN_ENDPOINT: /eid/gw/oauth2/internal/openapi/v3/accounts/uin
+ONEID_SSO_LINK_ENDPOINT: /eid/gw/oauth2/v1/internal/auth/sso/link
+ONEID_SUPER_ADMIN_ROLE_ID:
+- ${service.oneid.super_admin_role_id}
+ONEID_TOKEN_ENDPOINT: /eid/gw/oauth2/v1/token
+ONEID_USERINFO_ENDPOINT: /eid/gw/oauth2/v1/userinfo
+ONEID_WEBHOOK_SECRET_KEY: ${service.oneid.webhook_secret_key}
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+PORTAL_ADP_CHAT_ENDPOINT: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/v2/chat
+PORTAL_ADP_DOC_PARSE_ENDPOINT: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/v1/qbot/chat/docParse
+PORTAL_ADP_ENDPOINT: http://adp-unified-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+PORTAL_ADP_IOA_INTERNAL_UIN: ''
+PORTAL_ADP_LKE_ENDPOINT: http://adp-unified-gateway.${platform.profile.k8s_namespace}.svc.cluster.local:8000
+PORTAL_ADP_REQUEST_TIMEOUT_SECONDS: 10
+PORTAL_ADP_SSE_TIMEOUT_SECONDS: 18000
+PORTAL_ADP_TITLE_GENERATE_ENDPOINT: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/v2/chat/optimize/title/generate
+PORTAL_AGENT_LABEL_ASYNC_CLEANUP_ENABLED: true
+PORTAL_AGENT_LABEL_CLEANUP_BATCH_SIZE: 100
+PORTAL_AGENT_LABEL_CLEANUP_METRICS_ENABLED: true
+PORTAL_ALLOWED_EVENT_IDS:
+- 100800020001
+- 100800020002
+- 100800020003
+- 100800020004
+- 100800020005
+- 100800020006
+- 100800020007
+- 100800020008
+- 100800020009
+PORTAL_ALLOWED_LOGO_HOSTS:
+- ${platform.profile.endpoint.main_domain}
+- ${platform.components.object_storage.main.bucket}.cos.${platform.components.object_storage.main.region}.${platform.components.object_storage.main.cos_domain}
+PORTAL_CHANNEL_ETCD_ENDPOINTS:
+- etcd.${platform.profile.k8s_namespace}.svc.cluster.local:2379
+PORTAL_CH_ADDR: ${platform.components.clickhouse.main.hosts}:${platform.components.clickhouse.main.native_port}
+PORTAL_CH_RO_PASSWORD: ${platform.components.clickhouse.main.password}
+PORTAL_CH_RO_USER: ${platform.components.clickhouse.main.user}
+PORTAL_CH_RW_PASSWORD: ${platform.components.clickhouse.main.password}
+PORTAL_CH_RW_USER: ${platform.components.clickhouse.main.user}
+PORTAL_CREDENTIAL_ROOT_KEY_V1: iSoIVMUJl95btDZwmvd7V3TPPVmlsI6SMSPxQfY4fz8=
+PORTAL_DEFAULT_CORP_NAME: AgentPortal
+PORTAL_DEFAULT_LOGO: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/agentportal/brand/logo-mark.svg
+PORTAL_EXTERNAL_ADMIN_METHODS:
+- ModifyPortalProfile
+- DescribeCredentialList
+- DescribePortalConfig
+- ModifyPortalConfig
+- ModifyUserPermission
+- DescribeEnterpriseAgentList
+- ModifyEnterpriseAgent
+- DescribeCuratedAgentList
+- DescribeAgentLabelList
+- ModifyAgentLabel
+- DeleteAgentLabel
+- ModifyCuratedAgent
+- CreateAgentLabel
+- CheckThirdPartyAgentConnection
+- CreateThirdPartyAgent
+- DescribeThirdPartyAgent
+- ModifyThirdPartyAgent
+- DeleteThirdPartyAgent
+PORTAL_GUIDE_SCENES:
+- AgentPortal
+PORTAL_KAFKA_ADDR: ${platform.components.kafka.main.hosts}
+PORTAL_KAFKA_OTLP_GROUP: tp-portal-otlp-ch-writer
+PORTAL_KAFKA_OTLP_TOPIC: tp-portal-otlp
+PORTAL_LOGIN_DOMAIN: ${platform.profile.endpoint.main_domain}
+PORTAL_MAIN_AGENT_AVATAR: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/agentportal/brand/logo-mark.svg
+PORTAL_MAIN_AGENT_NAME: 智能助理
+PORTAL_MAIN_AGENT_NAME_I18N:
+  en-US: Smart Assistant
+PORTAL_OPENING_QUESTION_LIST:
+- '@agent:合同审核 上传合同，标出对我方不利的付款、违约和知识产权条款，并给出修改建议'
+- '@agent:招标文件分析 阅读招标文件，提取资格条件、评分办法和关键时间节点，并标出可能被废标的响应项'
+PORTAL_OPENING_QUESTION_LIST_I18N:
+  en-US:
+  - '@agent:合同审核 Upload the contract, flag the payment, breach, and intellectual property
+    clauses that are unfavorable to us, and provide revision suggestions'
+  - '@agent:招标文件分析 Read the tender document, extract the qualification requirements,
+    scoring criteria, and key deadlines, and flag the response items that could lead
+    to bid rejection'
+PORTAL_PRINCIPAL_CURRENT_KEY: ''
+PORTAL_PRINCIPAL_CURRENT_KEY_ID: portal-principal-formal-v1
+PORTAL_ROLE_OVERRIDES: []
+PORTAL_SKIP_ENT_CORP_ID: ''
+PORTAL_SSE_TOKEN_TTL_SECONDS: 300
+PORTAL_SUBAGENT_ENDPOINT: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/agentportal/portal/v2/subagent/chat/{AgentId}
+PORTAL_SUBAGENT_TOKEN_TTL_SECONDS: 18000
+PORTAL_USER_ORGANIZATION_HARD_TTL_SECONDS: 600
+PORTAL_USER_ORGANIZATION_SOFT_TTL_SECONDS: 300
+SUBAGENT_MENTION_LIMIT: 10
+TIANYU_SDK:
+  ams_endpoint: ${platform.components.content_audit.main.ams_endpoint}
+  app_id: ${platform.components.content_audit.main.app_id}
+  biz_type: ${platform.components.content_audit.main.biz_type}
+  callback_url: ${platform.components.content_audit.main.callback_url}
+  channel_id: 17
+  ims_endpoint: ${platform.components.content_audit.main.ims_endpoint}
+  region: ${platform.components.content_audit.main.region}
+  secret_id: ${platform.components.content_audit.main.secret_id}
+  secret_key: ${platform.components.content_audit.main.secret_key}
+  tms_endpoint: ${platform.components.content_audit.main.tms_endpoint}
+  uin: ${platform.components.content_audit.main.uin}
+  vm_endpoint: ${platform.components.content_audit.main.vm_endpoint}
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+URI_PATH_PREFIX: /eid/gw
+WECOM_ROBOT_BUBBLE_PUSH_THRESHOLD: 20000
+WECOM_ROBOT_MSG_MAX_BYTES: 20000
+WECOM_ROBOT_STREAM_MAX_DURATION_SEC: 590

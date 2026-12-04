@@ -78,6 +78,10 @@ spec:
         {{- include "dependencyChecker.initContainer" . | nindent 8 }}
       containers:
         - env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: POD_NAME
               valueFrom:
                 fieldRef:
@@ -147,9 +151,21 @@ spec:
             privileged: false
           stdin: true
           tty: true
+          {{- if .Values.global.thirdPartyCA.enabled }}
+          volumeMounts:
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+          {{- end }}
+      volumes:
+        {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
       imagePullSecrets:
         - name: qcloudregistrykey
         - name: lmbkeregistrykey
       restartPolicy: Always
-      volumes:
-        {{- include "dependencyChecker.volumes" . | nindent 8 }}

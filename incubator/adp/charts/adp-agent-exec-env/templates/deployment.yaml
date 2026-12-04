@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-agent-exec-env
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -84,6 +84,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: POD_NAME
               valueFrom:
                 fieldRef:
@@ -98,6 +102,11 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: status.podIP
+            {{- $av := dig "agentRuntime" "agentSecretVault" dict (.Values.global | default dict) }}
+            # 凭证代理的 HMAC 签名密钥，与 adp-agent-secret-vault 同源（都取
+            # global.agentRuntime.agentSecretVault.authSignKey）
+            - name: VAULT_SIGN_KEY
+              value: {{ required "global.agentRuntime.agentSecretVault.authSignKey 未配置" (get $av "authSignKey") | quote }}
             - name: DEPLOYMENT_ENVIRONMENT
               value: TKE
             - name: ADP_HOST
@@ -114,6 +123,10 @@ spec:
                   name: infra-credentials
                   key: ADP_ASSUME_ROLE_SECRET_KEY
             {{- end }}
+            # 沙箱出口 CA 目录：与只读卷 mountPath 同源，代码在 sandbox_ca.enable=true 时
+            # 读取该目录下的 *.crt 并注入沙箱信任链；开关在 application.yaml，不在这里重复。
+            - name: SANDBOX_CA_DIR
+              value: /etc/adp/egress-ca
           {{- if eq .Values.global.clusterSize "minimal" }}
           resources:
             limits:
@@ -139,23 +152,41 @@ spec:
               cpu: "2"
               memory: "4Gi"
           {{- end }}
+          startupProbe:
+            tcpSocket:
+              port: 9000
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
           livenessProbe:
-            failureThreshold: 3
-            initialDelaySeconds: 20
+            httpGet:
+              path: /is_healthy/
+              port: 8081
             periodSeconds: 10
-            successThreshold: 1
-            tcpSocket:
-              port: 9000
-            timeoutSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 3
           readinessProbe:
+            httpGet:
+              path: /is_healthy/
+              port: 8081
+            periodSeconds: 5
+            timeoutSeconds: 2
             failureThreshold: 3
-            initialDelaySeconds: 10
-            periodSeconds: 10
-            successThreshold: 1
-            tcpSocket:
-              port: 9000
-            timeoutSeconds: 3
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- /* 第三方 CA 与 egress CA 落在同一层目录：sandboxca.Load 读该目录下所有
+                   *.crt 且不递归，据此零代码进入沙箱信任链（见 04 文档 §3.4.3）。
+                   这里必须用 subPath 逐文件挂载，不能用整卷覆盖。 */}}
+            {{- range .Values.global.thirdPartyCA.certs }}
+            - name: third-party-ca
+              mountPath: /etc/adp/egress-ca/{{ .name }}.crt
+              subPath: {{ .name }}.crt
+              readOnly: true
+            {{- end }}
+            {{- end }}
             - mountPath: /app/logs
               name: log
               subPathExpr: $(POD_NAME)
@@ -174,34 +205,40 @@ spec:
             - mountPath: /app/conf/env.yaml
               name: config
               subPath: env.yaml
-            - mountPath: /app/conf/exec_env_en-US.json
-              name: config
-              subPath: exec_env_en-US.json
-            - mountPath: /app/conf/exec_env_zh-CN.json
-              name: config
-              subPath: exec_env_zh-CN.json
-            - mountPath: /app/conf/errors_en-US.json
-              name: config
-              subPath: errors_en-US.json
-            - mountPath: /app/conf/errors_zh-CN.json
-              name: config
-              subPath: errors_zh-CN.json
             - mountPath: /app/conf/infrastructure.yaml
               name: infrastructure
               subPath: infrastructure.yaml
+            # 只读挂载出口 CA 公钥（卷的 items 已排除 tls.key），注入沙箱时读取
+            - mountPath: /etc/adp/egress-ca
+              name: egress-ca
+              readOnly: true
       restartPolicy: Always
       terminationGracePeriodSeconds: 30
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /data/ti-platform/log/adp-agent-exec-env
             type: DirectoryOrCreate
           name: log
         - configMap:
             defaultMode: 420
-            name: {{ .Release.Name }}-agent-exec-env
+            name: {{ .Release.Name }}-agent-exec-env-cm
           name: config
         - configMap:
             defaultMode: 420
             name: infrastructure
           name: infrastructure
+        # 出口 CA：只取公钥，items 显式排除 tls.key（最小权限，私钥只留在 gateway）
+        - name: egress-ca
+          secret:
+            secretName: adp-egress-ca
+            defaultMode: 0440
+            items:
+              - key: tls.crt
+                path: tls.crt

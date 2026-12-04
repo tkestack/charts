@@ -12,7 +12,7 @@ metadata:
     {{- end }}
     {{- end }}
   annotations:
-    configmap.reloader.stakater.com/reload: "adp-web-app"
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -80,6 +80,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: POD_NAME
               valueFrom:
                 fieldRef:
@@ -104,26 +108,26 @@ spec:
          # command: ["nginx", "-c", "/web/nginx.conf", "-g", "daemon off;"]
           ports:
             - containerPort: 30002
+          startupProbe:
+            tcpSocket:
+              port: 30002
+            periodSeconds: 3
+            timeoutSeconds: 2
+            failureThreshold: 30
           livenessProbe:
             httpGet:
-              path: /
+              path: /is_healthy/
               port: 30002
-              scheme: HTTP
-            initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 2
             failureThreshold: 3
-            successThreshold: 1
           readinessProbe:
             httpGet:
-              path: /
+              path: /is_healthy/
               port: 30002
-              scheme: HTTP
-            initialDelaySeconds: 5
-            periodSeconds: 10
+            periodSeconds: 5
             timeoutSeconds: 2
             failureThreshold: 3
-            successThreshold: 1
           name: adp-web-app
           {{- if eq .Values.global.clusterSize "minimal" }}
           resources:
@@ -151,6 +155,11 @@ spec:
               memory: "1Gi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
 #            - mountPath: /etc/localtime
 #              name: localtime
             - mountPath: /web/nginx.conf
@@ -164,6 +173,12 @@ spec:
               subPath: infrastructure.yaml
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - name: config
           configMap:
             defaultMode: 420

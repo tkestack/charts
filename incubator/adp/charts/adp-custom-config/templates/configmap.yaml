@@ -1,0 +1,44 @@
+{{- /*
+adp-custom-config 空骨架（《05-实现方案-adp-config-operator》§3.2）。
+
+- data 为空，不声明 config.yaml：交付同学 kubectl edit 在 data["config.yaml"] 里写的内容不在模板里。
+  data 为空 / 没有 config.yaml 时 operator 按空覆盖处理，与 --enable-custom=false 等价。
+- helm.sh/resource-policy: keep：卸载本应用时不删除该 ConfigMap，已写的覆盖不会丢。
+- 两个标签缺一不可：operator 只缓存带 adp.tencent.com/config-operator: "true" 的 ConfigMap；
+  不带标签的 adp-custom-config 等同于不存在，会被静默忽略。
+- 必须与 adp-config-operator、adp-init-config 在同一个 namespace（operator 只在主 namespace 读它）。
+
+config.yaml 的写法（data 的 key 固定为 config.yaml；顶层只能有 services，合并规则见《05》§5.7）：
+
+  services:
+    kb-ocr-proxy:                # 服务名 = rainbow-gitops 服务目录名（不是 tad 应用名 adp-kb-ocr-proxy），
+                                 # 必须已存在于 adp-init-config 的 services 下
+      concurrency: 8             # 路径同该服务 tad 应用 values.yaml；标量整体替换（init 里是 4），值类型建议与 init 一致
+
+合并语义：map 与 map 递归合并，只改写到的子字段；标量之间、数组之间整体替换（数组不做元素级合并）。
+值写 null 表示删除该 key；但只要还有 placeholder.yaml 引用它（如 kb-ocr-proxy 引用的 ${service.concurrency}），
+删除就会被 webhook 以 DanglingRef 拒绝，所以 null 实际只能删 placeholder 没有引用的 key。
+placeholder.yaml 里的 ${service.X} 按 . 逐级查找本服务下的路径，中途不存在即视为没有定义。
+
+webhook 在 kubectl edit 提交时拦下以下写法（failurePolicy: Fail，operator 不在线时写不进去）：
+- 顶层出现 services 以外的段，包括 platform —— platform.* 只能通过 adp-init-config chart upgrade 改；
+- services.<服务名> 不在 adp-init-config 的 services 下（UnknownService）；
+- 与 adp-init-config 同路径的 map / 非 map 互换（TypeMismatch）；
+- 本次改动让某个 placeholder.yaml 里原本能解析的 ${service.X} 失去定义（DanglingRef）。
+
+只告警不拦的：init 里没有的更深层 key（OrphanKey）会原样合并进产物，但不被任何 placeholder 引用。
+要改产物文件的字段本身（trpc_go.yaml 之类）请用 adp-service-cm-override（§3.3）。
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adp-custom-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    adp.tencent.com/config-operator: "true"
+    adp.tencent.com/role: custom
+  annotations:
+    helm.sh/resource-policy: keep
+data: {}
+
+

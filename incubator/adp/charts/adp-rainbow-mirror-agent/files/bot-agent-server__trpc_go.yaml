@@ -1,0 +1,383 @@
+client:
+  filter:
+  - cle-route-propagator
+  - chat-trace
+  - opentelemetry
+  service:
+  - name: trpc.tcadp.agent.redis
+    target: redis://:${AGENT_REDIS_PASSWORD}@${AGENT_REDIS_HOST}:${AGENT_REDIS_PORT}
+  - name: redis.lke.limiter
+    network: tcp
+    password: ${LIMITER_REDIS_PASSWORD}
+    protocol: redis
+    target: ip://${LIMITER_REDIS_HOST}:${LIMITER_REDIS_PORT}/4
+    timeout: 800
+  - name: trpc.tcadp.agent.mysql
+    target: dsn://${AGENT_DB_USER}:${AGENT_DB_PASSWORD}@tcp(${AGENT_DB_HOST}:${AGENT_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - name: trpc.tcadp.agent.tdsql
+    target: dsn://${AGENT_TDSQL_USER}:${AGENT_TDSQL_PASSWORD}@tcp(${AGENT_TDSQL_HOST}:${AGENT_TDSQL_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
+  - callee: trpc.KEP.bot_admin_config_server.Login
+    namespace: Production
+    protocol: trpc
+    target: ${ADMIN_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    namespace: Production
+    protocol: trpc
+    target: ${ADMIN_API_TARGET}
+    timeout: 20000
+  - name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 50000
+  - callee: trpc.adp.ai-gateway.api
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${AI_GATEWAY_TARGET}
+    timeout: 1800000
+  - callee: trpc.adp.agent_config.AgentConfigApi
+    namespace: Production
+    protocol: trpc
+    target: ${AGENT_CONFIG_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.plugin_config.PluginConfigApi
+    namespace: Production
+    target: ${PLUGIN_CONFIG_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.plugin_exec.PluginExec
+    namespace: Production
+    target: ${PLUGIN_EXEC_TARGET}
+    timeout: 7200000
+  - callee: trpc.adp.app_memory.MemoryInner
+    namespace: Production
+    protocol: trpc
+    target: ${MEMORY_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.kb_config.Api
+    namespace: Production
+    protocol: trpc
+    target: ${KB_CONFIG_TARGET}
+    timeout: 600000
+  - callee: trpc.adp.app_admin_proxy.Login
+    namespace: Production
+    protocol: trpc
+    target: ${ADMIN_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_admin_proxy.Api
+    namespace: Production
+    protocol: trpc
+    target: ${ADMIN_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_content_moderation.Infosec
+    namespace: Production
+    network: tcp
+    target: ${INFOSEC_TARGET}
+    timeout: 500
+  - callee: trpc.adp.platform_charger.Api
+    namespace: Production
+    network: tcp
+    target: ${FINANCE_TARGET}
+    timeout: 300000
+  - callee: trpc.adp.plugin_pod_schedule.ScheduleServer
+    namespace: Production
+    protocol: trpc
+    target: ${RESOURCE_SCHEDULE_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.platform_metrology.Api
+    namespace: Production
+    protocol: trpc
+    target: ${PLATFORM_METROLOGY_TARGET}
+    timeout: 20000
+  - callee: trpc.KEP.bot-workflow-dm-server.workflow-dm-http
+    namespace: Production
+    network: tcp
+    protocol: http
+    serialization: 2
+    target: ${WORKFLOW_EXEC_HTTP_TARGET}
+    timeout: 600000
+  - callee: trpc.adp.widget_config.WidgetConfigInner
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${WIDGET_CONFIG_INNER_TARGET}
+    timeout: 60000
+  - callee: trpc.adp.agent_exec_env.AgentExecEnv
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${AGENT_EXEC_ENV_TARGET}
+    timeout: 300000
+  - callee: trpc.adp.AgentFileSystemHttp
+    namespace: Production
+    network: tcp
+    protocol: https
+    target: ${AGENT_FILE_SYSTEM_HTTP_TARGET}
+    timeout: 10000
+  - callee: qbot.finance.finance.Finance
+    namespace: Production
+    network: tcp
+    target: ${FINANCE_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_charger.Finance
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${FINANCE_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.http.widget_view
+    namespace: Production
+    network: tcp
+    protocol: https
+    target: ${WIDGET_VIEW_HTTP_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.agent_config.v2.Api
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${AGENT_CONFIG_V2_API_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.agent_config.v3.Internal
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${AGENT_CONFIG_V3_INTERNAL_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.time_scheduler.External
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${TIME_SCHEDULER_EXTERNAL_TARGET}
+    timeout: 10000
+  - callee: qbot.qbot.short_url.Admin
+    namespace: Production
+    target: ${SHORT_URL_ADMIN_TARGET}
+    timeout: 3000
+  - callee: trpc.adp.platform_manager.v2.Internal
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_INTERNAL_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.app_config.Admin
+    namespace: Production
+    protocol: trpc
+    target: ${APP_CONFIG_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_evaluate.v2.Internal
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${APP_EVALUATE_V2_INTERNAL_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.agent_config.AgentConfig
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${AGENT_CONFIG_SERVICE_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.agent_config.v3.Mcp
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${AGENT_CONFIG_V3_MCP_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.chat_manage.Chat
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${CHAT_MANAGE_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.resource_gallery.Login
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_LOGIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.plugin_config.Mcp
+    namespace: Production
+    network: tcp
+    protocol: trpc
+    target: ${PLUGIN_MCP_TARGET}
+    timeout: 60000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 50000
+global:
+  max_frame_size: 52428800
+  namespace: Production
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: rainbow-comm
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  database:
+    redis:
+      default_timeout: 2000
+      idle_timeout: 60000
+      is_wait: true
+      max_active: 5000
+      max_idle: 200
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: agent
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    agent:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/agent.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      enable_servicerouter: true
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+    read_timeout: 3000
+    write_timeout: 60000
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  filter:
+  - recovery
+  - i18n-adp
+  - cle-route-propagator
+  - chat-trace
+  - opentelemetry
+  - cos_rewrite
+  log_path: /app/logs/
+  server: agent-exec
+  service:
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-agent-server.chat
+    network: tcp
+    port: 8000
+    protocol: http
+    server_async: true
+  - idletime: 600000
+    ip: ${POD_IP}
+    name: trpc.KEP.bot-agent-server.agent
+    network: tcp
+    port: 8001
+    protocol: trpc
+    server_async: true
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-agent-server.GetAgentTools
+    network: 0 */2 * * * * ?startAtOnce=1
+    port: 9001
+    protocol: timer
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-agent-server.RestartPlanner
+    network: 0 */5 * * * * ?scheduler=distributed
+    port: 9002
+    protocol: timer
+    timeout: 3600000
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-agent-server.CancelTimeoutPlan
+    network: 0 */5 * * * * ?scheduler=distributed
+    port: 9003
+    protocol: timer
+    timeout: 600000
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot-agent-server.RestartCorpAssistant
+    network: 0 */5 * * * * ?scheduler=distributed
+    port: 9004
+    protocol: timer
+    timeout: 3600000

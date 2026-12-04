@@ -1,0 +1,67 @@
+# Reloader 部署配置
+# Reloader 是基础设施能力（类 ESO），不通过顶层 values.yaml 暴露给客户。
+# 开发/测试时可通过 helmfile 环境变量 RELOADER_ENABLED=false 快速关闭 release 部署。
+
+# chart 内部开关（默认 true）
+enabled: true
+
+# 部署命名空间
+# 默认跟随 release namespace（与其他 60 个业务 release 一致，由 helmfile -n <NS> 覆盖）
+# 若客户合规要求 Reloader 必须独立 NS，可在此显式指定（如 "reloader-system"）
+namespace: ""
+
+# 镜像清单（遵循 ADP 约定 images.<key>.url，供 resolveImageUrl 与 replace-images.sh 使用）
+# .image 文件（同目录）会在 make package 阶段将此处的 url 替换为目标平台仓库前缀
+images:
+  stakater-reloader:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/reloader:v1.4.9"
+
+# 镜像通用参数
+image:
+  pullPolicy: IfNotPresent
+
+# 副本数：Reloader 是 watch-based 单点即可
+replicaCount: 1
+
+# 滚动升级策略
+# Reloader 是单副本 watch-based：K8s 默认 25% 策略对单副本等价"先杀旧再起新"，
+# 升级瞬间出现 0 实例窗口，期间 CM/Secret 变化事件会丢失（reloader 不持久化、断连即丢）。
+# 下面策略保证"新 Pod ready 且稳定 minReadySeconds 后"才替换旧 Pod，自身升级零窗口。
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: "100%"
+minReadySeconds: 3
+
+# 调度优先级
+# 与 apex / ti-gateway / ingress-controller / ai-gateway 等核心组件对齐，
+# 节点资源压力下避免 reloader 被驱逐 —— 它是 Vault Secret 轮换的唯一触发器，
+# 挂掉会导致密钥轮换失效。留空则使用集群默认（避免引用不存在的 PriorityClass）。
+priorityClassName: "system-cluster-critical"
+
+# 启动参数
+# --reload-strategy=annotations：默认策略，改 pod template annotation 触发 rollout
+# --namespaces-to-ignore：忽略系统命名空间，避免影响系统组件
+args:
+  - "--reload-strategy=annotations"
+  - "--log-level=info"
+
+# 忽略的命名空间列表（会拼接为 --namespaces-to-ignore=）
+namespacesToIgnore:
+  - kube-system
+  - kube-public
+
+# 资源限制
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# 节点亲和性（可选）
+nodeSelector: {}
+tolerations: []
+affinity: {}

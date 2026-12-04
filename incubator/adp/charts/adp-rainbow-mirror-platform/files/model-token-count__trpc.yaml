@@ -1,0 +1,47 @@
+client:
+  filter:
+  - m007
+global:
+  container_name: ${POD_NAME}
+  env_name: formal
+  local_ip: ${POD_IP}
+  namespace: ${POD_NAMESPACE}
+plugins:
+  log:
+    default:
+    - level: debug
+      writer: file
+      writer_config:
+        compress: false
+        filename: /usr/local/trpc/log/trpc.log
+        max_age: 7
+        max_backups: 10
+        max_size: 1024
+    init:
+    - level: debug
+      writer: file
+      writer_config:
+        compress: false
+        filename: /usr/local/trpc/log/init.log
+        max_age: 7
+        max_backups: 10
+        max_size: 1024
+  metrics:
+    m007:
+      app: KEP
+      server: bot_llm_server
+server:
+  app: adp
+  bin_path: /usr/local/trpc/bin/
+  conf_path: /usr/local/trpc/conf/
+  data_path: /usr/local/trpc/data/
+  filter:
+  - m007
+  server: model-token-count
+  service:
+  - ip: ${POD_IP}
+    name: trpc.KEP.bot_llm_server.llm
+    network: tcp
+    port: 8000
+    protocol: trpc
+    timeout: 3000

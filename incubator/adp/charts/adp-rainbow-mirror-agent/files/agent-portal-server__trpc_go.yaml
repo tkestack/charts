@@ -1,0 +1,167 @@
+client:
+  filter:
+  - cle-route-propagator
+  - opentelemetry
+  service:
+  - name: redis.agent-portal
+    target: redis://:${AGENT_REDIS_PASSWORD}@${AGENT_REDIS_HOST}:${AGENT_REDIS_PORT}/${AGENT_CONFIG_REDIS_DB}
+    timeout: 1000
+  - name: trpc.tcadp.agent.tdsql
+    target: dsn://${AGENT_TDSQL_USER}:${AGENT_TDSQL_PASSWORD}@tcp(${AGENT_TDSQL_HOST}:${AGENT_TDSQL_PORT})/db_portal?charset=utf8mb4&parseTime=True&loc=Local&timeout=1000ms&readTimeout=1000ms&writeTimeout=1000ms
+    timeout: 1000
+  - name: trpc.elasticsearch.adp.agent_portal
+  - callee: oneid-http
+    disable_servicerouter: true
+    namespace: null
+    protocol: https
+    target: ${ONEID_HTTP_TARGET}
+    timeout: 3000
+  - ca_cert: none
+    name: trpc.http.cos.Access
+    namespace: null
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 600000
+global:
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: global
+        path: /app/conf/
+  database:
+    goes:
+      clientoptions:
+      - enable_trace: false
+        log:
+          enabled: false
+          request_enabled: false
+          response_enabled: false
+        name: trpc.elasticsearch.adp.agent_portal
+        password: ${AGENT_ES_PASSWORD}
+        timeout: 800
+        url: ${AGENT_ES_URL}
+        user: ${AGENT_ES_USER}
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: portal
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector: {}
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  app: adp
+  bin_path: /usr/local/trpc/bin/
+  conf_path: /usr/local/trpc/conf/
+  data_path: /usr/local/trpc/data/
+  filter:
+  - portal-rpc-log
+  - recovery
+  - i18n-adp
+  - overload_control
+  - validation
+  - accesslog
+  - cle-route-propagator
+  - opentelemetry
+  - cos_rewrite
+  server: agent_portal_server
+  service:
+  - ip: ${POD_IP}
+    name: trpc.adp.agent_portal_server.External
+    network: tcp
+    port: 8000
+    protocol: adp-capi
+    timeout: 60000
+  - ip: ${POD_IP}
+    name: trpc.adp.agent_portal_server.Admin
+    network: tcp
+    port: 8001
+    protocol: adp-capi
+    timeout: 3000
+  - ip: ${POD_IP}
+    name: trpc.adp.agent_portal_server.Internal
+    network: tcp
+    port: 8002
+    protocol: trpc
+    timeout: 3000
+  - ip: ${POD_IP}
+    name: trpc.adp.agent_portal_server.HTTP
+    network: tcp
+    port: 8081
+    protocol: restful
+    timeout: 3000
+  - idletime: 60000
+    ip: ${POD_IP}
+    name: trpc.adp.agent_portal_server.SSE
+    network: tcp
+    port: 8082
+    protocol: http_no_protocol
+    timeout: 604800000
+  - ip: ${POD_IP}
+    name: trpc.adp.agent_portal_server.DailySnapshotTask
+    network: 0 50 23 * * *?startAtOnce=0&scheduler=DailySnapshotTask&holdTime=240
+    port: 9000
+    protocol: timer
+    timeout: 3600000
+  stream_filter:
+  - opentelemetry

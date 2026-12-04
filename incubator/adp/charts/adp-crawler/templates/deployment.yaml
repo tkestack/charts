@@ -5,7 +5,7 @@ metadata:
   namespace: {{ .Release.Namespace }}
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-crawler
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -100,6 +100,14 @@ spec:
               value: default
             - name: SERVER_LOG_LEVEL
               value: info
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            # Node 不认 SSL_CERT_DIR（Go 专用）：NODE_EXTRA_CA_CERTS 是追加语义，
+            # 指向合并后的单文件即可，不会丢内置根证书。
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/adp/extra-ca/ca-bundle.crt
+            {{- end }}
           image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-crawler").url "context" .) }}
           imagePullPolicy: Always
           name: adp-crawler
@@ -145,6 +153,18 @@ spec:
               cpu: "500m"
               memory: "1Gi"
           {{- end }}
-      restartPolicy: Always
+          {{- if .Values.global.thirdPartyCA.enabled }}
+          volumeMounts:
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+          {{- end }}
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
+      restartPolicy: Always

@@ -2,8 +2,8 @@ apiVersion: v2
 name: adp
 description: Tencent Cloud Agent Development Platform (Tencent Cloud ADP) with RAG, Workflow and Multi-agent collaboration for TKE
 type: application
-version: 1.0.5
-appVersion: "v4.0.3.1-701331c7"
+version: 1.0.6
+appVersion: "v4.2.2.0-37fe9f91"
 icon: https://cloudcache.tencent-cloud.com/qcloud/ui/static/Industry_tke/bd9c98d6-46e2-48ec-a812-7adbbde304b6.jpg
 home: https://cloud.tencent.com/product/adp
 
@@ -28,6 +28,18 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/adp-agent-file-system"
     condition: adp-agent-file-system.enabled
+  - name: adp-agent-gateway
+    version: "1.0.0"
+    repository: "file://charts/adp-agent-gateway"
+    condition: adp-agent-gateway.enabled
+  - name: adp-agent-portal-web
+    version: "1.0.0"
+    repository: "file://charts/adp-agent-portal-web"
+    condition: adp-agent-portal-web.enabled
+  - name: adp-agent-portal
+    version: "1.0.0"
+    repository: "file://charts/adp-agent-portal"
+    condition: adp-agent-portal.enabled
   - name: adp-agent-sandbox
     version: "1.0.0"
     repository: "file://charts/adp-agent-sandbox"
@@ -48,18 +60,18 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/adp-app-channel-leader"
     condition: adp-app-channel-leader.enabled
-  - name: adp-app-channel-msg
+  - name: adp-app-channel-proxy
     version: "1.0.0"
-    repository: "file://charts/adp-app-channel-msg"
-    condition: adp-app-channel-msg.enabled
-  - name: adp-app-channel-proxy-svr
-    version: "1.0.0"
-    repository: "file://charts/adp-app-channel-proxy-svr"
-    condition: adp-app-channel-proxy-svr.enabled
+    repository: "file://charts/adp-app-channel-proxy"
+    condition: adp-app-channel-proxy.enabled
   - name: adp-app-channel-token
     version: "1.0.0"
     repository: "file://charts/adp-app-channel-token"
     condition: adp-app-channel-token.enabled
+  - name: adp-app-channel
+    version: "1.0.0"
+    repository: "file://charts/adp-app-channel"
+    condition: adp-app-channel.enabled
   - name: adp-app-config
     version: "1.0.0"
     repository: "file://charts/adp-app-config"
@@ -76,26 +88,42 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/adp-app-shorturl"
     condition: adp-app-shorturl.enabled
+  - name: adp-chat-a2a
+    version: "1.0.0"
+    repository: "file://charts/adp-chat-a2a"
+    condition: adp-chat-a2a.enabled
   - name: adp-chat-manage
     version: "1.0.0"
     repository: "file://charts/adp-chat-manage"
     condition: adp-chat-manage.enabled
+  - name: adp-config-operator
+    version: "1.0.0"
+    repository: "file://charts/adp-config-operator"
+    condition: adp-config-operator.enabled
   - name: adp-crawler
     version: "1.0.0"
     repository: "file://charts/adp-crawler"
     condition: adp-crawler.enabled
+  - name: adp-credential-config
+    version: "1.0.0"
+    repository: "file://charts/adp-credential-config"
+    condition: adp-credential-config.enabled
+  - name: adp-custom-config
+    version: "0.1.0"
+    repository: "file://charts/adp-custom-config"
+    condition: adp-custom-config.enabled
   - name: adp-file-converter
     version: "2.0.0"
     repository: "file://charts/adp-file-converter"
     condition: adp-file-converter.enabled
+  - name: adp-init-config
+    version: "0.1.0"
+    repository: "file://charts/adp-init-config"
+    condition: adp-init-config.enabled
   - name: adp-kb-config
     version: "1.0.0"
     repository: "file://charts/adp-kb-config"
     condition: adp-kb-config.enabled
-  - name: adp-kb-file-manager
-    version: "1.0.0"
-    repository: "file://charts/adp-kb-file-manager"
-    condition: adp-kb-file-manager.enabled
   - name: adp-kb-retrieval
     version: "1.0.0"
     repository: "file://charts/adp-kb-retrieval"
@@ -108,6 +136,10 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/adp-model-token-count"
     condition: adp-model-token-count.enabled
+  - name: adp-platform-account
+    version: "1.0.0"
+    repository: "file://charts/adp-platform-account"
+    condition: adp-platform-account.enabled
   - name: adp-platform-authenticator
     version: "1.0.0"
     repository: "file://charts/adp-platform-authenticator"
@@ -120,6 +152,10 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/adp-platform-content-moderation"
     condition: adp-platform-content-moderation.enabled
+  - name: adp-platform-file-manager
+    version: "1.0.0"
+    repository: "file://charts/adp-platform-file-manager"
+    condition: adp-platform-file-manager.enabled
   - name: adp-platform-manager
     version: "1.0.0"
     repository: "file://charts/adp-platform-manager"
@@ -156,6 +192,10 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/adp-plugin-gateway"
     condition: adp-plugin-gateway.enabled
+  - name: adp-portal-gateway
+    version: "1.0.0"
+    repository: "file://charts/adp-portal-gateway"
+    condition: adp-portal-gateway.enabled
   - name: adp-private-op
     version: "1.0.0"
     repository: "file://charts/adp-private-op"
@@ -168,10 +208,62 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/adp-rag-exec"
     condition: adp-rag-exec.enabled
+  - name: adp-rainbow-mirror-agent
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-agent"
+    condition: adp-rainbow-mirror-agent.enabled
+  - name: adp-rainbow-mirror-app
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-app"
+    condition: adp-rainbow-mirror-app.enabled
+  - name: adp-rainbow-mirror-chat
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-chat"
+    condition: adp-rainbow-mirror-chat.enabled
+  - name: adp-rainbow-mirror-doc-parse
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-doc-parse"
+    condition: adp-rainbow-mirror-doc-parse.enabled
+  - name: adp-rainbow-mirror-gateway
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-gateway"
+    condition: adp-rainbow-mirror-gateway.enabled
+  - name: adp-rainbow-mirror-kb
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-kb"
+    condition: adp-rainbow-mirror-kb.enabled
+  - name: adp-rainbow-mirror-model
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-model"
+    condition: adp-rainbow-mirror-model.enabled
+  - name: adp-rainbow-mirror-platform
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-platform"
+    condition: adp-rainbow-mirror-platform.enabled
+  - name: adp-rainbow-mirror-plugin
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-plugin"
+    condition: adp-rainbow-mirror-plugin.enabled
+  - name: adp-rainbow-mirror-resource
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-resource"
+    condition: adp-rainbow-mirror-resource.enabled
+  - name: adp-rainbow-mirror-retrieval
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-retrieval"
+    condition: adp-rainbow-mirror-retrieval.enabled
+  - name: adp-rainbow-mirror-workflow
+    version: "0.1.0"
+    repository: "file://charts/adp-rainbow-mirror-workflow"
+    condition: adp-rainbow-mirror-workflow.enabled
   - name: adp-resource-gallery
     version: "1.0.0"
     repository: "file://charts/adp-resource-gallery"
     condition: adp-resource-gallery.enabled
+  - name: adp-service-cm-override
+    version: "0.1.0"
+    repository: "file://charts/adp-service-cm-override"
+    condition: adp-service-cm-override.enabled
   - name: adp-skill-config
     version: "1.0.0"
     repository: "file://charts/adp-skill-config"
@@ -205,7 +297,7 @@ dependencies:
     repository: "file://charts/common-config-map"
     condition: common-config-map.enabled
   - name: deploy-data-init
-    version: "4.0.3"
+    version: "1.0.0"
     repository: "file://charts/deploy-data-init"
     condition: deploy-data-init.enabled
   - name: deploy-pre-check
@@ -224,14 +316,6 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/etcd"
     condition: etcd.enabled
-  - name: lke-access-manager
-    version: "1.0.0"
-    repository: "file://charts/lke-access-manager"
-    condition: lke-access-manager.enabled
-  - name: lke-aiconf-manager
-    version: "1.0.0"
-    repository: "file://charts/lke-aiconf-manager"
-    condition: lke-aiconf-manager.enabled
   - name: lke-bot-admin-config-server
     version: "1.0.0"
     repository: "file://charts/lke-bot-admin-config-server"
@@ -252,18 +336,50 @@ dependencies:
     version: "1.0.0"
     repository: "file://charts/lke-ti-perm-auth-proxy"
     condition: lke-ti-perm-auth-proxy.enabled
-  - name: lke-ti-perm-auth
-    version: "1.0.0"
-    repository: "file://charts/lke-ti-perm-auth"
-    condition: lke-ti-perm-auth.enabled
   - name: log-cleaner
     version: "1.0.0"
     repository: "file://charts/log-cleaner"
     condition: log-cleaner.enabled
+  - name: reloader
+    version: "1.0.0"
+    repository: "file://charts/reloader"
+    condition: reloader.enabled
   - name: ti-common
     version: "1.0.0"
     repository: "file://charts/ti-common"
     condition: ti-common.enabled
+  - name: ti-qta
+    version: "1.0.0"
+    repository: "file://charts/ti-qta"
+    condition: ti-qta.enabled
+  - name: tps-alert-history
+    version: "1.0.0"
+    repository: "file://charts/tps-alert-history"
+    condition: global.tps.enabled
+  - name: tps-clickhouse-apiserver
+    version: "1.0.0"
+    repository: "file://charts/tps-clickhouse-apiserver"
+    condition: global.tps.enabled
+  - name: tps-collector
+    version: "1.0.0"
+    repository: "file://charts/tps-collector"
+    condition: global.tps.enabled
+  - name: tps-kube-state-metrics
+    version: "1.0.0"
+    repository: "file://charts/tps-kube-state-metrics"
+    condition: global.tps.enabled
+  - name: tps-node-exporter
+    version: "1.0.0"
+    repository: "file://charts/tps-node-exporter"
+    condition: global.tps.enabled
+  - name: tps-otel-other
+    version: "1.0.0"
+    repository: "file://charts/tps-otel-other"
+    condition: global.tps.enabled
+  - name: tps-prometheus-httpsd
+    version: "1.0.0"
+    repository: "file://charts/tps-prometheus-httpsd"
+    condition: global.tps.enabled
   - name: web-parser-server
     version: "1.0.0"
     repository: "file://charts/web-parser-server"

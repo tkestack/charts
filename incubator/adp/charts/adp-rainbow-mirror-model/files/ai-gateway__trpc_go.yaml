@@ -1,0 +1,148 @@
+client:
+  filter:
+  - cle-route-propagator
+  namespace: ${TRPC_GO_CLIENT_NAMESPACE}
+  service:
+  - name: trpc.adp.ai-gateway.db
+    namespace: ${TRPC_GO_CLIENT_NAMESPACE}
+    target: ${AIGETAWAY_DB_TARGET}
+  - name: trpc.adp.ai-gateway.redis
+    password: ${AIGETWAY_REDIS_PASSWD}
+    target: ${AIGETWAY_REDIS_TARGET}
+    timeout: 1500
+  - callee: trpc.adp.resource_gallery.Admin
+    target: ${SERVICE_RESOURCE_GALLERY_ADMIN_TARGET}
+global:
+  admin_port: 18888
+  enable_set: N
+  env_name: ${TRPC_GO_GLOBAL_ENV_NAME}
+  full_set_name: ..
+  namespace: ${TRPC_GO_GLOBAL_NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        prefix: errors
+        type: rainbow
+      default_lang: ${DEFAULT_LANG}
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - caller_skip: 4
+      formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - caller_skip: 4
+      formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 500
+        roll_type: size
+        write_mode: 2
+    llm-log:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/llm.log
+        max_backups: 10
+        max_size: 500
+        roll_type: size
+        write_mode: 2
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 18888
+    read_timeout: 3000
+    write_timeout: 60000
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  data_path: /app/data/
+  filter:
+  - recovery
+  - opentelemetry
+  - i18n-adp
+  - cle-route-propagator
+  server: ai-gateway
+  service:
+  - ip: ${POD_IP}
+    method:
+      /v1/chat/completions:
+        timeout: 2700000
+    name: trpc.adp.ai-gateway.api
+    network: tcp
+    port: 9090
+    protocol: http_no_protocol
+    timeout: 2700000
+  - ip: ${POD_IP}
+    name: trpc.adp.ai-gateway.admin
+    network: tcp
+    port: 9092
+    protocol: trpc
+  stream_filter:
+  - opentelemetry

@@ -1,0 +1,101 @@
+images:
+  otel-prometheus-httpsd:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/otel-prometheus-httpsd:amd64_202504081119"
+  etcd:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/etcd:3.6.4-0"
+
+resources:
+  etcd:
+    great:
+      replicas: 1
+      requests:
+        cpu: 500m
+        memory: 4Gi
+        storage: 10Gi
+    large:
+      replicas: 1
+      requests:
+        cpu: 500m
+        memory: 4Gi
+        storage: 10Gi
+    medium:
+      replicas: 1
+      requests:
+        cpu: 200m
+        memory: 1Gi
+        storage: 10Gi
+    regular:
+      replicas: 1
+      requests:
+        cpu: 100m
+        memory: 1Gi
+        storage: 10Gi
+  httpsd:
+    great:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 100m
+        memory: 103Mi
+    large:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 100m
+        memory: 103Mi
+    medium:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 100m
+        memory: 103Mi
+    regular:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 100m
+        memory: 103Mi
+  default:
+    great:
+      limits:
+        cpu: 1
+        memory: 2Gi
+      replicas: 2
+      requests:
+        cpu: 1
+        memory: 1Gi
+    large:
+      limits:
+        cpu: 1
+        memory: 2Gi
+      replicas: 2
+      requests:
+        cpu: 500m
+        memory: 1Gi
+    medium:
+      limits:
+        cpu: 1
+        memory: 1Gi
+      replicas: 2
+      requests:
+        cpu: 500m
+        memory: 512Mi
+    regular:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 200m
+        memory: 103Mi
+
+# 存储类：留空使用集群默认 StorageClass
+storageClassName: ""

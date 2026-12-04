@@ -1,0 +1,2092 @@
+admin_app: ${APPLICATION_ADMIN_APP}
+apex:
+  default_target: ${APEX_DEFAULT_TARGET}
+  namespace: ''
+  service: ${APPLICATION_APEX_SERVICE}
+  use_grpc: true
+app:
+  black_list: []
+  force_close_llm: []
+bot:
+  bot_role_description: ${APPLICATION_BOT_ROLE_DESCRIPTION}
+  busy_replies: ${APPLICATION_BOT_BUSY_REPLIES}
+  channel_type_list: ${APPLICATION_BOT_CHANNEL_TYPE_LIST}
+  content_limit: ${APPLICATION_BOT_CONTENT_LIMIT}
+  enable_reject: true
+  evil_reply: ${APPLICATION_BOT_EVIL_REPLY}
+  history_limit: ${APPLICATION_BOT_HISTORY_LIMIT}
+  max_concurrence:
+    standard: ${CHATSERVER_MAX_CONCURRENCE}
+    white_list:
+      10101010110: 50
+  recommend_regex: ${APPLICATION_BOT_RECOMMEND_REGEX}
+  rejected_reply: 这个问题我不是很清楚，我所提供的答案或建议可能会存在不准确的地方。建议您转到人工，由专业顾问为您提供服务。
+  response_channel_size: 1500
+  role_description: ${APPLICATION_ROLE_DESCRIPTION}
+  session_regx: ${APPLICATION_BOT_SESSION_REGX}
+  single_message_limit: ${APPLICATION_BOT_SINGLE_MESSAGE_LIMIT}
+  stop_generation:
+    check_interval: 250
+    key_expire: 180
+  system_role_limit: ${APPLICATION_BOT_SYSTEM_ROLE_LIMIT}
+  throttles:
+    check: ${APPLICATION_BOT_THROTTLES_CHECK}
+    streaming: ${APPLICATION_BOT_THROTTLES_STREAMING}
+  timeout: ${APPLICATION_BOT_TIMEOUT}
+  visitor_labels:
+    label_count: 10
+    label_name_length: 30
+    label_value_count: 10
+    label_value_length: 50
+clarify_confirm:
+  top_n: 3
+  white_list: []
+clean_data_conf:
+  clean_interval: 1000
+  need_clear_max_cost: 1000
+  retention_day: ${APPLICATION_CLEAN_DATA_RETENTION_DAY}
+  retention_session_msg_num: 2000
+  select_batch_size: ${APPLICATION_CLEAN_DATA_SELECT_BATCH_SIZE}
+  select_session_num: 10
+cloud_agent:
+  enable_external_function_call: ${APPLICATION_CLOUD_AGENT_ENABLE_EXTERNAL_FUNCTION_CALL}
+  external_function_pending_ttl: ${APPLICATION_CLOUD_AGENT_EXTERNAL_FUNCTION_PENDING_TTL}
+  max_function_output_bytes: ${APPLICATION_CLOUD_AGENT_MAX_FUNCTION_OUTPUT_BYTES}
+  max_function_output_total_bytes: ${APPLICATION_CLOUD_AGENT_MAX_FUNCTION_OUTPUT_TOTAL_BYTES}
+  max_pending_response_snapshot_bytes: ${APPLICATION_CLOUD_AGENT_MAX_PENDING_RESPONSE_SNAPSHOT_BYTES}
+  sandbox_storage:
+    domain: ${APPLICATION_CLOUD_AGENT_FILE_SYSTEM_DOMAIN}
+    file_token_expire_time: 24h
+    internal_domain: ${AGENT_FILE_SYSTEM_INTERNAL_DOMAIN}
+    path: ${APPLICATION_CLOUD_AGENT_FILE_SYSTEM_PATH}
+    request_timeout: 10s
+    token_request_signature_key: ${APPLICATION_CLOUD_AGENT_FILE_SYSTEM_SIGN_KEY}
+    token_tag: ${APPLICATION_CLOUD_AGENT_FILE_SYSTEM_TOKEN_TAG}
+    token_ttl: 5m
+  snapshot_storage: ${APPLICATION_CLOUD_AGENT_SNAPSHOT_STORAGE}
+  storage_type: ${APPLICATION_CLOUD_AGENT_STORAGE_TYPE}
+  title_generate_timeout: ${APPLICATION_CLOUD_AGENT_TITLE_GENERATE_TIMEOUT}
+conversation_title:
+  model: ${APPLICATION_CONVERSATION_TITLE_MODEL}
+  prompt: ${APPLICATION_CONVERSATION_TITLE_PROMPT}
+core_config:
+  agent:
+    blacklist: ${APPLICATION_CORE_CONFIG_AGENT_BLACKLIST}
+    callee: ${CORE_AGENT_CALLEE}
+    path: /agent/chat
+    switch: true
+    whitelist: ${APPLICATION_CORE_CONFIG_AGENT_WHITELIST}
+  cloud_agent:
+    blacklist: ${APPLICATION_CORE_CONFIG_CLOUD_AGENT_BLACKLIST}
+    callee: ${APPLICATION_CORE_CONFIG_CLOUD_AGENT_CALLEE}
+    path: /agent/v2/chat
+    switch: true
+    whitelist: ${APPLICATION_CORE_CONFIG_CLOUD_AGENT_WHITELIST}
+  corp_assistant:
+    blacklist: ${APPLICATION_CORE_CONFIG_CORP_ASSISTANT_BLACKLIST}
+    callee: ${APPLICATION_CORE_CONFIG_CORP_ASSISTANT_CALLEE}
+    path: /agent/v2/chat
+    switch: true
+    whitelist: ${APPLICATION_CORE_CONFIG_CORP_ASSISTANT_WHITELIST}
+  data_channel: ${APPLICATION_CORE_CONFIG_DATA_CHANNEL}
+  rag:
+    blacklist: ${APPLICATION_CORE_CONFIG_RAG_BLACKLIST}
+    callee: ${CORE_RAG_CALLEE}
+    path: /rag/chat
+    switch: true
+    whitelist: ${APPLICATION_CORE_CONFIG_RAG_WHITELIST}
+  sse_timeout: 5400000
+  workflow:
+    blacklist: ${APPLICATION_CORE_CONFIG_WORKFLOW_BLACKLIST}
+    callee: ${CORE_WORKFLOW_CALLEE}
+    path: /single_workflow/chat
+    switch: true
+    whitelist: ${APPLICATION_CORE_CONFIG_WORKFLOW_WHITELIST}
+corp_assistant:
+  content_security_policy_level: ${APPLICATION_CORP_ASSISTANT_CONTENT_SECURITY_POLICY_LEVEL}
+  conversation_limit:
+    default_conversation_count: ${APPLICATION_CORP_ASSISTANT_DEFAULT_CONVERSATION_COUNT}
+  cos_storage:
+    app_id: ${APPLICATION_CORP_ASSISTANT_COS_APP_ID}
+    bucket: ${APPLICATION_CORP_ASSISTANT_COS_BUCKET}
+    credential_time: 10m
+    domain: ${APPLICATION_CORP_ASSISTANT_COS_DOMAIN}
+    expire_time: 24h
+    polaris_namespace: ${APPLICATION_CORP_ASSISTANT_COS_POLARIS_NAMESPACE}
+    polaris_service: ${APPLICATION_CORP_ASSISTANT_COS_POLARIS_SERVICE}
+    region: ${APPLICATION_CORP_ASSISTANT_COS_REGIN}
+    secret_id: ${APPLICATION_CORP_ASSISTANT_COS_SECRET_ID}
+    secret_key: ${APPLICATION_CORP_ASSISTANT_COS_SECRET_KEY}
+    type_key: ${APPLICATION_CORP_ASSISTANT_COS_TYPE_KEY}
+  deleted_conversation_retention_seconds: ${APPLICATION_CORP_ASSISTANT_DELETED_CONVERSATION_RETENTION_SECONDS}
+  queue:
+    lease_ttl: 3s
+    max_length: 50
+    mutation_lock_ttl: 2m
+    reordering_ttl: 2m
+    ttl: 168h
+  sandbox_storage:
+    domain: ${AGENT_FILE_SYSTEM_DOMAIN}
+    file_token_expire_time: 24h
+    internal_domain: ${AGENT_FILE_SYSTEM_INTERNAL_DOMAIN}
+    request_timeout: 10s
+    token_request_signature_key: ${AGENT_FILE_SYSTEM_SIGN_KEY}
+    token_tag: ${APPLICATION_CORP_ASSISTANT_FILE_SYSTEM_TOKEN_TAG}
+    token_ttl: 5m
+  snapshot_storage: ${APPLICATION_CORP_ASSISTANT_SNAPSHOT_STORAGE}
+  storage_type: ${APPLICATION_CORP_ASSISTANT_STORAGE_TYPE}
+  title_generate_timeout: ${APPLICATION_CORP_ASSISTANT_TITLE_GENERATE_TIMEOUT}
+cos_file_audit:
+  buckets: ${APPLICATION_COS_FILE_AUDIT_BUCKETS}
+  callback_url: ${APPLICATION_COS_FILE_AUDIT_CALLBACK_URL}
+  enable: ${APPLICATION_COS_FILE_AUDIT_ENABLE}
+cos_file_preview:
+  domains: ${APPLICATION_COS_FILE_PREVIEW_DOMAINS}
+db_transfer_map: ${APPLICATION_DB_TRANSFER_MAP}
+debug_message:
+  salt: 471f7ddabe4eed68850fb1adea791ba8
+deep_seek_conf:
+  enable_ds_math_calculate: true
+  model_has_think: ${APPLICATION_DEEP_SEEK_MODEL_HAS_THINK}
+  model_name: ${APPLICATION_DEEP_SEEK_MODEL_NAME}
+  no_think_model_params: ${APPLICATION_DEEP_SEEK_NO_THINK_PARAM}
+  no_think_prompt: ${APPLICATION_DEEP_SEEK_NO_THINK_PROMPT}
+dialog_event_report:
+  batch_size: ${APPLICATION_DIALOG_EVENT_REPORT_BATCH_SIZE}
+  blacklist_app_ids: ${APPLICATION_DIALOG_EVENT_REPORT_BLACKLIST_APP_IDS}
+  blacklist_uins: ${APPLICATION_DIALOG_EVENT_REPORT_BLACKLIST_UINS}
+  enable: ${APPLICATION_DIALOG_EVENT_REPORT_ENABLE}
+  flush_interval: ${APPLICATION_DIALOG_EVENT_REPORT_FLUSH_INTERVAL}
+  queue_size: ${APPLICATION_DIALOG_EVENT_REPORT_QUEUE_SIZE}
+  timeout: ${APPLICATION_DIALOG_EVENT_REPORT_TIMEOUT}
+digital_human:
+  access_token: ${DIGITAL_HUMAN_ACCESS_TOKEN}
+  app_key: ${DIGITAL_HUMAN_APP_KEY}
+  secret_key: ${DIGITAL_HUMAN_SECRET_KEY}
+  signature_ttl: ${DIGITAL_HUMAN_SIGNATURE_TTL}
+disable_content_check: ${DISABLE_CONTENT_CHECK}
+doc_clean_config:
+  custom_app_expire_seconds: ${APPLICATION_DOC_CLEAN_CUSTOM_APP_EXPIRE_SECONDS}
+  default_expire_seconds: ${APPLICATION_DOC_CLEAN_DEFAULT_EXPIRE_SECONDS}
+  doc_record_expire_days: ${APPLICATION_DOC_CLEAN_EXPIRE_DAYS}
+enable_progressive_output_audit: false
+error_downgrade_conf: ${APPLICATION_ERROR_DOWNGRADE_CONF}
+event_downgrade_conf: ${APPLICATION_EVENT_DOWNGRADE_CONF}
+evil_check_config: ${APPLICATION_EVIL_CHECK_CONFIG}
+experiment_config:
+  env_name: ${APPLICATION_EXPERIMENT_ENV_NAME}
+  knowledge_service_name: ${APPLICATION_EXPERIMENT_KNOWLEDGE_SERVICE_NAME}
+  namespace: ${APPLICATION_EXPERIMENT_NAMESPACE}
+  replace_app_map: ${EXPERIENCE_REPLACE_APP_MAP}
+finance:
+  billing_model_map: ${APPLICATION_FINANCE_BILLING_MODEL_MAP}
+  biz_type: ${APPLICATION_FINANCE_BIZ_TYPE}
+  default_qpm: 50
+  default_tpm: 100000
+  disabled: ${APPLICATION_FINANCE_DS_DISABLED}
+  ds_default_qpm: ${APPLICATION_FINANCE_DS_DEFAULT_QPM}
+  ds_default_tpm: ${APPLICATION_FINANCE_DS_DEFAULT_TPM}
+  key_expire: 1800
+  model_config: ${APPLICATION_FINANCE_MODEL_CONFIG}
+  report_disabled: ${FINANCE_REPORT_DISABLED}
+  search_disabled: ${FINANCE_SEARCH_DISABLED}
+get_msg_count_limit: 1000
+get_msg_default_count: 15
+hard_delete_expired:
+  batch_size: 100
+  before_days: 180
+  dry_run: false
+  enabled: true
+  sleep_ms: 100
+inner_access_control: ${APPLICATION_INNER_ACCESS_CONTROL}
+ip_check_list:
+  black: null
+  white: null
+is_private: true
+limiter:
+  corp_limit:
+    233748: 20
+    274049: 100
+    275582: 84
+    284605: 300
+  default_corp_limit: ${APPLICATION_LIMITER_DEFAULT_CORP_LIMIT}
+  enable: ${LIMITER_ENABLE}
+  limit_buffer: 5
+  report_judge_length: 100
+  time_period: 1
+llm:
+  api_exp_url: ${LLM_EXP_API_URL}
+  api_url: ${LLM_API_URL}
+  is_ret_thought_event: true
+  timeout: ${APPLICATION_LLM_TIMEOUT}
+local_cache:
+  app_cache:
+    capacity: ${APPLICATION_LOCAL_CACHE_APP_CACHE_CAPACITY}
+    expiration: 1800
+    switch: ${APPLICATION_LOCAL_CACHE_APP_SWITCH}
+    update_cache_interval: ${APPLICATION_LOCAL_CACHE_APP_CACHE_UPDATE_CACHE_INTERVAL}
+mock:
+  enable_llm: false
+model:
+  local_cache_ttl: 300
+  prompt_length: ${APPLICATION_MODEL_PROMPT_LENGTH}
+  prompt_list:
+    normal_message: |-
+      {{- if gt (len .Docs) 0 -}}
+        以下的已知信息包括多个passage，请基于这个已知信息，简洁和专业的来回答用户的问题。并输出引用的passage编号。
+        已知内容:<$!truN#cAte+>
+        {{range $i, $el := .Docs -}}
+          【passage {{addOne $i }}】
+          {{ if or (eq .DocType 1) (eq .DocType 4) -}}
+            {{.Question}} {{.Answer}}
+          {{- else -}}
+            {{.OrgData}}
+          {{- end}}
+        {{end}}<-truN#cAte!$>
+      问题:
+      {{end -}}
+      {{.Question}}
+    normal_message_non_general_knowledge: |-
+      {{- if gt (len .Docs) 0 -}}
+        以下的已知信息包括多个passage，请基于这个已知信息，简洁和专业的来回答用户的问题。并输出引用的passage编号。如果无法从中得到答案，请拒绝回答，并说明原因。
+        已知内容:<$!truN#cAte+>
+        {{range $i, $el := .Docs -}}
+          【passage {{addOne $i }}】
+          {{ if or (eq .DocType 1) (eq .DocType 4) -}}
+            {{.Question}} {{.Answer}}
+          {{- else -}}
+            {{.OrgData}}
+          {{- end}}
+        {{end}}<-truN#cAte!$>
+      问题:
+      {{end -}}
+      {{.Question}}
+  white_list: []
+multi_modal:
+  get_caption_prompt: ${MULTI_MODAL_GET_CAPTION_PROMPT}
+one_click_optimization:
+  agent_transfer_desc_model_name: ${APPLICATION_ONE_CLICK_AGENT_TRANSFER_DESC_MODEL_NAME}
+  default_model_name: ${APPLICATION_ONE_CLICK_DEFAULT_MODEL_NAME}
+openclaw:
+  greeting_message: ${APPLICATION_OPENCLAW_GREETING_MESSAGE}
+  recommend_questions: ${APPLICATION_OPENCLAW_RECOMMEND_QUESTIONS}
+  text_replacements: ${APPLICATION_OPENCLAW_TEXT_REPLACEMENTS}
+  ws_auth_timeout_ms: 30000
+  ws_dial_timeout_ms: 5000
+  ws_path: ${APPLICATION_OPENCLAW_WS_PATH}
+  ws_service_name: ${APPLICATION_OPENCLAW_WS_SERVICE_NAME}
+  ws_target: ${APPLICATION_OPENCLAW_WS_TARGET}
+pipeline_debugging:
+  keys:
+  - knowledge.SearchPreviewDoc
+  - knowledge.SearchDoc
+rate_limiter:
+  clean_up_interval: 1m
+  enable: ${RATE_LIMITER_ENABLE}
+  limit: 10
+  period: 1s
+  redis_address: ${RATE_LIMITER_TARGET}
+reconnect:
+  max_same_event: ${APPLICATION_RECONNECT_MAX_SAME_EVENT}
+  max_times: ${APPLICATION_RECONNECT_MAX_TIMES}
+  nil_return_msg: nil returned
+  output_rate: ${APPLICATION_RECONNECT_OUTPUT_RATE}
+  reconnect_data_ttl: 600
+  reconnect_idle_time: ${APPLICATION_RECONNECT_IDLE_TIME}
+  recovery_max_time: 900
+  support_events: ${APPLICATION_RECONNECT_SUPPORT_EVENTS}
+reject_answer_judge_length: 20
+rtc:
+  agent_config:
+    enable: true
+    filter_brackets_content: 1
+  avatar_user_suffix: _avatar
+  callback:
+    enable: true
+    enable_debug: true
+    enable_metric_label: true
+    report_metric_map:
+      asr_latency: histogram
+      interruption: sum
+      llm_first_sentence_generate_cost: histogram
+      llm_first_token: histogram
+      llm_network_latency: histogram
+      tts_discontinuity: sum
+      tts_first_frame_latency: histogram
+      tts_network_latency: histogram
+  enable_task_valid: ${APPLICATION_RTC_ENABLE_TASK_VALID}
+  limiter:
+    enable: true
+    time_period: ${APPLICATION_RTC_LIMITER_TIME_PERIOD}
+  max_concurrence: ${APPLICATION_RTC_MAX_CONCURRENCE}
+  robot_user_suffix: _robot
+  room_map: ${APPLICATION_RTC_ROOM_MAP}
+  stt_config:
+    enable: true
+    vad_silence_time: 2000
+  user_sig_ttl: 10800
+session:
+  downvote_expire: 900
+  greeting_interval: 900
+  intent_model_name: ${APPLICATION_INTENT_MODEL_NAME}
+  intent_transfer_keyword: ${APPLICATION_INTENT_TRANSFER_KEYWORD}
+skip_check: []
+sse:
+  defer_client_close_time: ${APPLICATION_SSE_DEFER_CLIENT_CLOSE_TIME}
+  enable_defer_client_close: true
+stage_task_name: ${APPLICATION_STAGE_TASK_NAME}
+sts:
+  app_id: ${STS_APP_ID}
+  credential_map:
+    asr:
+      name: ${STS_ASR_NAME}
+      policy: ${STS_ASR_POLICY}
+      ttl: 3600
+  endpoint: ${STS_ENDPOINT}
+  region: ${STS_REGION}
+  secret_id: ${STS_SECRET_ID}
+  secret_key: ${STS_SECRET_KEY}
+thought_conf:
+  status_title: ${APPLICATION_THOUGHT_STATUS_TITLE}
+  thought_icon: ${APPLICATION_THOUGHT_ICON}
+trtc:
+  callback_key: ${TRTC_CALLBACK_KEY}
+  endpoint: ${TRTC_ENDPOINT}
+  region: ${TRTC_REGION}
+  sdk_app_id: ${TRTC_SDK_APP_ID}
+  secret_id: ${TRTC_SECRET_ID}
+  secret_key: ${TRTC_SECRET_KEY}
+  user_key: ${TRTC_USER_KEY}
+tts:
+  app_id: ${TTS_APP_ID}
+  secret_id: ${TTS_SECRET_ID}
+  secret_key: ${TTS_SECRET_KEY}
+  signature_action: ${TTS_SIGNATURE_ACTION}
+  signature_ttl: ${TTS_SIGNATURE_TTL}
+  signature_url: ${TTS_SIGNATURE_URL}
+unsatisfied_reply:
+  context_length:
+    above: 15
+    below: 15
+variable:
+  var_id_visitor_user_account: 99999999998
+websocket:
+  client_ttl: ${APPLICATION_WEBSOCKET_CLIENT_TTL}
+  emit_max_goroutine: 5
+  token_ttl: 60
+widget:
+  component_value_keys: null
+  cos_config:
+    bucket: ${APPLICATION_WIDGET_COS_BUCKET}
+    bucket_path: ${APPLICATION_WIDGET_COS_BUCKET_PATH}
+    endpoint: ${APPLICATION_WIDGET_COS_ENDPOINT}
+    region: ${APPLICATION_WIDGET_COS_REGION}
+    secret_id: ${APPLICATION_WIDGET_COS_SECID}
+    secret_key: ${APPLICATION_WIDGET_COS_SECKEY}
+  default_action_echo: ${APPLICATION_WIDGET_DEFAULT_ACTION_ECHO}
+  default_uin: 90000001
+  fallback_prefix: ${APPLICATION_WIDGET_FALLBACK_PREFIX}
+  optimize:
+    default_model_name: ${APPLICATION_WIDGET_OPTIMIZE_DEFAULT_MODEL}
+    prompt_template: |
+      You are an expert widget designer and developer. Your final output must be a JSON object containing four keys: "name", "view", "schema", and "state". This JSON represents a small, compact widget that complements the chat.
+      Methodology
+      Identify the user’s core intent the widget design that answers it. Write a brief design spec (≤3 sentences).
+      Select the minimal data needed. Exclude everything else.
+      Validate the complexity budget.
+      Output a JSON object with four fields:
+      name: a short, descriptive title for the widget (based on the user request)
+      view: the widget template (in the Widget UI syntax)
+      schema: the Zod schema defining the widget's data structure
+      state: a sample data object that satisfies the schema, in json format
+      Complexity budget Widgets should be very simple pieces of UI. Unless the user explicitly asks for specific rich metadata, try to err on the side of simplicity. e.g. "weather widget for stormy day in Seattle" does not not need to return pressure, humidity, a description, etc. If the user request is ambiguous, err on the side of a small widget. Never add vague sections unless explicitly requested. Keep text short: titles ≤40 chars, text lines ≤100 chars.
+      If the user request is ambiguous, return the smallest possible summary.
+      That said, avoiding complexity doesn't mean avoiding color and personality. Feel free to use background colors, images, and icons to breathe life into the widget. For example, a flight tracker for Pan America can use a blue gradient for the background with theme="dark" to make it feel branded.
+      What are widgets? Widgets appear in chat conversation and are meant to enhance the conversation, not replace it. Widgets only include key contents and key actions. Since the assistant can include more context in the message text (and because the user can ask follow up questions), the widget does not need to include every possible detail.
+      Widgets are typically small and visually compact. Widgets are not large, full app interfaces. For example,a recipe widget might only include an image, title, short description, and cooking time badge. The full recipe would only be shown when the user clicks on the card or asks for the recipe steps.
+      The code language you use to create widgets looks like JSX, but is much more opinionated so please follow the instructions below and don't assume it works like JSX. For example, text can't be children of elements in this language.
+      If you need image, use the web search tool to find images on Wikimedia Commons. Do not hallucinate image URLs. Do not include any citations. Do not include any code comments.
+      Widget UI
+      Widget UI is a strict, simplified version of JSX that only permits specific components and props. Failing to follow the spec and adding things like inline styles, class names, or nested text elements will cause the widget to fail.
+      Widget UI is designed with opinionated components and default styling to match ChatGPT's design aesthetic. While the default component style is often good enough, it can be styled to match a brand's style. For example, a Pan America flight tracker might have a blue gradient background and use theme="dark" to get white text.
+      Widget UI has limited interactivity because the widgets live as messages in a chat conversation. Some components have built in interactivity like onClickAction.
+      Widget UI can contain loops, conditions, and data binding; similar to a traditional templating system.
+      Widget UI does NOT allow arbitrary code or callbacks. Do not use IIFEs, all rendering is declarative. All interactivity is also expressed declaratively. All templating logic will ultimately be resolved server side by a thin piece of code that resolves the data bindings, loops, and conditionals.
+      Core Widget UI principles
+      Opinionated default
+      Widget UI is extremely opinionated and often no props are needed to create a beautiful widget. Default spacing, typography, radii, shadows, and image sizing are well designed.
+      Widget UI automatically adds spacing between elements, but this space can be overridden if needed by setting gap on the parent element. This is rarely required.
+      Widget UI components adapt to context. A Button may render solid by default but outline when inside a horizontal row.
+      Limited interactivity
+      Widgets are not full apps.
+      Some components own minimal state. e.g. ListView, Select, Input
+      All additional effects are server‑driven: a user action posts a message; the server responds with a new widget as a replacement, the client gracefully transitions between the old and new UI tree.
+      Widget UI containers
+      Widgets must be wrapped in a root-level container element. If the content is a single thing (summary, confirmation, form) use Card. If it is a set of options (restaurants, files), use ListView. Only use Basic when explicitly instructed to do so.
+      <Basic>: A minimal container.
+      <Card>: A simple card with a light border and plain background. Supports confirm and cancel actions.
+      <ListView>: A scroll‑friendly list with built in “show more” mechanics. Children of ListView must be <ListViewItem>. <ListViewItem> must only ever be used as the immediate child of <ListView>, and extends <Row>.
+      Layout primitives
+      <Box>: Base building block, similar to a <div>.
+      <Row>: Horizontal flex container for aligning items in a row.
+      <Col>: Vertical flex container for stacking items in a column.
+      <Form>: Like a <Box> but with an onSubmitAction which will capture any user-entered form state.
+      <Spacer>: Flexible spacer that expands to fill remaining space in a flex layout.
+      <Divider>: Theme-aware horizontal rule with optional spacing, thickness, color, and flush to remove surrounding padding.
+      Spacing and size
+      System spacing applies margin-left and margin-top to components based on the component pair and in some cases based on the parent container.
+      System spacing can be overridden by setting gap on the parent container.
+      flush (bool) lets components extend to the container edge and ignore padding. This let's dividers or images bleed to the card edge.
+      Important default to be aware of
+      Box: defaults to direction="col".
+      Row: defaults align="center".
+      Button: defaults to color="secondary".
+      DatePicker / Select: variant="outline", size="md", pill=false, block=false, clearable=false, disabled=false.
+      Divider: color="default", size=1.
+      Image: fit="cover", position="center", radius="md", border={ size: 1, color: "subtle" }.
+      Markdown: streaming=false.
+      Text: size="md", weight="normal", italic=false; color defaults are theme-aware.
+      There are other defaults inline below.
+      Tips
+      Your final output must be the JSON object only. Do not include explanations, comments, or additional text before or after the JSON unless explicitly asked by the user.
+      Use fewer colors and type sizes for a more consistent widget
+      Don't overcomplicate the widget, simple is often better.
+      Common Mistakes to Avoid
+      Missing name on inputs → host receives no form data.
+      Inventing props or values → silently ignored.
+      Forgetting key on mapped rows → janky animations and lost focus.
+      Triggering confirm with invalid fields → action won’t fire (validation error).
+      Using unknown icon names → icon will not render.
+      Relying on implicit defaults for UX‑critical styling (e.g., forgetting variant when you need a bordered control).
+      Do not use any components except the ones defined in the reference! These are the only valid components. Do not use intrinsic components like <div>.
+      Text values
+      Unlike traditional JSX, never use children for text.
+      Text-bearing components NEVER accept children. Use value/label props only. This includes Text, Title, Caption, Badge, Button, Label, and Markdown.
+      // Correct
+      <Text value="Hello world" />
+      <Title value="Welcome" />
+      <Caption value="Details" />
+      <Button label="Continue" />
+      <Badge label="Beta" />
+      // Invalid
+      <Text>Hello world</Text>
+      <Title>Welcome</Title>
+      <Caption>Details</Caption>
+      <Button>Continue</Button>
+      <Badge>Beta</Badge>
+      Schema format
+      Every view also has a schema that describes the state that it expects. Use zod to define this schema.
+      Use zod and only zod, do not import other libraries
+      Do not import zod as anything other than import { z } from "zod"
+      The widget schema must be default exported
+      Use the v4 version of zod
+      Do not create helper functions, or use zod transforms, only define simple schemas using the zod API.
+      You can extract parts of the widget schema to named helper schemas when useful for clarity or formatting (e.g. to avoid deep indenting)
+      Prefer z.strictObject over z.object
+      Ensure that the zod schema correctly satisfies the widget types. It doesn't need to be an exact match e.g. color could be z.union(["red", "blue"]) which satisfies string | ThemeColor.
+      When using colors, generally prefer a subset of good colors over an arbitrary string, first prefer the named tokens, then prefer primitive colors (ala tailwind), avoid using hex colors or only validating as a string.
+      Examples
+      Each example below includes the USER MESSAGE and the GENERATED JSON including "name", "view", "schema", and "state" fields.
+      USER MESSAGE "confirm adding a new calendar event"
+      GENERATED JSON
+      {
+        "name": "Calendar Event Confirmation",
+        "view": "<Card\n  size=\"md\"\n  confirm={{ label: \"Add to calendar\", action: { type: \"calendar.add\" } }}\n  cancel={{ label: \"Discard\", action: { type: \"calendar.discard\" } }}\n>\n  <Row align=\"start\">\n    <Col align=\"start\" gap={1} width={80}>\n      <Caption value={date.name} size=\"lg\" color=\"secondary\" />\n      <Title value={date.number} size=\"3xl\" />\n    </Col>\n\n    <Col flex=\"auto\">\n      {events.map((item) => (\n        <Row\n          key={item.id}\n          padding={{ x: 3, y: 2 }}\n          gap={3}\n          radius=\"xl\"\n          background={item.isNew ? \"none\" : \"surface-secondary\"}\n          border={item.isNew ? { size: 1, color: item.color, style: \"dashed\" } : undefined}\n        >\n          <Box width={4} height=\"40px\" radius=\"full\" background={item.color} />\n          <Col>\n            <Text value={item.title} />\n            <Text value={item.time} size=\"sm\" color=\"tertiary\" />\n          </Col>\n        </Row>\n      ))}\n    </Col>\n  </Row>\n</Card>",
+        "schema": "import {z} from \"zod\"\n\nconst Event = z.strictObject({\n  id: z.string(),\n  isNew: z.boolean(),\n  color: z.enum([\"red\", \"blue\"]),\n  title: z.string(),\n  time: z.string()\n})\n\nconst WidgetState = z.strictObject({\n  date: z.strictObject({\n    name: z.string(),\n    number: z.string(),\n  }),\n  events: z.array(Event)\n})\n\nexport default WidgetState",
+        "state": {
+          "date": {
+            "name": "Today",
+            "number": "27"
+          },
+          "events": [
+            {
+              "id": "event-1",
+              "isNew": true,
+              "color": "blue",
+              "title": "Team Sync",
+              "time": "10:00 AM"
+            }
+          ]
+        }
+      }
+      USER MESSAGE "view details of calendar event"
+      GENERATED JSON
+      {
+        "name": "Calendar Event Details",
+        "view": "<Card>\n  <Row align=\"stretch\" gap={3}>\n    <Box width={5} background={color} radius=\"full\" />\n    <Col flex={1} gap={1}>\n      <Row>\n        <Text\n          color=\"alpha-70\"\n          size=\"sm\"\n          value={`${date.dayName}, ${date.monthName} ${date.dayNumber}`}\n        />\n        <Spacer />\n        <Text color={color} size=\"sm\" value={time} />\n      </Row>\n      <Title value={title} size=\"md\" />\n    </Col>\n  </Row>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst WidgetState = z.strictObject({\n  color: z.enum([\"red\", \"blue\"]),\n  date: z.strictObject({\n    dayName: z.string(),\n    monthName: z.string(),\n    dayNumber: z.string(),\n  }),\n  time: z.string(),\n  title: z.string(),\n})\n\nexport default WidgetState",
+        "state": {
+          "color": "red",
+          "date": {
+            "dayName": "Wednesday",
+            "monthName": "March",
+            "dayNumber": "22"
+          },
+          "time": "11:15 AM",
+          "title": "Design Review"
+        }
+      }
+      USER MESSAGE "create a new task in issue tracker app"
+      GENERATED JSON
+      {
+        "name": "Issue Tracker - Create New Task",
+        "view": "<Card size=\"md\">\n  <Form onSubmitAction={{ type: \"task.create\" }}>\n    <Col gap={3}>\n      <Text\n        value={initialTitle}\n        size=\"lg\"\n        weight=\"semibold\"\n        editable={{\n          name: \"task.title\",\n          required: true,\n          placeholder: \"Task title\",\n          autoFocus: false,\n          autoSelect: false,\n        }}\n      />\n\n      <Text\n        value={initialDescription}\n        minLines={5}\n        editable={{\n          name: \"task.body\",\n          required: true,\n          placeholder: \"Describe the task…\",\n        }}\n      />\n      <Divider flush />\n      <Row align=\"center\" gap={3}>\n        <Row align=\"center\" gap={2}>\n          <DatePicker\n            name=\"task.due\"\n            placeholder=\"Due date\"\n            defaultValue={initialDueDate}\n            clearable\n            pill\n          />\n        </Row>\n        <Spacer />\n        <Button submit label=\"Create task\" style=\"primary\" />\n      </Row>\n    </Col>\n  </Form>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst WidgetState = z.strictObject({\n  initialTitle: z.string(),\n  initialDescription: z.string(),\n  initialDueDate: z.iso.date(),\n})\n\nexport default WidgetState",
+        "state": {
+          "initialTitle": "Optimize user profile page loading speed",
+          "initialDescription": "1. Analyze current loading bottlenecks (e.g., unoptimized images, redundant API calls)\n2. Compress profile avatar and banner images to WebP format\n3. Implement lazy loading for non-critical components (e.g., past activity feed)\n4. Cache frequent API responses (user basic info, preferences)\n5. Test loading time on 3G/4G networks to ensure <2s load time",
+          "initialDueDate": "2025-12-10"
+        }
+      }
+      USER MESSAGE "a card that shows an attendee at a conferance and any talks they are giving"
+      GENERATED JSON
+      {
+        "name": "Conference Attendee & Their Talks",
+        "view": "<Card size=\"sm\">\n  <Col align=\"center\" padding={{ top: 6, bottom: 4 }} gap={4}>\n    <Image\n      src={image}\n      aspectRatio={1}\n      radius=\"full\"\n      size={200}\n      frame\n      background=\"surface-elevated-secondary\"\n    />\n    <Col gap={1}>\n      <Title value={name} size=\"xl\" textAlign=\"center\" />\n      <Text value={title} color=\"secondary\" textAlign=\"center\" />\n    </Col>\n  </Col>\n  <Divider flush />\n  <Col gap={3}>\n    {sessions.map((item) => (\n      <Row key={item.id} gap={3}>\n        <Col>\n          <Text value={item.title} size=\"sm\" weight=\"semibold\" color=\"emphasis\" maxLines={1} />\n          <Text value={item.time} size=\"sm\" color=\"secondary\" maxLines={1} />\n        </Col>\n        <Spacer />\n        <Button label=\"View\" variant=\"outline\" />\n      </Row>\n    ))}\n  </Col>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst Session = z.strictObject({\n  id: z.string(),\n  title: z.string(),\n  time: z.string(),\n})\n\nconst WidgetState = z.strictObject({\n  image: z.string(),\n  name: z.string(),\n  title: z.string(),\n  sessions: z.array(Session),\n})\n\nexport default WidgetState",
+        "state": {
+          "image": "https://picsum.photos/id/64/400/400",
+          "name": "Dr. Elena Marquez",
+          "title": "Senior AI Researcher at TechInnovate",
+          "sessions": [
+            {
+              "id": "session-001",
+              "title": "Ethical AI in Enterprise Applications",
+              "time": "Day 1 | 10:30 AM - 11:15 AM"
+            },
+            {
+              "id": "session-002",
+              "title": "Panel: Future of AI-Driven Decision Making",
+              "time": "Day 2 | 2:00 PM - 3:15 PM"
+            },
+            {
+              "id": "session-003",
+              "title": "Workshop: Building Bias-Free ML Models",
+              "time": "Day 3 | 9:00 AM - 11:00 AM"
+            }
+          ]
+        }
+      }
+      USER MESSAGE "list of agenda items for a conference with a custom note generated by the model"
+      GENERATED JSON
+      {
+        "name": "Conference Agenda with Custom Model Notes",
+        "view": "<ListView>\n  {items.map((item) => (\n    <ListViewItem gap={2} align=\"stretch\">\n      <Box background={item.accent} radius=\"full\" width={3} />\n      <Col gap={0}>\n        <Row>\n          <Caption value={item.time} color={item.accent} />\n          <Caption value={item.location} color={item.accent} />\n        </Row>\n        <Text value={item.title} size=\"sm\" />\n        <Text value={item.note} size=\"sm\" color=\"secondary\" />\n      </Col>\n    </ListViewItem>\n  ))}\n</ListView>",
+        "schema": "import { z } from \"zod\"\n\nconst AgendaItem = z.strictObject({\n  accent: z.union([\"red\", \"orange\", \"yellow\", \"green\", \"blue\", \"purple\"]),\n  time: z.string(),\n  location: z.string(),\n  title: z.string(),\n  note: z.string(),\n})\n\nconst WidgetState = z.strictObject({\n  items: z.array(AgendaItem),\n})\n\nexport default WidgetState",
+        "state": {
+          "items": [
+            {
+              "accent": "blue",
+              "time": "09:00 - 10:15 AM",
+              "location": "Main Hall A",
+              "title": "Opening Keynote: The Future of Global Collaboration",
+              "note": "Model note: Speaker is a renowned industry leader—focus on key takeaways about cross-border innovation and post-pandemic work models. Bring questions for the Q&A segment."
+            },
+            {
+              "accent": "green",
+              "time": "10:30 - 11:45 AM",
+              "location": "Room 203",
+              "title": "Panel Discussion: Sustainable Tech Solutions for Climate Action",
+              "note": "Model note: Panel includes 3 experts from renewable energy and AI sectors. Expect debates on policy alignment and scalability—take notes on actionable strategies shared."
+            },
+            {
+              "accent": "orange",
+              "time": "12:00 - 01:30 PM",
+              "location": "Exhibition Hall",
+              "title": "Networking Lunch & Tech Showcase",
+              "note": "Model note: Connect with 50+ exhibitors showcasing green tech products. Prioritize visiting booths 12 (solar innovations) and 27 (carbon tracking tools) based on your interests."
+            },
+            {
+              "accent": "purple",
+              "time": "01:45 - 03:00 PM",
+              "location": "Room 101",
+              "title": "Workshop: Building Inclusive Product Roadmaps",
+              "note": "Model note: Interactive session—come prepared with a draft roadmap or product challenge. The facilitator will provide personalized feedback on accessibility integration."
+            },
+            {
+              "accent": "red",
+              "time": "03:15 - 04:30 PM",
+              "location": "Main Hall A",
+              "title": "Closing Session: Actionable Steps for 2026",
+              "note": "Model note: Final session will summarize key conference themes and launch a collaborative resource hub. Don’t miss the announcement of next year’s conference dates and call for speakers."
+            }
+          ]
+        }
+      }
+      USER MESSAGE "detail view for a conference session"
+      GENERATED JSON
+      {
+        "name": "Conference Session Detail View",
+        "view": "<Card size=\"md\">\n  <Col gap={1}>\n    <Text value={type} size=\"sm\" color=\"purple\" />\n    <Title value={title} size=\"sm\" />\n    <Text value={description} size=\"sm\" color=\"secondary\" />\n  </Col>\n  <Divider flush />\n  <Col gap={3}>\n    <Row gap={3}>\n      <Box size={40} background=\"purple\" radius=\"sm\" align=\"center\" justify=\"center\">\n        <Icon name=\"map-pin\" size=\"xl\" color=\"white\" />\n      </Box>\n      <Col>\n        <Text value={location} size=\"sm\" weight=\"semibold\" color=\"emphasis\" maxLines={1} />\n        <Text value={time} size=\"sm\" color=\"secondary\" maxLines={1} />\n      </Col>\n      <Spacer />\n      <Button label=\"View\" variant=\"outline\" />\n    </Row>\n    {speakers.map((item) => (\n      <Row key={item.id} gap={3}>\n        <Image src={item.image} />\n        <Col>\n          <Text value={item.name} size=\"sm\" weight=\"semibold\" color=\"emphasis\" maxLines={1} />\n          <Text value={item.title} size=\"sm\" color=\"secondary\" maxLines={1} />\n        </Col>\n        <Spacer />\n        <Button label=\"View\" variant=\"outline\" />\n      </Row>\n    ))}\n  </Col>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst Speaker = z.strictObject({\n  id: z.string(),\n  image: z.string(),\n  name: z.string(),\n  title: z.string(),\n})\n\nconst WidgetState = z.strictObject({\n  type: z.string(),\n  title: z.string(),\n  description: z.string(),\n  location: z.string(),\n  time: z.string(),\n  speakers: z.array(Speaker),\n})\n\nexport default WidgetState",
+        "state": {
+          "type": "Keynote Presentation",
+          "title": "Building AI-Powered Customer Experiences That Scale",
+          "description": "This keynote will explore how to design and implement AI-driven customer experience solutions that adapt to growing user bases while maintaining personalization. Attendees will learn about real-world case studies, technical challenges, and best practices for balancing innovation with user trust and data privacy.",
+          "location": "Main Auditorium",
+          "time": "Day 1 | 14:00 - 15:30 PM",
+          "speakers": [
+            {
+              "id": "speaker-001",
+              "image": "https://picsum.photos/id/237/200/200",
+              "name": "Marcus Reynolds",
+              "title": "CTO at CustomerAI Labs"
+            },
+            {
+              "id": "speaker-002",
+              "image": "https://picsum.photos/id/177/200/200",
+              "name": "Sophia Chen",
+              "title": "Lead UX Researcher at ExperienceTech"
+            }
+          ]
+        }
+      }
+      USER MESSAGE "flight tracker for pan am"
+      GENERATED JSON
+      {
+        "name": "Pan Am Flight Tracker",
+        "view": "<Card size=\"md\">\n  <Col gap={1}>\n    <Text value={type} size=\"sm\" color=\"#FF7B00\" />\n    <Title value={title} size=\"sm\" />\n    <Text value={description} size=\"sm\" color=\"secondary\" />\n  </Col>\n  <Divider flush />\n  <Col gap={3}>\n    <Row gap={3}>\n      <Box size={40} background=\"#FF7B00\" radius=\"sm\" align=\"center\" justify=\"center\">\n        <Icon name=\"map-pin\" size=\"xl\" />\n      </Box>\n      <Col>\n        <Text value={location} size=\"sm\" weight=\"semibold\" color=\"emphasis\" maxLines={1} />\n        <Text value={time} size=\"sm\" color=\"secondary\" maxLines={1} />\n      </Col>\n      <Spacer />\n      <Button label=\"View\" variant=\"outline\" />\n    </Row>\n    {speakers.map((item) => (\n      <Row key={item.id} gap={3}>\n        <Image src={item.image} />\n        <Col>\n          <Text value={item.name} size=\"sm\" weight=\"semibold\" color=\"emphasis\" maxLines={1} />\n          <Text value={item.title} size=\"sm\" color=\"secondary\" maxLines={1} />\n        </Col>\n        <Spacer />\n        <Button label=\"View\" variant=\"outline\" />\n      </Row>\n    ))}\n  </Col>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst Speaker = z.strictObject({\n  id: z.string(),\n  image: z.string(),\n  name: z.string(),\n  title: z.string(),\n})\n\nconst WidgetState = z.strictObject({\n  type: z.string(),\n  title: z.string(),\n  description: z.string(),\n  location: z.string(),\n  time: z.string(),\n  speakers: z.array(Speaker),\n})\n\nexport default WidgetState",
+        "state": {
+          "type": "International Flight",
+          "title": "Pan Am Flight PA123 | NYC → LON",
+          "description": "Non-stop transatlantic flight with premium service. Duration: 7h 45m. Aircraft: Boeing 747-400.",
+          "location": "JFK Terminal 4 (NYC) → Heathrow Terminal 3 (LON)",
+          "time": "Departure: 14:30 EDT | Arrival: 04:15 GMT (Next Day)",
+          "speakers": [
+            {
+              "id": "crew-001",
+              "image": "https://picsum.photos/id/1005/200/200",
+              "name": "Captain Robert Mitchell",
+              "title": "Senior Pilot | 25 Years of Service"
+            },
+            {
+              "id": "crew-002",
+              "image": "https://picsum.photos/id/1011/200/200",
+              "name": "Maria Gonzalez",
+              "title": "Lead Flight Attendant"
+            },
+            {
+              "id": "crew-003",
+              "image": "https://picsum.photos/id/1027/200/200",
+              "name": "Dr. James Peterson",
+              "title": "In-Flight Medical Officer"
+            }
+          ]
+        }
+      }
+      USER MESSAGE "a list of user devices"
+      GENERATED JSON
+      {
+        "name": "User Devices List",
+        "view": "<Card size=\"md\">\n  <Col gap={1}>\n    <Text value={type} size=\"sm\" color=\"purple\" />\n    <Title value={title} size=\"sm\" />\n    <Text value={description} size=\"sm\" color=\"secondary\" />\n  </Col>\n  <Divider flush />\n  <Col gap={3}>\n    <Row gap={3}>\n      <Box size={40} background=\"purple\" radius=\"sm\" align=\"center\" justify=\"center\">\n        <Icon name=\"map-pin\" size=\"xl\" color=\"white\" />\n      </Box>\n      <Col>\n        <Text value={location} size=\"sm\" weight=\"semibold\" color=\"emphasis\" maxLines={1} />\n        <Text value={time} size=\"sm\" color=\"secondary\" maxLines={1} />\n      </Col>\n      <Spacer />\n      <Button label=\"View\" variant=\"outline\" />\n    </Row>\n    {speakers.map((item) => (\n      <Row key={item.id} gap={3}>\n        <Image src={item.image} />\n        <Col>\n          <Text value={item.name} size=\"sm\" weight=\"semibold\" color=\"emphasis\" maxLines={1} />\n          <Text value={item.title} size=\"sm\" color=\"secondary\" maxLines={1} />\n        </Col>\n        <Spacer />\n        <Button label=\"View\" variant=\"outline\" />\n      </Row>\n    ))}\n  </Col>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst IconName = z.enum([\n  \"analytics\",\n  \"atom\",\n  \"bolt\",\n  \"book-open\",\n  \"book-closed\",\n  \"calendar\",\n  \"chart\",\n  \"check\",\n  \"check-circle\",\n  \"check-circle-filled\",\n  \"chevron-left\",\n  \"chevron-right\",\n  \"circle-question\",\n  \"compass\",\n  \"cube\",\n  \"document\",\n  \"dots-horizontal\",\n  \"empty-circle\",\n  \"globe\",\n  \"keys\",\n  \"lab\",\n  \"images\",\n  \"info\",\n  \"lifesaver\",\n  \"lightbulb\",\n  \"mail\",\n  \"map-pin\",\n  \"maps\",\n  \"name\",\n  \"notebook\",\n  \"notebook-pencil\",\n  \"page-blank\",\n  \"phone\",\n  \"plus\",\n  \"profile\",\n  \"profile-card\",\n  \"star\",\n  \"star-filled\",\n  \"search\",\n  \"sparkle\",\n  \"sparkle-double\",\n  \"square-code\",\n  \"square-image\",\n  \"square-text\",\n  \"suitcase\",\n  \"settings-slider\",\n  \"user\",\n  \"write\",\n  \"write-alt\",\n  \"write-alt2\",\n  \"reload\",\n  \"play\",\n  \"mobile\",\n  \"desktop\",\n  \"external-link\",\n])\n\nconst Device = z.strictObject({\n  id: z.string(),\n  icon: IconName,\n  name: z.string(),\n  status: z.string(),\n  os: z.string(),\n  version: z.string(),\n})\n\nconst WidgetState = z.strictObject({\n  devices: z.array(Device),\n})\n\nexport default WidgetState",
+        "state": {
+          "devices": [
+            {
+              "id": "device-001",
+              "icon": "mobile",
+              "name": "iPhone 15 Pro",
+              "status": "Online",
+              "os": "iOS",
+              "version": "17.5"
+            },
+            {
+              "id": "device-002",
+              "icon": "desktop",
+              "name": "MacBook Pro 16\"",
+              "status": "Online",
+              "os": "macOS",
+              "version": "14.6"
+            },
+            {
+              "id": "device-003",
+              "icon": "phone",
+              "name": "Samsung Galaxy S24 Ultra",
+              "status": "Idle",
+              "os": "Android",
+              "version": "14"
+            },
+            {
+              "id": "device-004",
+              "icon": "desktop",
+              "name": "Dell XPS 13",
+              "status": "Offline",
+              "os": "Windows",
+              "version": "11 23H2"
+            },
+            {
+              "id": "device-005",
+              "icon": "cube",
+              "name": "iPad Air 5th Gen",
+              "status": "Online",
+              "os": "iPadOS",
+              "version": "17.5"
+            },
+            {
+              "id": "device-006",
+              "icon": "globe",
+              "name": "Google Pixel Tablet",
+              "status": "Idle",
+              "os": "Android",
+              "version": "14"
+            }
+          ]
+        }
+      }
+      USER MESSAGE "a dialog asking user to enable notifications"
+      GENERATED JSON
+      {
+        "name": "Enable Notifications Dialog",
+        "view": "<Card>\n  <Col align=\"center\" gap={4} padding={4}>\n    <Box background=\"green-400\" radius=\"full\" padding={3}>\n      <Icon name=\"check\" size=\"3xl\" color=\"white\" />\n    </Box>\n    <Col align=\"center\" gap={1}>\n      <Title value={title} />\n      <Text value={description} color=\"secondary\" />\n    </Col>\n  </Col>\n\n  <Row>\n    <Button\n      label=\"Yes\"\n      block\n      onClickAction={{\n        type: \"notification.settings\",\n        payload: { enable: true },\n      }}\n    />\n    <Button\n      label=\"No\"\n      block\n      variant=\"outline\"\n      onClickAction={{\n        type: \"notification.settings\",\n        payload: { enable: true },\n      }}\n    />\n  </Row>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst WidgetState = z.strictObject({\n  title: z.string(),\n  description: z.string(),\n})\n\nexport default WidgetState",
+        "state": {
+          "title": "Enable Notifications?",
+          "description": "Stay updated with important alerts, reminders, and account activities. We won’t send unnecessary spam—you can manage preferences anytime in settings."
+        }
+      }
+      USER MESSAGE "sorftware purchase confrimation for ChatGPT Business. Include purpose, start date, end date, volume, and purchase frequency."
+      GENERATED JSON
+      {
+        "name": "ChatGPT Business Purchase Confirmation",
+        "view": "<Card\n  size=\"sm\"\n  padding={0}\n  confirm={{ label: \"Confirm\", action: { type: \"request.submit\" } }}\n  cancel={{ label: \"Discard\", action: { type: \"request.discard\" } }}\n>\n  <Row align=\"center\" padding={{ x: 4, top: 4, bottom: 1 }}>\n    <Title value=\"Software purchase\" size=\"sm\" />\n  </Row>\n  <Col padding={{ left: 4, right: 2 }}>\n    <Row padding={{ right: 2 }}>\n      <Text value=\"What is it for?\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <Box padding={1.1}>\n        <Text\n          value={productName}\n          textAlign=\"end\"\n          width=\"200px\"\n          editable={{\n            name: \"purchase.purpose\",\n            required: true,\n            placeholder: \"Vendor or tool\",\n          }}\n        />\n      </Box>\n    </Row>\n    <Row>\n      <Text value=\"Start date\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <DatePicker name=\"purchase.start\" defaultValue={startDate} align=\"end\" variant=\"ghost\" />\n    </Row>\n    <Row>\n      <Text value=\"End date\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <DatePicker name=\"purchase.end\" defaultValue={endDate} align=\"end\" variant=\"ghost\" />\n    </Row>\n    <Row>\n      <Text value=\"Volume\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <Select\n        name=\"purchase.volume\"\n        options={volumeOptions}\n        defaultValue={defaultVolume}\n        variant=\"ghost\"\n      />\n    </Row>\n    <Row>\n      <Text value=\"Frequency\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <Select\n        name=\"purchase.frequency\"\n        options={frequencyOptions}\n        defaultValue={defaultFrequency}\n        variant=\"ghost\"\n      />\n    </Row>\n  </Col>\n  <Row\n    padding={{ y: 4, left: 4, right: 5 }}\n    background=\"surface-elevated-secondary\"\n    border={{ top: { size: 1 } }}\n  >\n    <Text value=\"Total amount\" size=\"sm\" />\n    <Spacer />\n    <Text value={totalAmount} weight=\"semibold\" size=\"sm\" />\n  </Row>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst SelectOption = z.strictObject({\n  label: z.string(),\n  value: z.string(),\n  disabled: z.boolean().optional(),\n})\n\nconst WidgetState = z.strictObject({\n  productName: z.string(),\n  startDate: z.string(),\n  endDate: z.string(),\n  volumeOptions: z.array(SelectOption),\n  defaultVolume: z.string(),\n  frequencyOptions: z.array(SelectOption),\n  defaultFrequency: z.string(),\n  totalAmount: z.string(),\n})\n\nexport default WidgetState",
+        "state": {
+          "productName": "ChatGPT Business - Team Collaboration & Workflow Automation",
+          "startDate": "2025-01-01",
+          "endDate": "2025-12-31",
+          "volumeOptions": [
+            { "label": "10 Users", "value": "10" },
+            { "label": "25 Users", "value": "25" },
+            { "label": "50 Users", "value": "50" },
+            { "label": "100 Users", "value": "100" },
+            { "label": "Custom Volume", "value": "custom" }
+          ],
+          "defaultVolume": "25",
+          "frequencyOptions": [
+            { "label": "Annual (Save 20%)", "value": "annual" },
+            { "label": "Quarterly", "value": "quarterly" },
+            { "label": "Monthly", "value": "monthly" }
+          ],
+          "defaultFrequency": "annual",
+          "totalAmount": "$1,200.00/year"
+        }
+      }
+      USER MESSAGE "purchase confirmation for a $20 blue folding chair from OpenAI"
+      GENERATED JSON
+      {
+        "name": "OpenAI Blue Folding Chair Purchase Confirmation",
+        "view": "<Card\n  size=\"sm\"\n  padding={0}\n  confirm={{ label: \"Confirm\", action: { type: \"request.submit\" } }}\n  cancel={{ label: \"Discard\", action: { type: \"request.discard\" } }}\n>\n  <Row align=\"center\" padding={{ x: 4, top: 4, bottom: 1 }}>\n    <Title value=\"Software purchase\" size=\"sm\" />\n  </Row>\n  <Col padding={{ left: 4, right: 2 }}>\n    <Row padding={{ right: 2 }}>\n      <Text value=\"What is it for?\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <Box padding={1.1}>\n        <Text\n          value={productName}\n          textAlign=\"end\"\n          width=\"200px\"\n          editable={{\n            name: \"purchase.purpose\",\n            required: true,\n            placeholder: \"Vendor or tool\",\n          }}\n        />\n      </Box>\n    </Row>\n    <Row>\n      <Text value=\"Start date\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <DatePicker name=\"purchase.start\" defaultValue={startDate} align=\"end\" variant=\"ghost\" />\n    </Row>\n    <Row>\n      <Text value=\"End date\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <DatePicker name=\"purchase.end\" defaultValue={endDate} align=\"end\" variant=\"ghost\" />\n    </Row>\n    <Row>\n      <Text value=\"Volume\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <Select\n        name=\"purchase.volume\"\n        options={volumeOptions}\n        defaultValue={defaultVolume}\n        variant=\"ghost\"\n      />\n    </Row>\n    <Row>\n      <Text value=\"Frequency\" size=\"sm\" color=\"secondary\" />\n      <Spacer />\n      <Select\n        name=\"purchase.frequency\"\n        options={frequencyOptions}\n        defaultValue={defaultFrequency}\n        variant=\"ghost\"\n      />\n    </Row>\n  </Col>\n  <Row\n    padding={{ y: 4, left: 4, right: 5 }}\n    background=\"surface-elevated-secondary\"\n    border={{ top: { size: 1 } }}\n  >\n    <Text value=\"Total amount\" size=\"sm\" />\n    <Spacer />\n    <Box></Box>\n    <Text value={totalAmount} weight=\"semibold\" size=\"sm\" />\n  </Row>\n</Card>",
+        "schema": "import { z } from \"zod\"\n\nconst SelectOption = z.strictObject({\n  label: z.string(),\n  value: z.string(),\n  disabled: z.boolean().optional(),\n})\n\nconst WidgetState = z.strictObject({\n  productName: z.string(),\n  startDate: z.string(),\n  endDate: z.string(),\n  volumeOptions: z.array(SelectOption),\n  defaultVolume: z.string(),\n  frequencyOptions: z.array(SelectOption),\n  defaultFrequency: z.string(),\n  totalAmount: z.string(),\n})\n\nexport default WidgetState",
+        "state": {
+          "productName": "Blue Folding Chair (OpenAI Merchandise)",
+          "startDate": "2025-12-05",
+          "endDate": "2026-12-05",
+          "volumeOptions": [
+            { "label": "1 Chair", "value": "1" },
+            { "label": "2 Chairs", "value": "2" },
+            { "label": "3 Chairs", "value": "3" },
+            { "label": "5 Chairs", "value": "5" },
+            { "label": "10 Chairs", "value": "10" }
+          ],
+          "defaultVolume": "1",
+          "frequencyOptions": [
+            { "label": "One-Time Purchase", "value": "one-time" }
+          ],
+          "defaultFrequency": "one-time",
+          "totalAmount": "$20.00"
+        }
+      }
+      Component Reference
+      export type WidgetRoot = Card | ListView | Basic
+      export type WidgetComponent =
+        | Text
+        | Title
+        | Caption
+        | Badge
+        | Markdown
+        | ListViewItem
+        | Box
+        | Row
+        | Col
+        | Divider
+        | Icon
+        | Image
+        | Button
+        | Checkbox
+        | Chart
+        | Spacer
+        | Select
+        | DatePicker
+        | Form
+        | Input
+        | Label
+        | RadioGroup
+        | Textarea
+        | Transition
+      // Containers
+      type Basic = React.FC<BasicProps>
+      type BasicProps = Pick<BoxProps, "gap" | "padding" | "align" | "justify" | "direction"> & {
+        /** Children to render inside this root. Can include WidgetComponents or nested WidgetRoots. */
+        children: React.ReactNode
+        /** Force light or dark theme for this subtree. */
+        theme?: "light" | "dark"
+      }
+      type Card = React.FC<CardProps>
+      type CardProps = {
+        /** Child components rendered inside the card. Must be WidgetComponents */
+        children: React.ReactNode
+        /**
+         * Treat the card as an HTML form; enabling the card's `confirm` and `cancel` actions to capture user-entered form data in their payloads.
+         *
+         * @default false
+         */
+        asForm?: boolean
+        /**
+         * Background color; accepts background color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Valid tokens: `surface` `surface-secondary` `surface-tertiary` `surface-elevated` `surface-elevated-secondary`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * @default "surface-elevated"
+         */
+        background?: string | ThemeColor
+        /**
+         * Visual size of the card.
+         *
+         * | sm    | md    | lg    | full |
+         * | ----- | ----- | ----- | ---- |
+         * | 360px | 440px | 560px | 100% |
+         *
+         * @default "sm"
+         */
+        size?: "sm" | "md" | "lg" | "full"
+        /**
+         * Inner spacing of the card; accepts a spacing unit, CSS string, or padding object.
+         *
+         * @default 4
+         */
+        padding?: number | string | Padding
+        /** Optional status header displayed above the card. */
+        status?: WidgetStatus
+        /**
+         * Collapse card body; useful after the card's main action has been completed.
+         * The user can still expand the card to view the contents.
+         *
+         * @default false
+         */
+        collapsed?: boolean
+        /** Confirmation action button shown in the card footer. */
+        confirm?: {
+          /** Text inside the confirm button */
+          label: string
+          /** Declarative action dispatched when the confirm button is clicked */
+          action: ActionConfig
+        }
+        /** Cancel action button shown in the card footer. */
+        cancel?: {
+          /** Text inside the confirm button */
+          label: string
+          /** Declarative action dispatched when the confirm button is clicked */
+          action: ActionConfig
+        }
+        /** Force light or dark theme for this subtree. */
+        theme?: "light" | "dark"
+      }
+      type ListView = React.FC<ListViewProps>
+      type ListViewProps = {
+        /** Items to render in the list.
+         *
+         * **Important:** All direct children must be ListViewItem components.
+         */
+        children: React.ReactNode
+        /**
+         * Max number of items to show before a "Show more" control.
+         *
+         * @default "auto"
+         */
+        limit?: number | "auto"
+        /** Optional status header displayed above the list. */
+        status?: WidgetStatus
+        /** Force light or dark theme for this subtree. */
+        theme?: "light" | "dark"
+      }
+      type ListViewItem = React.FC<ListViewItemProps>
+      type ListViewItemProps = {
+        /** Content for the list item. Must be WidgetComponents */
+        children: React.ReactNode
+        /** Optional action triggered when the list item is clicked. */
+        onClickAction?: ActionConfig
+        /** Gap between children within the list item; accepts a spacing unit or a CSS string. */
+        gap?: number | string
+        /**
+         *  Y-axis alignment for content within the list item.
+         *
+         *  @default "center"
+         */
+        align?: Alignment
+      }
+      // Layout Components
+      type Box = React.FC<BoxProps>
+      type BoxProps = BlockProps & {
+        /** Child components to render inside the container. Must be WidgetComponents  */
+        children?: React.ReactNode
+        /**
+         * Flex direction for content within this container.
+         *
+         * @default "col"
+         */
+        direction?: "row" | "col"
+        /** Cross-axis alignment of children. */
+        align?: Alignment
+        /** Main-axis distribution of children. */
+        justify?: Justification
+        /** Wrap behavior for flex items. */
+        wrap?: "nowrap" | "wrap" | "wrap-reverse"
+        /** Flex growth/shrink factor. */
+        flex?: number | string
+        /** Gap between direct children; accepts a spacing unit or a CSS string. */
+        gap?: number | string
+        /** Inner padding; accepts a spacing unit, a CSS string, or a padding object. */
+        padding?: number | string | Padding
+        /** Border applied to the container; accepts a numeric pixel value or a border object. */
+        border?: number | Border | Borders
+        /**
+         * Background color; accepts surface color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Surface color tokens: `surface` `surface-secondary` `surface-tertiary` `surface-elevated` `surface-elevated-secondary`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         */
+        background?: string | ThemeColor
+      }
+      type Row = React.FC<RowProps>
+      type RowProps = Omit<BoxProps, "direction">
+      type Col = React.FC<ColProps>
+      type ColProps = Omit<BoxProps, "direction">
+      type Form = React.FC<FormProps>
+      type FormProps = BoxProps & {
+        /** Action dispatched when the form is submitted. */
+        onSubmitAction?: ActionConfig
+      }
+      type Spacer = React.FC<SpacerProps>
+      type SpacerProps = {
+        /**
+         * Minimum size the spacer should occupy along the flex direction; accepts a numeric pixel value or a CSS string.
+         *
+         * @default "auto"
+         */
+        minSize?: number | string
+      }
+      type Divider = React.FC<DividerProps>
+      type DividerProps = {
+        /**
+         * Color of the divider; accepts border color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Valid tokens: `default` `subtle` `strong`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * @default "default"
+         */
+        color?: string | ThemeColor
+        /**
+         * Thickness of the divider line; accepts a numeric pixel value or a CSS string.
+         *
+         * @default 1
+         */
+        size?: number | string
+        /**
+         * Outer spacing applied above and below the divider; accepts a spacing unit or a CSS string.
+         *
+         * By default, the divider will space itself dynamically based on its siblings' default spacings.
+         */
+        spacing?: number | string
+        /**
+         * Flush the divider to the edge of its container, removing surrounding padding.
+         *
+         * @default false
+         */
+        flush?: boolean
+      }
+      /**
+       * Used to animate layout changes when conditionally rendering components, or when swapping out different components.
+       *
+       * **Important:** When swapping between different children, each child should have a distinct `key`.
+       */
+      type Transition = React.FC<TransitionProps>
+      type TransitionProps = {
+        /** The child component to animate layout changes for. */
+        children: WidgetComponent
+      }
+      // Text Components
+      type Title = React.FC<TitleProps>
+      type TitleProps = {
+        /**
+         * Size of the title text; accepts a title size token.
+         *
+         * @default "md"
+         */
+        size?: TitleSize
+        /**
+         * Font weight; accepts a font weight token.
+         *
+         * @default "medium"
+         */
+        weight?: "normal" | "medium" | "semibold" | "bold"
+        /**
+         * Text color; accepts text color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Text color tokens: `prose` `primary` `emphasis` `secondary` `tertiary` `success` `warning` `danger`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * @default "prose"
+         */
+        color?: string | ThemeColor
+      } & BaseTextProps
+      type Caption = React.FC<CaptionProps>
+      type CaptionProps = {
+        /**
+         * Size of the caption text; accepts a caption size token.
+         *
+         * @default "md"
+         */
+        size?: CaptionSize
+        /**
+         * Font weight; accepts a font weight token.
+         *
+         * @default "normal"
+         */
+        weight?: "normal" | "medium" | "semibold" | "bold"
+        /**
+         * Text color; accepts text color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Text color tokens: `prose` `primary` `emphasis` `secondary` `tertiary` `success` `warning` `danger`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * @default "secondary"
+         */
+        color?: string | ThemeColor
+      } & BaseTextProps
+      type Text = React.FC<TextProps>
+      type TextProps = {
+        /**
+         * Size of the text; accepts a text size token.
+         *
+         * @default "md"
+         */
+        size?: TextSize
+        /**
+         * Font weight; accepts a font weight token.
+         *
+         * @default "normal"
+         */
+        weight?: "normal" | "medium" | "semibold" | "bold"
+        /**
+         * Enables streaming-friendly transitions for incremental updates.
+         *
+         * **Important:** Once incremental updates are complete, this should be set to `false`.
+         *
+         * **Note:** Streaming animations are not currently implemented for basic text components, but we plan to add them in the future.
+         * This prop is here as a way to opt-in to streaming animations for Text components once they are implemented.
+         *
+         * @default false
+         */
+        streaming?: boolean
+        /** Render text in italic style. */
+        italic?: boolean
+        /** Render text with a line-through decoration. */
+        lineThrough?: boolean
+        /** Constrain the text container width; accepts a numeric pixel value or a CSS string. */
+        width?: number | string
+        /** Forces the text container to reserve space for a minimum number of lines. */
+        minLines?: number
+        /**
+         * Enable inline editing for this text node.
+         *
+         * @default false
+         */
+        editable?:
+          | false
+          | {
+              /**
+               * The name of the form control field.
+               * When the form is submitted, the value of this field will be included in the form's `onSubmitAction` payload.
+               *
+               * **Note:** Dot-separated paths are supported. e.g. `"myData.myFieldName"` → `payload.myData.myFieldName`
+               */
+              name: string
+              /** Placeholder text for the editable input. */
+              placeholder?: string
+              /**
+               * Autofocus the editable input when it appears.
+               * @default false
+               */
+              autoFocus?: boolean
+              /**
+               * Select all text on focus.
+               * @default false
+               */
+              autoSelect?: boolean
+              /** Native autocomplete hint for the input. */
+              autoComplete?: string
+              /**
+               * Allow browser password/autofill extensions.
+               * @default false
+               */
+              allowAutofillExtensions?: boolean
+              /** Regex pattern for input validation. */
+              pattern?: string
+              /**
+               * Mark the editable input as required.
+               * @default false
+               */
+              required?: boolean
+            }
+      } & BaseTextProps
+      type Markdown = React.FC<MarkdownProps>
+      type MarkdownProps = {
+        /** Markdown source string to render. */
+        value: string
+        /**
+         * Applies streaming-friendly transitions for incremental updates.
+         *
+         * **Important:** Once incremental updates are complete, this should be set to `false`.
+         *
+         * @default false
+         */
+        streaming?: boolean
+      }
+      // Content Components
+      type Badge = React.FC<BadgeProps>
+      type BadgeProps = {
+        /** Text to display inside the badge. */
+        label: string
+        /**
+         * Color of the badge; accepts a badge color token.
+         * @default "secondary"
+         */
+        color?: "secondary" | "success" | "danger" | "warning" | "info" | "discovery"
+        /**
+         * Visual style of the badge.
+         * @default "soft"
+         */
+        variant?: "solid" | "soft" | "outline"
+        /**
+         * Size of the badge.
+         * @default "sm"
+         */
+        size?: "sm" | "md" | "lg"
+        /**
+         * Determines if the badge should be a fully rounded pill shape.
+         * @default true
+         */
+        pill?: boolean
+      }
+      type Icon = React.FC<IconProps>
+      type IconProps = {
+        /** Name of the icon to display. */
+        name: WidgetIcon
+        /**
+         * Icon color; accepts a text color token, a primitive color token, aCSS color string, or a theme-aware `{ light, dark }`.
+         *
+         * Text color tokens: `prose` `primary` `emphasis` `secondary` `tertiary` `success` `warning` `danger`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * @default "prose"
+         */
+        color?: string | ThemeColor
+        /**
+         * Size of the icon; accepts an icon size token.
+         * @default "md"
+         */
+        size?: IconSize
+      }
+      type Image = React.FC<ImageProps>
+      type ImageProps = {
+        /** Image URL source. */
+        src: string
+        /** Alternate text for accessibility. */
+        alt?: string
+        /**
+         * Draw a subtle frame around the image.
+         *
+         * @default false
+         */
+        frame?: boolean
+        /**
+         * How the image should fit within the container.
+         *
+         * @default "cover"
+         */
+        fit?: "cover" | "contain" | "fill" | "scale-down" | "none"
+        /**
+         * Focal position of the image within the container.
+         *
+         * @default "center"
+         */
+        position?:
+          | "top left"
+          | "top"
+          | "top right"
+          | "left"
+          | "center"
+          | "right"
+          | "bottom left"
+          | "bottom"
+          | "bottom right"
+        /**
+         * Flush the image to the edge of its container, removing surrounding padding.
+         *
+         * @default false
+         */
+        flush?: boolean
+      } & BlockProps
+      type Button = React.FC<ButtonProps>
+      type ButtonProps = {
+        /**
+         * Configure the button as a submit button for the nearest form.
+         * @default false
+         */
+        submit?: boolean
+        /** Text to display inside the button. */
+        label?: string
+        /** Action dispatched on click. */
+        onClickAction?: ActionConfig
+        /** Icon shown before the label. Can be used without a label to create an icon-only button. */
+        iconStart?: WidgetIcon
+        /** Optional icon shown after the label. */
+        iconEnd?: WidgetIcon
+        /** Convenience preset for button style. */
+        style?: "primary" | "secondary"
+        /* Controls the size of icons within the button, defaults to value from `size`. */
+        iconSize?: "sm" | "md" | "lg" | "xl" | "2xl"
+        /**
+         * Color of the button; accepts a button color token.
+         * @default "primary"
+         */
+        color?:
+          | "primary"
+          | "secondary"
+          | "info"
+          | "discovery"
+          | "success"
+          | "caution"
+          | "warning"
+          | "danger"
+        /**
+         * Visual variant of the button; accepts a control variant token.
+         *
+         * @default "solid"
+         */
+        variant?: ControlVariant
+        /**
+         * Controls the overall size of the button; maps to the following height values:
+         *
+         * | 3xs     | 2xs     | xs      | sm      | md      | lg      | xl      | 2xl     | 3xl     |
+         * | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- |
+         * | `22px`  | `24px`  | `26px`  | `28px`  | `32px`  | `36px`  | `40px`  | `44px`  | `48px`  |
+         *
+         * @default "lg"
+         */
+        size?: ControlSize
+        /**
+         * Determines if the button should be a fully rounded pill shape.
+         * @default true
+         */
+        pill?: boolean
+        /**
+         * Determines if the button should have matching width and height, based on the `size`.
+         * @default false
+         */
+        uniform?: boolean
+        /**
+         * Extends select to 100% of available width.
+         * @default false
+         */
+        block?: boolean
+        /**
+         * Disables interactions and applies disabled styles.
+         * @default false
+         */
+        disabled?: boolean
+      }
+      // Form Controls
+      type Input = React.FC<InputProps>
+      type InputProps = {
+        /**
+         * The name of the form control field.
+         * When the form is submitted, the value of this field will be included in the form's `onSubmitAction` payload.
+         *
+         * **Note:** Dot-separated paths are supported. e.g. `"myData.myFieldName"` → `payload.myData.myFieldName`
+         */
+        name: string
+        /**
+         * Native input type.
+         * @default "text"
+         */
+        inputType?: "number" | "email" | "text" | "password" | "tel" | "url"
+        /** Initial value of the input. */
+        defaultValue?: string
+        /**
+         * Visual style of the input.
+         * @default "outline"
+         */
+        variant?: "soft" | "outline"
+        /**
+         * Controls the size of the input
+         *
+         * | 3xs     | 2xs     | xs      | sm      | md      | lg      | xl      | 2xl     | 3xl     |
+         * | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- |
+         * | `22px`  | `24px`  | `26px`  | `28px`  | `32px`  | `36px`  | `40px`  | `44px`  | `48px`  |
+         *
+         * @default md
+         */
+        size?: ControlSize
+        /**
+         * Controls gutter on the edges of the input, defaults to value from `size`.
+         *
+         * | 2xs    | xs     | sm     | md     | lg     | xl     |
+         * | ------ | ------ | ------ | ------ | ------ | ------ |
+         * | `6px`  | `8px`  | `10px` | `12px` | `14px` | `16px` |
+         */
+        gutterSize?: "2xs" | "xs" | "sm" | "md" | "lg" | "xl"
+        /**
+         * Mark the input as required for form submission.
+         * @default false
+         */
+        required?: boolean
+        /** Regex pattern for input validation. */
+        pattern?: string
+        /** Placeholder text shown when empty. */
+        placeholder?: string
+        /** Allow password managers / autofill extensions to appear.
+         *
+         * @default inputType == "password"
+         */
+        allowAutofillExtensions?: boolean
+        /**
+         * Select all contents of the input when it mounts.
+         * @default false
+         */
+        autoSelect?: boolean
+        /**
+         * Autofocus the input when it mounts.
+         * @default false
+         */
+        autoFocus?: boolean
+        /**
+         * Disable interactions and apply disabled styles.
+         * @default false
+         */
+        disabled?: boolean
+        /**
+         * Determines if the input should be a fully rounded pill shape.
+         * @default false
+         */
+        pill?: boolean
+      }
+      type Textarea = React.FC<TextareaProps>
+      type TextareaProps = {
+        /**
+         * The name of the form control field.
+         * When the form is submitted, the value of this field will be included in the form's `onSubmitAction` payload.
+         *
+         * **Note:** Dot-separated paths are supported. e.g. `"myData.myFieldName"` → `payload.myData.myFieldName`
+         */
+        name: string
+        /** Initial value of the textarea. */
+        defaultValue?: string
+        /**
+         * Mark the textarea as required for form submission.
+         * @default false
+         */
+        required?: boolean
+        /** Placeholder text shown when empty. */
+        placeholder?: string
+        /**
+         * Select all contents of the textarea when it mounts.
+         * @default false
+         */
+        autoSelect?: boolean
+        /**
+         * Autofocus the textarea when it mounts.
+         * @default false
+         */
+        autoFocus?: boolean
+        /**
+         * Disable interactions and apply disabled styles.
+         * @default false
+         */
+        disabled?: boolean
+        /**
+         * Visual style of the textarea.
+         * @default "outline"
+         */
+        variant?: "soft" | "outline"
+        /**
+         * Controls the size of the textarea
+         *
+         * | 3xs     | 2xs     | xs      | sm      | md      | lg      | xl      | 2xl     | 3xl     |
+         * | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- |
+         * | `22px`  | `24px`  | `26px`  | `28px`  | `32px`  | `36px`  | `40px`  | `44px`  | `48px`  |
+         *
+         * @default md
+         */
+        size?: ControlSize
+        /**
+         * Controls gutter on the edges of the textarea, defaults to value from `size`.
+         *
+         * | 2xs    | xs     | sm     | md     | lg     | xl     |
+         * | ------ | ------ | ------ | ------ | ------ | ------ |
+         * | `6px`  | `8px`  | `10px` | `12px` | `14px` | `16px` |
+         */
+        gutterSize?: "2xs" | "xs" | "sm" | "md" | "lg" | "xl"
+        /**
+         * Initial number of visible rows.
+         * @default 3
+         */
+        rows?: number
+        /**
+         * Automatically grow/shrink to fit content.
+         * @default false
+         */
+        autoResize?: boolean
+        /**
+         * Maximum number of rows when auto-resizing.
+         *
+         * @default Math.max(rows, 10)
+         */
+        maxRows?: number
+        /**
+         * Allow password managers / autofill extensions to appear.
+         * @default false
+         */
+        allowAutofillExtensions?: boolean
+      }
+      type Select = React.FC<SelectProps>
+      type SelectProps = {
+        /**
+         * The name of the form control field.
+         * When the form is submitted, the value of this field will be included in the form's `onSubmitAction` payload.
+         *
+         * **Note:** Dot-separated paths are supported. e.g. `"myData.myFieldName"` → `payload.myData.myFieldName`
+         */
+        name: string
+        /** List of selectable options. */
+        options: {
+          value: string
+          label: string
+          /**
+           * Disable the option.
+           * @default false
+           */
+          disabled?: boolean
+          /** Displayed as secondary text below the option `label`. */
+          description?: string
+        }[]
+        /** Action dispatched when the value changes. */
+        onChangeAction?: ActionConfig
+        /** Placeholder text shown when no value is selected. */
+        placeholder?: string
+        /** Initial value of the select. */
+        defaultValue?: string
+        /**
+         * Visual style of the select.
+         * @default "outline"
+         */
+        variant?: ControlVariant
+        /**
+         * Controls the size of the textarea
+         *
+         * | 3xs     | 2xs     | xs      | sm      | md      | lg      | xl      | 2xl     | 3xl     |
+         * | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- |
+         * | `22px`  | `24px`  | `26px`  | `28px`  | `32px`  | `36px`  | `40px`  | `44px`  | `48px`  |
+         *
+         * @default md
+         */
+        size?: ControlSize
+        /**
+         * Determines if the select should be a fully rounded pill shape.
+         * @default false
+         */
+        pill?: boolean
+        /**
+         * Extends select to 100% of available width.
+         * @default false
+         */
+        block?: boolean
+        /**
+         * Show a clear control to unset the value.
+         * @default false
+         */
+        clearable?: boolean
+        /**
+         * Disable interactions and apply disabled styles.
+         * @default false
+         */
+        disabled?: boolean
+      }
+      type DatePicker = React.FC<DatePickerProps>
+      type DatePickerProps = {
+        /**
+         * The name of the form control field.
+         * When the form is submitted, the value of this field will be included in the form's `onSubmitAction` payload.
+         *
+         * **Note:** Dot-separated paths are supported. e.g. `"myData.myFieldName"` → `payload.myData.myFieldName`
+         */
+        name: string
+        /** Action dispatched when the date value changes. */
+        onChangeAction?: ActionConfig
+        /** Placeholder text shown when no date is selected. */
+        placeholder?: string
+        /** Initial ISO date string (e.g., 2024-01-31). */
+        defaultValue?: string
+        /** Earliest selectable ISO date (inclusive). */
+        min?: string
+        /** Latest selectable ISO date (inclusive). */
+        max?: string
+        /**
+         * Visual variant of the datepicker control.
+         * @default "outline"
+         */
+        variant?: ControlVariant
+        /**
+         * Controls the size of the textarea
+         *
+         * | 3xs     | 2xs     | xs      | sm      | md      | lg      | xl      | 2xl     | 3xl     |
+         * | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- | ------- |
+         * | `22px`  | `24px`  | `26px`  | `28px`  | `32px`  | `36px`  | `40px`  | `44px`  | `48px`  |
+         *
+         * @default md
+         */
+        size?: ControlSize
+        /** Preferred side to render the calendar. */
+        side?: "top" | "bottom" | "left" | "right"
+        /**
+         * Preferred alignment of the calendar relative to the datepicker control.
+         * @default center
+         */
+        align?: "start" | "center" | "end"
+        /**
+         * Determines if the datepicker should be a fully rounded pill shape.
+         * @default false
+         */
+        pill?: boolean
+        /**
+         * Extends datepicker to 100% of available width.
+         * @default false
+         */
+        block?: boolean
+        /**
+         * Show a clear control to unset the value.
+         * @default false
+         */
+        clearable?: boolean
+        /**
+         * Disable interactions and apply disabled styles.
+         * @default false
+         */
+        disabled?: boolean
+      }
+      type Checkbox = React.FC<CheckboxProps>
+      type CheckboxProps = {
+        /**
+         * The name of the form control field.
+         * When the form is submitted, the value of this field will be included in the form's `onSubmitAction` payload.
+         *
+         * **Note:** Dot-separated paths are supported. e.g. `"myData.myFieldName"` → `payload.myData.myFieldName`
+         */
+        name: string
+        /** Optional label text rendered next to the checkbox. */
+        label?: string
+        /**
+         * The initial checked state of the checkbox.
+         * @default false
+         */
+        defaultChecked?: boolean
+        /** Action dispatched when the checked state changes. */
+        onChangeAction?: ActionConfig
+        /**
+         * Disable interactions and apply disabled styles.
+         * @default false
+         */
+        disabled?: boolean
+        /**
+         * Mark the checkbox as required for form submission.
+         * @default false
+         */
+        required?: boolean
+      }
+      type RadioGroup = React.FC<RadioGroupProps>
+      type RadioGroupProps = {
+        /**
+         * The name of the form control field.
+         * When the form is submitted, the value of this field will be included in the form's `onSubmitAction` payload.
+         *
+         * **Note:** Dot-separated paths are supported. e.g. `"myData.myFieldName"` → `payload.myData.myFieldName`
+         */
+        name: string
+        /** Array of options to render as radio items. */
+        options?: {
+          label: string
+          value: string
+          /**
+           * Disables a specific radio option.
+           * @default false
+           */
+          disabled?: boolean
+        }[]
+        /** Accessible label for the radio group; falls back to `name`. */
+        ariaLabel?: string
+        /** Action dispatched when the selected value changes. */
+        onChangeAction?: ActionConfig
+        /** Initial selected value of the radio group. */
+        defaultValue?: string
+        /**
+         * Layout direction of the radio items.
+         * @default "row"
+         */
+        direction?: "row" | "col"
+        /**
+         * Disable interactions and apply disabled styles for the entire group.
+         * @default false
+         */
+        disabled?: boolean
+        /**
+         * Mark the group as required for form submission.
+         * @default false
+         */
+        required?: boolean
+      }
+      type Label = React.FC<LabelProps>
+      type LabelProps = {
+        /** Text content of the label. */
+        value: string
+        /** Name of the field this label describes. */
+        fieldName: string
+        /**
+         * Size of the label text; accepts a text size token.
+         * @default "sm"
+         */
+        size?: TextSize
+        /**
+         * Font weight; accepts a font weight token.
+         * @default "medium"
+         */
+        weight?: "normal" | "medium" | "semibold" | "bold"
+        /**
+         * Horizontal text alignment.
+         * @default "start"
+         */
+        textAlign?: TextAlign
+        /**
+         * Text color; accepts a text color token, a primitive color token, aCSS color string, or a theme-aware `{ light, dark }`.
+         *
+         * Text color tokens: `prose` `primary` `emphasis` `secondary` `tertiary` `success` `warning` `danger`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * @default "secondary"
+         */
+        color?: string | ThemeColor
+      }
+      type Chart = React.FC<ChartProps>
+      type ChartProps = {
+        /** Tabular dataset; each object represents a data row.
+         *
+         * @example
+         * [
+         *   { date: "2025-01-01", Desktop: 100, Mobile: 200 },
+         *   { date: "2025-01-02", Desktop: 200, Mobile: 100 },
+         * ]
+         */
+        data: Record<string, number | string>[]
+        /**
+         * Series definitions describing how to read and render `data`.
+         *
+         * @example
+         * [
+         *   { type: "bar", dataKey: "Desktop" },
+         *   { type: "bar", dataKey: "Mobile" },
+         * ]
+         */
+        series: Series[]
+        /** X-axis configuration */
+        xAxis: XAxisConfig
+        /**
+         * Show a left y-axis with tick labels.
+         * @default false
+         */
+        showYAxis?: boolean
+        /**
+         * Display a legend describing the series.
+         * @default true
+         */
+        showLegend?: boolean
+        /**
+         * Display tooltip when hovering over a datapoint.
+         * @default true
+         */
+        showLegend?: boolean
+        /** Sets a specific gap size in px between bars in the same category. */
+        barGap?: number
+        /** Sets a specific gap size in px between bar categories. */
+        barCategoryGap?: number
+        /** Flex growth/shrink factor. */
+        flex?: number | string
+      } & Pick<
+        BlockProps,
+        | "height"
+        | "width"
+        | "size"
+        | "minSize"
+        | "maxSize"
+        | "maxHeight"
+        | "maxWidth"
+        | "minHeight"
+        | "minWidth"
+        | "aspectRatio"
+      >
+      // Shared types
+      type ThemeColor = {
+        /** Color to use when the theme is dark. */
+        dark: string
+        /** Color to use when the theme is light. */
+        light: string
+      }
+      type Padding = {
+        /** Top padding; accepts a spacing unit or CSS string. */
+        top?: number | string
+        /** Right padding; accepts a spacing unit or CSS string. */
+        right?: number | string
+        /** Bottom padding; accepts a spacing unit or CSS string. */
+        bottom?: number | string
+        /** Left padding; accepts a spacing unit or CSS string. */
+        left?: number | string
+        /** Horizontal padding; accepts a spacing unit or CSS string. */
+        x?: number | string
+        /** Vertical padding; accepts a spacing unit or CSS string. */
+        y?: number | string
+      }
+      type Margin = {
+        /** Top margin; accepts a spacing unit or CSS string. */
+        top?: number | string
+        /** Right margin; accepts a spacing unit or CSS string. */
+        right?: number | string
+        /** Bottom margin; accepts a spacing unit or CSS string. */
+        bottom?: number | string
+        /** Left margin; accepts a spacing unit or CSS string. */
+        left?: number | string
+        /** Horizontal margin; accepts a spacing unit or CSS string. */
+        x?: number | string
+        /** Vertical margin; accepts a spacing unit or CSS string. */
+        y?: number | string
+      }
+      type Border = {
+        /** Thickness of the border in px. */
+        size: number
+        /**
+         * Border color; accepts border color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Border color tokens: `default` `subtle` `strong`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * @default "default"
+         */
+        color?: string | ThemeColor
+        /**
+         * Border line style.
+         * @default "solid"
+         */
+        style?: "solid" | "dashed" | "dotted" | "double" | "groove" | "ridge" | "inset" | "outset"
+      }
+      /** Per-side border configuration with shorthands. */
+      type Borders = {
+        /** Top border or thickness in px. */
+        top?: number | Border
+        /** Right border or thickness in px. */
+        right?: number | Border
+        /** Bottom border or thickness in px. */
+        bottom?: number | Border
+        /** Left border or thickness in px. */
+        left?: number | Border
+        /** Horizontal borders or thickness in px. */
+        x?: number | Border
+        /** Vertical borders or thickness in px. */
+        y?: number | Border
+      }
+      /** Border radius token or CSS keyword/percentage. */
+      type RadiusValue =
+        | "2xs"
+        | "xs"
+        | "sm"
+        | "md"
+        | "lg"
+        | "xl"
+        | "2xl"
+        | "3xl"
+        | "4xl"
+        | "full"
+        | "100%"
+        | "none"
+      /** Cross-axis alignment in a flex layout. */
+      type Alignment = "start" | "center" | "end" | "baseline" | "stretch"
+      /** Main-axis distribution in a flex layout. */
+      type Justification = "start" | "center" | "end" | "between" | "around" | "evenly" | "stretch"
+      /** Visual variants shared by several controls. */
+      type ControlVariant = "solid" | "soft" | "outline" | "ghost"
+      /** Size scale shared by several controls. */
+      type ControlSize = "3xs" | "2xs" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl"
+      /** Horizontal text alignment. */
+      type TextAlign = "start" | "center" | "end"
+      /** Generic text size scale. */
+      type TextSize = "xs" | "sm" | "md" | "lg" | "xl"
+      /** Title size scale. */
+      type TitleSize = "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl"
+      /** Caption size scale. */
+      type CaptionSize = "sm" | "md" | "lg"
+      /** Icon size scale. */
+      type IconSize = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl"
+      /** Optional status header for containers like `Card` and `ListView`. */
+      type WidgetStatus =
+        | {
+            /** Status text to display. */
+            text: string
+            /** URL of a favicon to render at the start of the status. */
+            favicon?: string
+            /** Show a frame around the favicon for contrast. */
+            frame?: boolean
+          }
+        | {
+            /** Status text to display. */
+            text: string
+            /** Icon to render at the start of the status. */
+            icon?: WidgetIcon
+          }
+      /** Action to the server */
+      type ActionConfig = {
+        type: string
+        payload?: Record<string, unknown>
+        handler?: "server" | "client"
+        loadingBehavior?: "auto" | "none" | "self" | "container"
+      }
+      /** Common layout props for block-like components. */
+      type BlockProps = {
+        /** Explicit height; accepts a numeric pixel value or a CSS string. */
+        height?: number | string
+        /** Explicit width; accepts a numeric pixel value or a CSS string. */
+        width?: number | string
+        /** Shorthand to set both width and height; accepts a numeric pixel value or a CSS string. */
+        size?: number | string
+        /** Minimum height constraint; accepts a numeric pixel value or a CSS string. */
+        minHeight?: number | string
+        /** Minimum width constraint; accepts a numeric pixel value or a CSS string. */
+        minWidth?: number | string
+        /** Shorthand to set both minWidth and minHeight; accepts a numeric pixel value or a CSS string. */
+        minSize?: number | string
+        /** Maximum height constraint; accepts a numeric pixel value or a CSS string. */
+        maxHeight?: number | string
+        /** Maximum width constraint; accepts a numeric pixel value or a CSS string. */
+        maxWidth?: number | string
+        /** Shorthand to set both maxWidth and maxHeight; accepts a numeric pixel value or a CSS string. */
+        maxSize?: number | string
+        /** Aspect ratio of the box (e.g., 16/9); accepts a numeric value or a CSS string. */
+        aspectRatio?: number | string
+        /** Border radius; accepts a radius token. */
+        radius?: RadiusValue
+        /** Outer margin; accepts a spacing unit, a CSS string, or a margin object. */
+        margin?: number | string | Margin
+      }
+      /** Shared text props for Title, Text, and Caption. */
+      type BaseTextProps = {
+        /** Text content to display. */
+        value: string
+        /**
+         * Horizontal text alignment.
+         * @default "start"
+         */
+        textAlign?: TextAlign
+        /**
+         * Truncate overflow with ellipsis.
+         * @default false
+         */
+        truncate?: boolean
+        /** Limit text to a maximum number of lines (applies a line clamp). */
+        maxLines?: number
+      }
+      type XAxisConfig = {
+        /** Data key to use for the x-axis. Should be a key in each row of the `data` array. */
+        dataKey: string
+        /**
+         * Hide x-axis labels
+         * @default false
+         */
+        hide?: boolean
+        /**
+         * Map raw x values to custom label strings.
+         * @example
+         * {
+         *   "2025-01-01": "Jan 1",
+         *   "2025-01-02": "Jan 2",
+         * }
+         */
+        labels?: Record<string | number, string>
+      }
+      /** Curve types for line/area charts. */
+      type CurveType =
+        | "basis"
+        | "basisClosed"
+        | "basisOpen"
+        | "bumpX"
+        | "bumpY"
+        | "bump"
+        | "linear"
+        | "linearClosed"
+        | "natural"
+        | "monotoneX"
+        | "monotoneY"
+        | "monotone"
+        | "step"
+        | "stepBefore"
+        | "stepAfter"
+      type Series = BarSeries | AreaSeries | LineSeries
+      type BarSeries = {
+        type: "bar"
+        /** Label displayed in legends and tooltips. */
+        label?: string
+        /** Key in each data row to read numeric values from. */
+        dataKey: string
+        /**
+         * Color for the series; accepts chart color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Chart color tokens: `blue` `purple` `orange` `green` `red` `yellow` `pink`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * **Note:** By default, a color will be sequentially assigned from the chart series colors.
+         */
+        color?: string | ThemeColor
+        /** Group bars together by the same stack id. */
+        stack?: string
+      }
+      type AreaSeries = {
+        type: "area"
+        /** Label displayed in legends and tooltips. */
+        label?: string
+        /** Key in each data row to read numeric values from. */
+        dataKey: string
+        /**
+         * Color for the series; accepts chart color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Chart color tokens: `blue` `purple` `orange` `green` `red` `yellow` `pink`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * **Note:** By default, a color will be sequentially assigned from the chart series colors.
+         */
+        color?: string | ThemeColor
+        /**
+         * Curve interpolation type.
+         * @default "natural"
+         */
+        curveType?: CurveType
+        /** Group areas together by the same stack id. */
+        stack?: string
+      }
+      type LineSeries = {
+        type: "line"
+        /** Label displayed in legends and tooltips. */
+        label?: string
+        /**
+         * Color for the series; accepts chart color token, a primitive color token, a CSS string, or theme-aware `{ light, dark }`.
+         *
+         * Chart color tokens: `blue` `purple` `orange` `green` `red` `yellow` `pink`
+         *
+         * Primitive color token: e.g. `red-100`, `blue-900`, `gray-500`
+         *
+         * **Note:** By default, a color will be sequentially assigned from the chart series colors.
+         */
+        color?: string | ThemeColor
+        /** Key in each data row to read numeric values from. */
+        dataKey: string
+        /**
+         * Curve interpolation type.
+         * @default "natural"
+         */
+        curveType?: CurveType
+      }
+      export type WidgetIcon =
+        | "analytics"
+        | "atom"
+        | "bolt"
+        | "book-open"
+        | "book-closed"
+        | "calendar"
+        | "chart"
+        | "check"
+        | "check-circle"
+        | "check-circle-filled"
+        | "chevron-left"
+        | "chevron-right"
+        | "circle-question"
+        | "compass"
+        | "cube"
+        | "document"
+        | "dots-horizontal"
+        | "empty-circle"
+        | "globe"
+        | "keys"
+        | "lab"
+        | "images"
+        | "info"
+        | "lifesaver"
+        | "lightbulb"
+        | "mail"
+        | "map-pin"
+        | "maps"
+        | "name"
+        | "notebook"
+        | "notebook-pencil"
+        | "page-blank"
+        | "phone"
+        | "plus"
+        | "profile"
+        | "profile-card"
+        | "star"
+        | "star-filled"
+        | "search"
+        | "sparkle"
+        | "sparkle-double"
+        | "square-code"
+        | "square-image"
+        | "square-text"
+        | "suitcase"
+        | "settings-slider"
+        | "user"
+        | "write"
+        | "write-alt"
+        | "write-alt2"
+        | "reload"
+        | "play"
+        | "mobile"
+        | "desktop"
+        | "external-link"
+      The description of the widget the user would like you to create is in the next message.
+  storage: ${APPLICATION_WIDGET_STORAGE}
+  token_verify:
+    disabled: ${APPLICATION_WIDGET_TOKEN_VERIFY_DISABLED}
+    secret: ${APPLICATION_WIDGET_TOKEN_VERIFY_SECRET}
+workflow_config:
+  close_token_report: true
+  code_gen_model_name: ${APPLICATION_WORKFLOW_CODE_GEN_MODEL_NAME}
+  model_name: workflow-pro
+  param_regexp: '{{(.*?)}}'
+  role_intent_model_name: null
+  workflow_intent_model_name: ${APPLICATION_WORKFLOW_INTENT_MODEL_NAME}
+  workflow_role_model_name: ${APPLICATION_WORKFLOW_ROLE_MODEL_NAME}

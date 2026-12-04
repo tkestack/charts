@@ -272,11 +272,20 @@ wait_for_dependencies() {
         log_info "Check attempt $retry_count/$MAX_RETRIES"
 
         for dep in "${dependencies[@]}"; do
-            log_info "Checking dependency: $dep"
-            
+            # 支持 name@namespace 语法（默认查 NAMESPACE）：
+            # TPS（天机阁）组件部署在 opentelemetry/services 独立命名空间，
+            # 跨 ns 依赖需显式指定，如 "otel-ck@opentelemetry"
+            local dep_name="$dep"
+            local dep_ns="$NAMESPACE"
+            if [[ "$dep" == *"@"* ]]; then
+                dep_name="${dep%%@*}"
+                dep_ns="${dep#*@}"
+            fi
+            log_info "Checking dependency: $dep_name (namespace: $dep_ns)"
+
             # 先执行函数并捕获输出，然后立即获取退出码
             local status
-            status=$(check_dependency_status "$dep" "$NAMESPACE")
+            status=$(check_dependency_status "$dep_name" "$dep_ns")
             local exit_code=$?
 
             if [ $exit_code -eq 0 ]; then

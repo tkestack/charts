@@ -1,0 +1,70 @@
+admin_auth:
+  enable: true
+  token: ${ADMIN_AUTH_KEY}
+builtin_providers:
+- Hunyuan
+- Deepseek
+- Youtu
+- TCADP
+- ADP
+default:
+  base_url_map: ${BASE_URL_MAP}
+  builtin_providers:
+  - Hunyuan
+  - Deepseek
+  - Youtu
+  - TCADP
+  - ADP
+  polaris_join_point: ${TRPC_SELECTOR_JOIN_POINT}
+  zhiyan:
+    app_name: ai-gateway
+error_mapping:
+  code_status: ${CODE_STATUS}
+  default: ${ERRROR_MAPPING_DEFAULT}
+  global:
+    network:
+      canceled: Canceled
+      timeout: Timeout
+  providers: ${ERRROR_MAPPING_PROVIDERS}
+first_token_timeout: ${FIRST_TOKEN_TIMEOUT}
+llm:
+  cache_token_model_whitelist: ${CACHE_TOKEN_MODEL_WHITELIST}
+  max_completion_tokens_model_whitelist: ${MAX_COMPLETION_TOKENS_MODEL_WHITELIST}
+  non_stream_skipped_plugins: ${NON_STREAM_SKIPPED_PLUGINS}
+  non_stream_to_stream_models: ${NON_STREAM_TO_STREAM_MODELS}
+  non_stream_to_stream_permille: ${NON_STREAM_TO_STREAM_PERMILLE}
+  rate_limit_error_codes:
+  - RateLimit
+  - rate_limit_exceeded
+  - quota_exceeded
+  - rate_limit_error
+  - '401008'
+  - '401007'
+  - ModelInternalError
+  retryable_error_codes:
+  - ModelInternalError
+  - UnavailableInstances
+  - UnavailableCandidates
+  - InternalServiceError
+  stream_interval_timeout: 600
+plugins:
+- name: react
+  properties:
+    remove_tools: true
+- name: file_transfer
+  properties:
+    sec_url:
+      allow_outer: true
+      timeout: 30
+      unsafe_domains: ${FILE_TRANSFER_UNSAFE_DOMAINS}
+      unsafe_inner: false
+    type_key: ''
+sec_api:
+  enable: ${GLOBAL_SEC_API_ENABLE}
+security:
+  sec_api:
+    enable: ${GLOBAL_SEC_API_ENABLE}
+    unsafe_domains: ${UNSAFE_DOMAINS}
+socks_proxy: ${SOCKES_PROXY}
+uin_account_routing: ${UIN_ACCOUNT_ROUTING}
+zhiyan_plugin_config: {}

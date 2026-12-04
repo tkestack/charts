@@ -1,0 +1,18 @@
+apiVersion: v1
+clusters:
+- cluster:
+    certificate-authority: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    server: https://kubernetes.default.svc:443
+  name: incluster
+contexts:
+- context:
+    cluster: incluster
+    user: incluster-sa
+  name: incluster-context
+current-context: incluster-context
+kind: Config
+preferences: {}
+users:
+- name: incluster-sa
+  user:
+    tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token

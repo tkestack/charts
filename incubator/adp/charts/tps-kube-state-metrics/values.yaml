@@ -1,0 +1,13 @@
+images:
+  kube-state-metrics:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/kube-state-metrics:v2.0.0"
+
+# kube-state-metrics：集群对象指标采集器，常驻 < 200Mi（固定值，不分档）
+resources:
+  ksm:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

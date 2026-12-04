@@ -1,0 +1,16 @@
+images:
+  adp-platform-file-manager:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/platform-file-manager:55_2612032107_stable_v4.2.2.0_iaas_dd8f9986_iaas"
+resources:
+  limits:
+    cpu: 2
+    memory: 4Gi
+  requests:
+    cpu: 1
+    memory: 2Gi
+replicas: 1
+# 跨服务反亲和：列表中的服务（按其 pod 的 app label 匹配）不应与本服务调度到同一 node，
+# 否则集群内走业务域名的流量会出集群再回环。采用软约束（preferred, weight=100），
+# 多节点集群尽量隔离，单节点集群不影响调度。后续新增目标直接追加列表项即可。
+podAntiAffinityTargets:
+  - adp-file-converter

@@ -1,0 +1,56 @@
+# 来源：tad.adp/.tad/applications/ti-qta（chart 4.0.5），已适配 adp umbrella 部署形态。
+
+# images.<key>.url 由构建期 k8s/scripts/replace-images.sh 从
+# servers/ti-qta/config/<edition>/.image 回填，key 必须与 .image 左侧一致。
+# 镜像拉取凭据由平台/节点侧提供，业务 chart 不声明 imagePullSecrets
+# （与仓内其余 60+ 服务保持一致）。
+images:
+  ti-qta:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/adp-qta:Release_Private_V4.2.1_2026_1203_1504"
+
+# 默认 2C2G，requests 与 limits 取同值（Guaranteed），保证实际可调度到该规格。
+# 构建期 inject-resource-config.sh 会按 k8s/resource_require.conf 的 ti_qta
+# 三档配置改写这段，三档当前都配 2C2G / 1 副本。
+resources:
+  limits:
+    cpu: 2
+    memory: 2Gi
+  requests:
+    cpu: 2
+    memory: 2Gi
+# 全部集群规格统一单副本
+replicas: 1
+
+# ti-qta 上游的 Service 端口（容器内为常驻执行舱，当前不监听该端口，保留以便后续需要时对接）
+servicePort: 30501
+# 与上游保持一致使用 NodePort：可通过「任意节点 IP:nodePort」访问。
+# 取值范围 30000-32767；留空则由 K8s 自动分配。
+# 注意：需要客户安全组/防火墙放通该端口，且该端口经节点直接暴露，
+# 不经过 CLB 的证书与鉴权（如需统一入口，后续改走 ti-gateway ingress）。
+nodePort: 30501
+
+# ---------------------------------------------------------------------------
+# Pod 内执行 kubectl 的能力（QTA 用例需要操作集群：查看 Pod、exec、改副本数等）
+#
+# 上游背景：私有化环境拉不到公网镜像（不能用 kubectl 侧车），且 ti-qta 基础镜像
+# 会持续变化（不能在镜像里预装 kubectl）。因此把宿主机上的静态 kubectl 二进制
+# 通过 hostPath 挂进容器，与镜像解耦。
+#
+# 认证：不使用 kubeconfig 文件，kubectl 直接走 in-cluster 配置
+# （KUBERNETES_SERVICE_HOST/PORT 由 kubelet 注入，token/CA 来自 SA 挂载目录），
+# 默认 namespace 由 SA 目录下的 namespace 文件决定，即当前部署命名空间。
+#
+# 前置条件：节点上必须存在 hostBinPath，且 tcs 节点实测为 /usr/bin/kubectl。
+# ---------------------------------------------------------------------------
+kubectl:
+  enabled: true
+  # 宿主机 kubectl 绝对路径
+  hostBinPath: /usr/bin/kubectl
+  # 容器内挂载路径（需在 PATH 中）
+  mountPath: /usr/local/bin/kubectl
+  # File：宿主机路径缺失时 Pod 直接起不来并明确报错，避免静默变成空目录
+  hostPathType: "File"
+  rbac:
+    create: true
+    # 非空时复用当前命名空间下已有的 Role，不再新建（权限范围仍限定在本命名空间）
+    useExistingRole: ""

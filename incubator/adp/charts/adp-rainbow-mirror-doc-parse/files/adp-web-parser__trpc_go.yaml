@@ -1,0 +1,198 @@
+client:
+  filter:
+  - prometheus
+  - cle-route-propagator
+  namespace: Production
+  service:
+  - name: trpc.wps.mysql.task
+    target: ${WPS_MYSQL_TARGET}
+  - name: trpc.wps.redis.lock
+    target: ${WPS_REDIS_TARGET}
+    timeout: 3000
+  - callee: trpc.http.fetch.sidecar
+    namespace: Development
+    network: tcp
+    protocol: http
+    target: ip://127.0.0.1:7001
+    timeout: 12000
+  - callee: trpc.http.fetch.async
+    namespace: Development
+    network: tcp
+    protocol: http
+    target: ip://127.0.0.1:7001
+    timeout: 120000
+  - callee: trpc.http.fetch.proxy
+    namespace: Production
+    network: tcp
+    protocol: http
+    target: ip://127.0.0.1:7001
+    timeout: 5000
+  - callee: trpc.KEP.bot_admin_config_server.Login
+    disable_servicerouter: true
+    env_name: ${ENVNAME}
+    namespace: Production
+    protocol: trpc
+    target: ${TRPC_KEP_BOT_ADMIN_LOGIN_TARGET}
+    timeout: 2000
+  - callee: trpc.KEP.bot_admin_config_server.Api
+    env_name: ${ENVNAME}
+    namespace: Production
+    protocol: trpc
+    target: ${TRPC_KEP_BOT_ADMIN_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.kb_file_manager.Internal
+    namespace: Production
+    protocol: trpc
+    target: ${TRPC_KEP_KB_FILE_MANAGER_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.kb_config.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_ADP_KB_CONFIG_ADMIN_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.kb_config.Api
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_ADP_KB_CONFIG_API_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.app_config.Admin
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_ADP_APP_CONFIG_ADMIN_TARGET}
+    timeout: 10000
+  - name: trpc.http.cos.Access
+    namespace: ${COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 10000
+  - callee: trpc.adp.platform_manager.Login
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${TRPC_ADP_PLATFORM_MANAGER_LOGIN_TARGET}
+    timeout: 10000
+  - ca_cert: none
+    callee: trpc.http.cos.Access
+    name: trpc.http.cos.Access
+    namespace: ${COS_ACCESS_NAMESPACE}
+    network: tcp
+    protocol: http
+    target: ${COS_ACCESS_TARGET}
+    timeout: 10000
+  timeout: 3000
+global:
+  admin_port: 18888
+  enable_set: N
+  env_name: formal
+  max_frame_size: 157286400
+  namespace: Production
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - enable_client_provider: true
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en: 3
+          zh: 1
+        error_prefix: error
+        prefix: WebParser
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    cls-log-trace:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/log/trace.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+    default:
+    - caller_skip: 4
+      formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - caller_skip: 4
+      formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  metrics:
+    prometheus:
+      path: /metrics
+      rawmode: false
+  selector:
+    polaris:
+      discovery:
+        refresh_interval: 10000
+      enable_servicerouter: true
+      enable_trans_meta: true
+      protocol: grpc
+server:
+  admin:
+    port: 18888
+    read_timeout: 3000
+    write_timeout: 60000
+  app: SmartAssistant
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  data_path: /app/data/
+  filter:
+  - recovery
+  - prometheus
+  - cle-route-propagator
+  - cos_rewrite
+  server: WebParserServer
+  service:
+  - filter:
+    - session
+    name: trpc.SmartAssistant.WebParserServer.ParserObj
+    network: tcp
+    port: 10001
+    protocol: trpc
+    registry: polaris
+    timeout: 50000

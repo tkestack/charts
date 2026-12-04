@@ -31,6 +31,8 @@ global:
   secapi_enable: false
   # 镜像仓库地址（勿动）
   imageRegistry: "ccr.ccs.tencentyun.com"
+  # 公有云计费账号 UIN，通过 ADP_UIN 注入需要查询资源消耗明细的服务
+  channelUin: "100047914473"
 
   # RSA 密钥配置（必填）用于前后端加解密登录密码
   # 生成方法:
@@ -41,6 +43,52 @@ global:
   rsa:
     privateKey: "<YOUR_RSA_PRIVATE_KEY_BASE64>"
     publicKey: "<YOUR_RSA_PUBLIC_KEY_BASE64>"
+
+  # ============================
+  # 秘钥管理配置 (secrets)
+  # ============================
+  # 统一秘钥管理入口：通过 provider 切换凭证来源。
+  # 各模式产出的 Secret 名称（infra-credentials）与 key 完全一致，上层业务无感知。
+  secrets:
+    # provider 取值：
+    #   native（默认）—— 凭证从下方 components.* 的明文字段渲染
+    #   vault        —— 凭证由 Vault 同步（此时 components.* 的密码字段留空）
+    # provider 本身即是开关，故不设独立的 enabled 字段，避免出现矛盾组合。
+    provider: "native"
+
+    # ---------- Vault（provider: "vault" 时生效）----------
+    vault:
+      address: ""                       # Vault 服务地址，如 https://vault.example.com:8200
+      mount: "secret"                   # KV v2 引擎挂载路径
+      path: ""                          # 秘钥路径，须与 Vault 中实际写入的路径完全一致，如 adp/4030-test/infra
+      role: "adp-role"                  # Vault Kubernetes Auth 角色名
+      authMount: "adp-auth"             # Vault Kubernetes Auth 挂载点，须与 Vault 中 auth enable 的 -path 一致
+      serviceAccount: "adp-vault-sa"    # 用于 Vault 认证的 SA 名（由 chart 自动创建）
+      audience: "adp-audience"          # SA token 的 aud 声明，须与 Vault role 的 audience 一致
+      # pre-check / data-init 的等待 initContainer 轮询上限（秒）
+      # 必须小于 deploy-pre-check 的 activeDeadlineSeconds（600），否则诊断退化为泛化超时
+      waitTimeout: 300
+      caSecret: ""                      # Vault 证书为「私有 CA / 自签」时，存放 CA 的 Secret 名（推荐命名 adp-vault-ca）；公共 CA 留空
+      refreshInterval: "300s"            # 同步刷新间隔
+
+  # ============================
+  # 第三方 CA 注入 (thirdPartyCA)
+  # ============================
+  # 客户内网系统（CRM / ERP 等）由客户自己的 CA 签发证书时，把 CA 注入业务 Pod
+  # 的信任链，否则访问报 x509: certificate signed by unknown authority。
+  # 只注入公钥：Secret adp-third-party-ca 由 common-config-map 创建，
+  # 消费方通过只读目录 + SSL_CERT_DIR 使用，不改默认信任链。
+  # 关闭时不创建 Secret，Pod 也不注入 SSL_CERT_DIR 与挂载。
+  thirdPartyCA:
+    enabled: false
+    # 必须是 list：map 形式会被 env_pipeline 的 _deep_fill 递归丢空（骨架是空 dict 时键不匹配）。
+    # crt 直接填 PEM 原文（块标量 |），不要 base64；含中间证书时把整条链按顺序贴进来。
+    certs: []
+    #  - name: crm        # Secret key 为 crm.crt；只允许小写字母、数字、中划线
+    #    crt: |
+    #      -----BEGIN CERTIFICATE-----
+    #      MIIFazCCA1OgAwIBAgIUQZ...
+    #      -----END CERTIFICATE-----
 
   # ============================
   # 基础组件配置 (components)
@@ -82,7 +130,8 @@ global:
       vendor: tencent
       providerType: cos  # tencent: cos | aws: s3 | alibaba: oss | azure: blob | gcp: gcs | self: minio
       # 是否启用s3代理 (非必填，true: 默认开启代理，s3默认私有读，s3资源访问转发到adp服务代理，false：关闭代理，会针对s3部分路径自动设置公有读，需要额外的cos跨域配置；)
-      enableProxy: true
+      # 默认关闭代理：前端直连 COS 下载/预览资源，部署时会自动设置资源目录公有读 + CORS。
+      enableProxy: false
       # COS 专用配置 (providerType=cos 时生效)
       cos:
         secretId: "<YOUR_SECRET_ID>"
@@ -152,6 +201,9 @@ global:
     # 申请沙箱时配置的 CAM 角色 RoleArn（必填）
     # 沙箱工具通过该角色访问 COS、镜像仓库等云资源
     stsRoleArn: "<YOUR_AGENT_RUNTIME_STS_ROLE_ARN>"
+    # 沙箱镜像仓库类型（AGS 创建沙箱时传给 AGS 的 ImageRegistryType）：
+    #   personal（个人版 TCR ccr.ccs.tencentyun.com）/ enterprise（企业版 TCR）/ custom
+    imageRegistryType: "enterprise"
     # 沙箱实例配置：需在腾讯云控制台预先创建 3 个沙箱工具，然后将对应 ID 填入下方
     instances:
       # Claw 模式沙箱：Claw 模式功能下沙箱运行的环境（建议规格 2C 4Gi）
@@ -177,6 +229,59 @@ global:
       # CFS 挂载路径
       path: "/users"
 
+    # 沙箱回连 agent-gateway 用的内网 CLB（客户提供，须与集群同 VPC)
+    # ccm 会在该 CLB 上自动建 8080/8443/8444 监听器，勿预占。
+    agentGateway:
+      clb:
+        # CLB 实例 ID（Service 据此关联该 CLB）
+        id: "<YOUR_INTERNAL_CLB_ID>"
+        # CLB 内网 VIP（下发给沙箱直连，明文 HTTP 不校验域名，故无需私有域解析）
+        vip: "<YOUR_INTERNAL_CLB_VIP>"
+
+    # ============================
+    # 共享存储 FileVolume（AFS 数据面 / RG 控制面 / AGS 沙箱挂载共用这一组值）
+    # enabled=false 时不注入 FILE_SYSTEM_FILE_VOLUME_CONFIG，保持旧 envd 链路；
+    # 开启前必须填齐 agentCfsId / ticketKey / serviceKey，并与 RG 的
+    # FILE_VOLUME_*、agent-exec-env 的 file_volume_pools 保持一致。
+    # ============================
+    fileVolume:
+      enabled: false
+      environment: "product"
+      poolId: "cloud-agentcfs-01"
+      agentCfsId: "<YOUR_AGENT_CFS_ID>"
+      volumeName: "file-volumes"
+      endpoint: "https://turbos3.internal.tencentcfs.com"
+      region: "<YOUR_CFS_REGION>"
+      # CFS 云 API 端点（RG 建卷后设置目录配额用）。留空取公网 cfs.tencentcloudapi.com；
+      # 无公网出口的环境（专有云/无网）必须填内网域名 cfs.internal.tencentcloudapi.com，
+      # 否则 DescribeUserQuota 会 ClientError.NetworkError 超时，云盘创建只报
+      # 4509708「云盘存储暂时不可用」。
+      # 注意与上面的 endpoint 区分：endpoint 是 TurboS3 数据面，cfsEndpoint 是 CFS 云 API。
+      cfsEndpoint: ""
+      # 以下两项是 RG 配额（FILE_VOLUME_CAPACITY_HARD_LIMIT_GIB / FILE_VOLUME_FILE_HARD_LIMIT），
+      # 实际生效值在 RG overlay placeholder.yaml；AFS 不消费，这里仅作同源清单
+      capacityHardLimitGib: 100
+      fileHardLimit: 100000
+      # AFS 数据面调优参数（concurrency / timeout_seconds / tls_insecure_skip_verify）
+      # 只由 AFS 使用，见 k8s/charts/server-charts/adp-agent-file-system/values.yaml
+      # ticket/service 密钥（base64 编码的 32 字节，两把不能相同）。key_id 不单独配置：
+      # AFS chart 按 ticket- / rg- + sha256(base64解码后的32字节)[:8]hex 派生，
+      # 与 RG 的 derivedKeyID 同算法。AFS Deployment 直接注入环境变量；RG 经 adp-init-config 渲染
+      # （overlay 的 placeholder.yaml 引用 platform.features.agent.file_volume.*），都不经 infra-credentials。
+      ticketKey: ""
+      serviceKey: ""
+      # CFS/TurboS3 数据面 AK/SK 复用 global.components.s3.cos.secretId / secretKey，
+
+    # Agent 敏感凭证代理的组件密钥，三个 Deployment 各自从本节点直读（不再经 Secret）：
+    #   AES_KEY       —— adp-agent-secret-vault 写入、adp-agent-gateway 解密读取（AES-256-GCM）
+    #   AUTH_SIGN_KEY —— adp-agent-exec-env 签名、adp-agent-secret-vault 校验（HMAC-SHA256）
+    # 两把均为 hex 编码的 32 字节。默认值即历史固定值，升级不会改变现有行为。
+    # 换 AES_KEY：Redis 里存量 placeholder（TTL 内）直接解不开，gateway 返回 502；
+    # 换 AUTH_SIGN_KEY：agent-exec-env 与 secret-vault 必须同批滚动，否则加密请求全量 401。
+    agentSecretVault:
+      aesKey: "d983a6f9535a4281c5b7780e4bcdd47ebecce4578c0420ef1473d9c8973c89fe"
+      authSignKey: "7051596f046f5b919ffdcbcf95c5ec20845eb55e92f419d4426ec790beca8e11"
+
   # ============================
   # 可观测性配置 (observability)
   # ============================
@@ -200,6 +305,34 @@ global:
       attributes:
         token: "<YOUR_APM_TOKEN>"
 
+  # ============================
+  # 天机阁 TPS 可观测性栈（集群内自部署，迁移自 tad.adp-inf 极光包）
+  # ============================
+  # 部署门禁为下方 global.tps.enabled 总开关（默认 false 不部署）。
+  # 启用后部署：otel-collector + clickhouse-apiserver + prometheus-httpsd(含 etcd) +
+  # Prometheus/Grafana + 告警历史等，组件写死部署在 opentelemetry / services 命名空间。
+  # TPS 的 ClickHouse/Redis 复用上方 components.clickhouse / components.redis 外置中间件，
+  # 启用 TPS 前必须先把这两个组件配置好（CK 需要 native 9000 与 HTTP 8123 双端口可达，
+  # 且账号具备 CREATE DATABASE/TABLE 与 DROP PARTITION 权限）。
+  # 启用后需同步把上面 observability.apm 指向集群内 TPS：
+  #   otlp: "opentelemetry-collector.opentelemetry.svc.cluster.local:12520"
+  #   registry: "opentelemetry-otel-etcd-client.opentelemetry.svc.cluster.local:2379"
+  tps:
+    # TPS 总开关：true 时部署全部 8 个 tps-* 子 chart（组件间有依赖，不支持单独开关，
+    # 详见 helmfile.yaml Layer TPS）；false 时整个 TPS 栈不部署
+    enabled: false
+    # 规格档位（与天机阁一致）：regular / medium / large / great，驱动各组件副本数与资源
+    allocation: regular
+    # 数据保留天数（trace/log 影响 CK 表 TTL 与清理任务；metrics 影响 Prometheus tsdb）
+    retention:
+      traceDays: 2
+      logDays: 2
+      metricsDays: 2
+      alertDays: 2
+    # 说明：TPS 其余配置（Grafana 管理员、ClickHouse/Redis 凭据、tenantId、apiserver 端点、
+    # prometheus 联邦、nginxIps、告警 SMTP 等）已收敛到各 tps-* chart 内部 values 的 tps 块，
+    # 默认值与天机阁一致，客户侧无需配置；局点确需调整时在对应子 chart values 覆盖。
+
   # ====================================================================================
   # 以下配置皆为可选配置，如需使用，请联系技术支持人员。
   # ====================================================================================
@@ -213,7 +346,7 @@ global:
     # 是否禁用内容检查（可选，填写 true 或 false）
     disableContentCheck: true
     # 审核开关（可选，填写 true 或 false）
-    auditSwitch: false
+    auditSwitch: true
     # 是否禁用图片检查（可选，填写 true 或 false）
     disableImageCheck: true
     # `bizType` （启用审核时 必选）
@@ -237,22 +370,26 @@ global:
     componentToken: "<YOUR_WECHAT_THIRD_PLATFORM_TOKEN>"
     componentAesKey: "<YOUR_WECHAT_THIRD_PLATFORM_AES_KEY>"
 
+  # ============================
+  # OneID 接入 (oneid)
+  # ============================
+  # 登录 / SSO 使用的 OneID 网关与应用注册信息，在 OneID 侧部署 / 注册后获取。
+  # 网关端点两个应用共用；portal（智能体门户）与 account（平台账号）是两个独立应用，凭据不通用。
+  # 留空则该环境无法用 OneID 登录。
+  oneid:
+    issuer: ""                    # 网关地址，如 https://<域名>/eid/gw/oauth2/v1
+    authorize_endpoint: ""        # 授权端点，如 https://<域名>/eid/gw/oauth2/v1/authorize
+    portal:
+      client_id: ""               # 应用注册下发的客户端 ID
+      private_key_jwk: ""         # 客户端私钥 JWK，填 JSON 原文
+      webhook_secret_key: ""      # webhook 验签密钥
+    account:
+      client_id: ""
+      login_tenant_id: ""         # 租户 ID（长整数，按字符串填，勿去引号）
+      corp_admin_union_id: ""     # 企业管理员 union_id（同上）
+      private_key_jwk: ""
+      webhook_secret_key: ""
 
-  # ============================================================
-  # 原子能力文档解析服务（lkeap 风格网关）信息
-  # ============================================================
-  # IaaS 私有化文档解析（CreateSplitDocumentFlow）对接原子能力网关所需配置
-  # 在原子能力平台开通服务后，可获取以下网关地址与密钥
-  atomic_doc_parse_config:
-    enabled: false
-    client_name: "adp.atomic.lkeap"
-    target: "<YOUR_ATOMIC_DOC_PARSE_TARGET>"    # 网关地址，如 dns://xxx.adp-private.com:443
-    host: "<YOUR_ATOMIC_DOC_PARSE_HOST>"        # 网关域名，如 xxx.adp-private.com
-    path: "<YOUR_ATOMIC_DOC_PARSE_PATH>"        # 服务路径，如 /atomic
-    secret_id: "<YOUR_ATOMIC_CAPI_SECRET_ID>"   # 模型密钥 
-    secret_key: "<YOUR_ATOMIC_CAPI_SECRET_KEY>" # 模型密钥 
-    insecure_skip_verify: true                  # 是否跳过签名
-    
   # ============================
   # 业务配置 (从 tad.global 迁移)
   # ============================
@@ -265,6 +402,20 @@ global:
   free_preview: false
   productType: "adp"
   weakPasswordList: []
+
+  # 通用 AES-GCM 根密钥 aes16（必填）：两段分量合并出 16 字节（AES-128）密钥，供需要对称加密落库的服务引用
+  # （当前消费方：credential-config 加密存库的凭证；后续同类场景直接引用，不必各服务单独生成）。
+  # ⚠ 每个客户/环境必须不同，部署时填写；首次填定后不能再改——改了已加密入库的数据将无法解密。
+  # 生成方法（两段各 16 字节 base64，须等长，且建议互不相同——两段相同会使合并后密钥熵下降；合并算法见 common/x/cryptox/aesx.MergeRootKey），
+  # 分别执行两次：
+  #   openssl rand -base64 16
+  credential:
+    aes16_part1: "<YOUR_CREDENTIAL_AES16_PART1>"
+    aes16_part2: "<YOUR_CREDENTIAL_AES16_PART2>"
+    # WorkBuddy Skill 同步加密密钥（32 字节 = AES-256，一段式单值），每个客户/环境必须不同，部署时填写。
+    # 首次填定后不能再改——改了已加密的历史数据将无法解密。
+    # 生成方法：openssl rand -base64 32
+    aes32: "<YOUR_CREDENTIAL_AES32>"
 
   admin:
     qpm: 100
@@ -303,5 +454,4 @@ global:
   #   envType: "PROD"
   customLabels:
     control-by: "helm"
- 
-
+  

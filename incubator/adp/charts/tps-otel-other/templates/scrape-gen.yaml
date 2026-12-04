@@ -1,0 +1,216 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- /*
+  tpstelemetry-scrape-gen —— 为带 basic auth 的中间件 exporter 动态生成 Prometheus 采集配置。
+
+  机制：Job 扫描集群 → 拼装 scrape_configs → 写入 Secret → POST Prometheus /-/reload。
+  Prometheus 侧通过 scrape_config_files 加载该 Secret（见 prometheus.yaml）。
+
+  迁移说明（TAD → helm）：
+  - TAD 侧时序靠 Application dataInputs；迁移后 init Job 用 helm post-install/post-upgrade hook
+    + sh 重试循环等 Prometheus 就绪，upgrade 时也会重跑（hook-delete-policy: before-hook-creation）。
+  - imagePullSecrets(qcloudregistrykey) 已移除：该 Secret 只在 adp release ns 存在，
+    opentelemetry ns 引用会导致 ImagePullBackOff；镜像拉取凭据由平台/节点侧提供。
+*/}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tpstelemetry-scrape-gen
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-scrape-gen
+---
+# 只读权限：复用现有 cluster-role-admin（apiGroups:[*] resources:[*] verbs:[get,list,watch]）。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tpstelemetry-scrape-gen-view
+  labels:
+    app: tpstelemetry-scrape-gen
+subjects:
+  - kind: ServiceAccount
+    name: tpstelemetry-scrape-gen
+    namespace: opentelemetry
+roleRef:
+  kind: ClusterRole
+  name: cluster-role-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+# 写权限：读/改严格限定到 kafka-scrape 这一个 Secret。
+# 注意：K8s RBAC 对 create 请求鉴权时不携带对象名，带 resourceNames 的规则永远授权不了 create
+# （实测：首次部署 Secret 不存在 → POST 403 → Init Job BackoffLimitExceeded）。
+# 故 create 必须单独一条且不带 resourceNames；create 只能新建、无法读改已有 Secret，风险可控。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tpstelemetry-scrape-gen
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-scrape-gen
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["kafka-scrape"]
+    verbs: ["get", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tpstelemetry-scrape-gen
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-scrape-gen
+subjects:
+  - kind: ServiceAccount
+    name: tpstelemetry-scrape-gen
+    namespace: opentelemetry
+roleRef:
+  kind: Role
+  name: tpstelemetry-scrape-gen
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tpstelemetry-scrape-gen-init
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-scrape-gen
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  # 依赖未就绪（如 Prometheus 尚未起来）时由 K8s 重建 Pod 重试
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: tpstelemetry-scrape-gen
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: tpstelemetry-scrape-gen
+      containers:
+      - name: tpstelemetry-scrape-gen
+        image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "tpstelemetry-scrape-gen").url "context" .) }}
+        imagePullPolicy: IfNotPresent
+        # 一次性 Job 无对外端口，用 exec 探测容器可正常拉起解释器
+        livenessProbe:
+          exec:
+            command: ["python3", "-c", "import sys; sys.exit(0)"]
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+        # 资源声明照抄同构先例 alert-provisioner（一次性 Job，占用极低）
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        env:
+        - name: SECRET_NAMESPACE
+          value: opentelemetry
+        - name: SECRET_NAME
+          value: kafka-scrape
+        - name: SECRET_KEY
+          value: kafka.yaml
+        - name: PROM_RELOAD_URL
+          value: "http://tpstelemetry-prometheus-headless.opentelemetry.svc:9090/-/reload"
+        - name: JOB_LABEL
+          value: kafka
+        # gen.py 无等 Prometheus 就绪的重试逻辑，用 sh 循环兜底（WAL 回放可能数分钟）
+        command:
+        - /bin/sh
+        - -c
+        - |
+          for i in $(seq 1 60); do
+            python3 /app/gen.py && exit 0
+            echo "[scrape-gen] attempt $i failed, retry in 10s..."
+            sleep 10
+          done
+          echo "[scrape-gen] all retries failed"
+          exit 1
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: tpstelemetry-scrape-gen
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-scrape-gen
+spec:
+  # 每天一次，落在北京时间凌晨 03:00（低峰）。
+  # K8s CronJob 按 controller 所在时区调度，本环境 controller 实测为 UTC：
+  # 故此处写 19（UTC），对应北京时间次日 03:00。
+  # 若将来环境 controller 改为 CST，需相应改回 "0 3 * * *"。
+  schedule: "0 19 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        metadata:
+          labels:
+            app: tpstelemetry-scrape-gen
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: tpstelemetry-scrape-gen
+          containers:
+          - name: tpstelemetry-scrape-gen
+            image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "tpstelemetry-scrape-gen").url "context" .) }}
+            imagePullPolicy: IfNotPresent
+            livenessProbe:
+              exec:
+                command: ["python3", "-c", "import sys; sys.exit(0)"]
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 3
+              successThreshold: 1
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                cpu: 500m
+                memory: 256Mi
+            env:
+            - name: SECRET_NAMESPACE
+              value: opentelemetry
+            - name: SECRET_NAME
+              value: kafka-scrape
+            - name: SECRET_KEY
+              value: kafka.yaml
+            - name: PROM_RELOAD_URL
+              value: "http://tpstelemetry-prometheus-headless.opentelemetry.svc:9090/-/reload"
+            - name: JOB_LABEL
+              value: kafka
+            command: ["python3","/app/gen.py"]
+{{- end }}

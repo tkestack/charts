@@ -1,0 +1,1069 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- $tps := ((.Values.global | default dict).tps | default dict) }}
+{{- $prom := .Values.tps.prometheus }}
+{{- $federateRole := $prom.federateRole | default "non_federate" }}
+{{- $size := ($tps.allocation) | default "regular" }}
+{{- $res := index .Values.resources.prometheus $size | required (printf "%s: 档位 %q 未在 values.resources.prometheus 中定义" .Chart.Name $size) }}
+{{- $clb := ((.Values.global | default dict).clb) | default "" }}
+{{- $nginxIps := .Values.tps.nginxIps }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: tpstelemetry-prometheus
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-prometheus
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  {{- if .Values.global.customAnnotations }}
+  annotations:
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+  {{- end }}
+spec:
+  replicas: {{ $res.replicas }}
+  serviceName: tpstelemetry-prometheus
+  selector:
+    matchLabels:
+      app: tpstelemetry-prometheus
+  {{- if .Values.prometheus.highAvailability.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: tpstelemetry-prometheus-claim-template
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        {{- if .Values.storageClassName }}
+        storageClassName: {{ .Values.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $res.requests.storage }}
+  {{- end }}
+  template:
+    metadata:
+      labels:
+        app: tpstelemetry-prometheus
+        app.kubernetes.io/component: prometheus
+        app.kubernetes.io/managed-by: helm
+        app.kubernetes.io/name: tpstelemetry-prometheus
+        app.kubernetes.io/part-of: tps-telemetry
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      serviceAccountName: tpstelemetry-prometheus
+      initContainers:
+        {{- include "tpsDependencyChecker.initContainer" (dict "context" . "namespace" "opentelemetry") | nindent 8 }}
+      volumes:
+      - name: tpstelemetry-prometheus-storage
+        persistentVolumeClaim:
+          claimName: tpstelemetry-prometheus-claim
+      - name: tpstelemetry-prometheus-config
+        configMap:
+          name: tpstelemetry-prometheus-config
+      - name: node-exporter-cert
+        hostPath:
+          path: /etc/default/node_exporter.crt
+          type: FileOrCreate
+      - name: node-exporter-key
+        hostPath:
+          path: /etc/default/node_exporter.key
+          type: FileOrCreate
+      # 由 tpstelemetry-scrape-gen 动态生成的采集配置（带 basic auth 的 exporter job）。
+      # optional: true —— Secret 缺失时不阻塞 Prometheus 启动，等 Job 生成后 reload 生效。
+      - name: kafka-scrape
+        secret:
+          secretName: kafka-scrape
+          optional: true
+        {{- include "dependencyChecker.volumes" . | nindent 6 }}
+      containers:
+      - name: tpstelemetry-prometheus
+        image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "tpstelemetry-prometheus").url "context" .) }}
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 9090
+          name: http
+          protocol: TCP
+        # /-/healthy：web 服务起来即返回 200（WAL 回放期间也可用），用于 liveness；
+        # /-/ready：TSDB 加载完成后才返回 200，用于 readiness。
+        # 回放大 WAL 可能耗时数分钟，liveness 不依赖 ready 状态，不会误杀。
+        livenessProbe:
+          httpGet:
+            path: /-/healthy
+            port: 9090
+          initialDelaySeconds: 30
+          periodSeconds: 15
+          timeoutSeconds: 10
+          failureThreshold: 6
+          successThreshold: 1
+        readinessProbe:
+          httpGet:
+            path: /-/ready
+            port: 9090
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+        resources:
+          limits:
+            cpu: {{ $res.limits.cpu }}
+            memory: {{ $res.limits.memory }}
+          requests:
+            cpu: {{ $res.requests.cpu }}
+            memory: {{ $res.requests.memory }}
+        {{- /*
+          GOMEMLIMIT：Go 运行时软内存上限，取容器内存限额的 85%，换算成 GiB 后向上取整（官方 auto-gomemlimit 默认 0.9，留余量给非堆内存）。
+          Prometheus v2.43.0（go1.19）没有 auto-gomemlimit，不设置时 GC 触发线可逼近容器限额，
+          查询峰值叠加后会被 OOMKilled。限额单位仅支持 Gi / Mi。
+        */}}
+        {{- $memLimit := toString $res.limits.memory }}
+        {{- $memMiB := 0 }}
+        {{- if hasSuffix "Gi" $memLimit }}
+        {{- $memMiB = mul (trimSuffix "Gi" $memLimit | int) 1024 }}
+        {{- else if hasSuffix "Mi" $memLimit }}
+        {{- $memMiB = trimSuffix "Mi" $memLimit | int }}
+        {{- else }}
+        {{- fail (printf "tpstelemetry-prometheus: limits.memory %q 单位不支持，仅支持 Gi/Mi" $memLimit) }}
+        {{- end }}
+        env:
+        - name: GOMEMLIMIT
+          value: "{{ div (add (mul $memMiB 85) 102399) 102400 }}GiB"
+        volumeMounts:
+        {{- if .Values.prometheus.highAvailability.enabled }}
+        - mountPath: /prometheus
+          name: tpstelemetry-prometheus-claim-template
+        {{- else}}
+        - mountPath: /prometheus
+          name: tpstelemetry-prometheus-storage
+        {{- end }}
+        - mountPath: /etc/prometheus
+          name: tpstelemetry-prometheus-config
+        - name: node-exporter-cert
+          mountPath: /etc/default/node_exporter.crt
+          readOnly: true
+        - name: node-exporter-key
+          mountPath: /etc/default/node_exporter.key
+          readOnly: true
+        - name: kafka-scrape
+          mountPath: /etc/prometheus/scrape.d
+          readOnly: true
+        securityContext:
+          runAsNonRoot: false
+          runAsUser: 0
+        workingDir: /prometheus
+        args:
+        - "--config.file=/etc/prometheus/prometheus.yaml"
+        - "--storage.tsdb.path=/prometheus"
+        {{- $metricsDays := (($tps.retention | default dict).metricsDays) }}
+        {{- if $metricsDays }}
+        - "--storage.tsdb.retention.time={{ $metricsDays }}d"
+        {{- else }}
+        - "--storage.tsdb.retention.time={{ $res.requests.tsdb.retention.time }}"
+        {{- end }}
+        - "--storage.tsdb.retention.size={{ $res.requests.tsdb.retention.size }}"
+        - "--web.enable-lifecycle"
+        - "--web.enable-admin-api"
+        - "--storage.tsdb.max-block-duration=2h"
+        - "--storage.tsdb.min-block-duration=2h"
+        - "--web.enable-remote-write-receiver"
+        # OOM protection: limit single-query resource usage to avoid runaway PromQL
+        - "--query.max-samples=50000000"
+        - "--query.timeout=2m"
+        # reduce cold-start memory replay peak
+        - "--enable-feature=memory-snapshot-on-shutdown"
+        command:
+        - /bin/prometheus
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tpstelemetry-prometheus-headless
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-prometheus
+    app.kubernetes.io/component: prometheus
+    app.kubernetes.io/name: tpstelemetry-prometheus
+spec:
+  type: ClusterIP
+  ports:
+  - port: 9090
+    targetPort: 9090
+    protocol: TCP
+    name: http
+  selector:
+    app: tpstelemetry-prometheus
+---
+{{- if eq $federateRole "target" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: tpstelemetry-prometheus
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-prometheus
+spec:
+  type: NodePort
+  ports:
+    - name: http
+      nodePort: 30090
+      port: 9090
+      protocol: TCP
+      targetPort: 9090
+  selector:
+    app: tpstelemetry-prometheus
+---
+{{- end }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tpstelemetry-prometheus-claim
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-prometheus
+spec:
+  accessModes:
+  - ReadWriteOnce
+  {{- if .Values.storageClassName }}
+  storageClassName: {{ .Values.storageClassName | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $res.requests.storage }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tpstelemetry-prometheus-config
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-prometheus
+data:
+  prometheus.yaml: |
+    global:
+      scrape_interval:     30s
+      evaluation_interval: 30s
+      scrape_timeout: 30s
+      external_labels:
+        {{- if or (eq $federateRole "endpoint") (eq $federateRole "target") }}
+        tenant_id: {{ $prom.envName }}
+        env_ns: {{ $prom.envName }}
+        {{- else }}
+        tenant_id: default
+        {{- end }}
+    {{- if .Values.prometheus.remote_write.enabled }}
+    remote_write:
+      - url: "http://{{ .Values.prometheus.remote_write.clb_addr }}/api/v1/prom/write"
+        write_relabel_configs:
+          - source_labels: [__name__, job]
+            regex: "up;(prometheus|alertmanager)"  # 只保留 Prometheus 上报的 up 指标
+            action: keep
+        queue_config:
+          max_samples_per_send: 1000
+          capacity: 10000
+          max_shards: 20
+        basic_auth:
+          username: "{{ .Values.prometheus.remote_write.basic_auth.username }}"
+          password: "{{ .Values.prometheus.remote_write.basic_auth.password }}"
+    {{- end }}
+
+    rule_files:
+      - "/etc/prometheus/recording_rule.yaml"
+
+    # 动态采集配置：由 tpstelemetry-scrape-gen 生成并写入 kafka-scrape Secret，
+    # 用于带 basic auth 的中间件 exporter（当前为 kafka）。要求 Prometheus >= 2.43.0。
+    scrape_config_files:
+      - /etc/prometheus/scrape.d/*.yaml
+
+    scrape_configs:
+      {{- if eq $federateRole "endpoint" }}
+      - job_name: 'federate'
+        scrape_interval: 15s
+        honor_labels: true
+        metrics_path: '/federate'
+        params:
+          'match[]':
+            - '{__name__=~".*"}'
+        static_configs:
+          - targets:{{ toYaml ($prom.federateTargets | default (list)) | nindent 16 }}
+        relabel_configs:
+          - source_labels: [env_ns]
+            target_label: tenant_id
+            action: replace
+      {{- else }}
+      - job_name: '_node-exporter'
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - services
+        scheme: https
+        tls_config:
+          insecure_skip_verify: true
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        relabel_configs:
+          # 过滤匹配的 Pod
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: node-exporter
+          # 替换实例标签
+          - source_labels: [__meta_kubernetes_pod_node_name]
+            target_label: instance
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9101
+        metrics_path: /metrics
+        scrape_interval: 30s
+
+      # 集群外机器 node_exporter 抓取（基于 etcd + httpsd 服务发现）。
+      #
+      # 目标注册示例（在 K8s 集群任一可访问 etcd 的节点上执行）：
+      #   SD_GROUP=external-node-exporter ./privatization/scripts/register-target.sh \
+      #       add 10.0.1.20:9100 --server host-a --app node-exporter
+      #
+      # 注意：
+      # 1. 这里用 http 抓取（外部机器一般不强制 mTLS），如目标机已开启
+      #    https + 证书校验，请改 scheme 并参考上面 nginx-node-exporter 的写法。
+      # 2. instance 标签使用 register 时传入的 --server 名称（落到 __meta_server），
+      #    缺省回退为 addr，便于 Grafana node 仪表盘直接选机器名。
+      - job_name: 'external-node-exporter'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        http_sd_configs:
+          - url: http://otel-prometheus-httpsd:8080/api/v1/sd_targets/external-node-exporter
+            refresh_interval: 10s
+        relabel_configs:
+          - target_label: component
+            replacement: node-exporter
+          - target_label: source
+            replacement: external
+          # 优先使用 register 时声明的 server 作为 instance，缺省回退到 addr
+          - source_labels: [__meta_server]
+            target_label: instance
+          - source_labels: [instance, __address__]
+            regex: ;(.+)
+            target_label: instance
+            replacement: $1
+
+      # 模型推理
+      # 外部模型机通过 register-target.sh 注册到 SD group "model-inference"。
+      # 与上面的 external-node-exporter 同为 http_sd 外部注册 job, 放在一起便于对照。
+      # instance 取值策略: 见下方 relabel_configs 注释(保持默认 IP:port, 机器名在 server 标签)。
+      # 指标名规整: 见下方 metric_relabel_configs 注释(冒号→下划线由该处显式完成)。
+      - job_name: 'model-inference'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        http_sd_configs:
+          - url: http://otel-prometheus-httpsd:8080/api/v1/sd_targets/model-inference
+            refresh_interval: 10s
+        relabel_configs:
+          - target_label: component
+            replacement: model-inference
+          - target_label: source
+            replacement: external
+          # instance 保持 Prometheus 默认值(__address__, 即 IP:port):
+          # 早期写法把 server 名称(注册时 --server 指定)映射到 instance, 但名称较主观、
+          # 无法据此定位到具体机器, 故改回地址形式。
+          # 机器名仍保留在 server 标签(httpsd 下发), 需要按机器名分组/过滤时用 server。
+        # 指标名规整: SGLang / vLLM 原始输出带冒号 (sglang:xxx / vllm:xxx),
+        # 实测 Prometheus 抓取后仍保留冒号 (不会自动转下划线, 写下划线查不到数据),
+        # 这里统一规整为下划线, 与既有看板 PromQL (sglang_xxx / vllm_xxx) 保持一致。
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: 'sglang:(.*)'
+            replacement: 'sglang_$1'
+            target_label: __name__
+          - source_labels: [__name__]
+            regex: 'vllm:(.*)'
+            replacement: 'vllm_$1'
+            target_label: __name__
+
+      # 模型推理 —— K8s 集群内部署形态
+      #
+      # 与上面的 model-inference(http_sd) 并列，覆盖推理服务以 Pod 形式跑在集群内的场景：
+      #   model-inference     : 集群外独立部署(物理机/虚机)，由 register-target.sh 注册
+      #   model-inference-k8s : 集群内 Pod，由 kubernetes_sd 自动发现
+      #                        （Pod IP 会随重建变化，不适合注册固定地址）
+      #
+      # 两者都打 component=model-inference，看板用该标签即可统一过滤；
+      # 需要区分采集方式时再看 source（external / k8s）。
+      #
+      # 命名空间与端口直接写在下面，适配其他环境时改这两处即可：
+      #   namespaces.names : adp-model、algorithm
+      #   __address__ 端口 : 10001（vLLM 官方默认 8000，按实际环境调整）
+      - job_name: 'model-inference-k8s'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - adp-model
+                - algorithm
+        relabel_configs:
+          # 只采集 Running 的 Pod：滤掉 CrashLoopBackOff 的残留 model-job，
+          # 否则会持续产生 Down 状态的无效 target
+          - source_labels: [__meta_kubernetes_pod_phase]
+            regex: Running
+            action: keep
+          - target_label: component
+            replacement: model-inference
+          - target_label: source
+            replacement: k8s
+          # 推理 Pod 通常未声明 containerPort，kubernetes_sd 拿不到端口，
+          # 这里显式改写 __address__ = PodIP:<port>
+          # （与 http_sd 版一致，instance 取默认的 __address__ 即 IP:port）
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:10001
+          # 实例名保留在 server 标签（语义同 http_sd 版，看板按 server 分组/过滤）
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: server
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            target_label: app
+        # 指标名规整，与 http_sd 版保持一致
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: 'sglang:(.*)'
+            replacement: 'sglang_$1'
+            target_label: __name__
+          - source_labels: [__name__]
+            regex: 'vllm:(.*)'
+            replacement: 'vllm_$1'
+            target_label: __name__
+
+      - job_name: '_cadvisor'
+        metrics_path: /metrics/cadvisor
+        scrape_interval: 30s
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          insecure_skip_verify: true
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+        metric_relabel_configs:
+          - source_labels: [pod]
+            regex: ^(.+)-(?:[a-z0-9]{9,11}-[a-z0-9]{5}|\d+)$
+            target_label: comp
+            replacement: $1
+      - job_name: '_kubelet'
+        metrics_path: /metrics
+        scrape_interval: 30s
+        scheme: https
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+          insecure_skip_verify: true
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        kubernetes_sd_configs:
+          - role: node
+        relabel_configs:
+          - action: labelmap
+            regex: __meta_kubernetes_node_label_(.+)
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: kubelet_volume_stats_(capacity_bytes|used_bytes|available_bytes|inodes|inodes_free|inodes_used)
+            action: keep
+      # 迁移说明：TAD 侧该 job 抓取 TCS 中间件平台落在 sso ns 的 etcd；
+      # 迁移后为集群内自建的 otel-etcd（opentelemetry ns，Pod 带 app.kubernetes.io/name=etcd 标签）
+      - job_name: 'etcd'
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - opentelemetry
+        scheme: http
+        tls_config:
+          insecure_skip_verify: true
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        relabel_configs:
+          # 过滤匹配的 etcd Pod
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: etcd
+          # 替换实例标签
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:2379
+        metrics_path: '/metrics'
+      # 迁移说明：TAD 侧 clickhouse job 抓取 TCS CK 的 9363 指标端口；
+      # 迁移后 CK 复用外置中间件（global.components.clickhouse），集群内无指标端点，该 job 已移除。
+      # 如需监控外置 CK，可通过 register-target.sh 注册到 httpsd 的 external SD。
+      - job_name: 'custom-exporter'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['custom-exporter-headless.opentelemetry:8000']
+        metric_relabel_configs:
+          - source_labels: [pod]
+            regex: ^(.+)-(?:[a-z0-9]{9,11}-[a-z0-9]{5}|\d+)$
+            target_label: comp
+            replacement: $1
+      - job_name: 'sandbox-cube'
+        metrics_path: '/v1/metrics'
+        scrape_interval: 30s
+        scheme: http
+        # Targets are dynamically discovered via otel-prometheus-httpsd, which
+        # watches etcd key prefix: /tpstelemetry/metrics/services/sandbox-cube/.
+        # To register a sandbox exporter, write its addr into etcd, e.g.:
+        #   etcdctl put /tpstelemetry/metrics/services/sandbox-cube/<ip:port> \
+        #     '{"addr":"<ip:port>","tenant_id":"sandbox-cube","metadata":{...}}'
+        http_sd_configs:
+          - url: http://otel-prometheus-httpsd:8080/api/v1/sd_targets/sandbox-cube
+            refresh_interval: 10s
+        relabel_configs:
+          - target_label: component
+            replacement: sandbox-cube
+        metric_relabel_configs:
+          # Whitelist sandbox/cube/containerd/grpc and process/go runtime metrics.
+          # Keep this regex in sync with privatization/tpstelemetry-prometheus-config.yaml.
+          - source_labels: [__name__]
+            regex: '(chi_cubebox_.*|cube_cubebox_.*|sandbox_.*|containerd_.*|grpc_server_.*|process_.*|go_.*)'
+            action: keep
+      - job_name: 'opentelemetry-exporter'
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['opentelemetry-exporter-headless.opentelemetry:8000']
+      - job_name: 'network-check'
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - services
+        scheme: http
+        tls_config:
+          insecure_skip_verify: true
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        relabel_configs:
+          # 过滤匹配的 Pod
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            action: keep
+            regex: network-check
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:8000
+        metrics_path: /metrics
+        scrape_interval: 30s
+      - job_name: 'pushgateway'
+        honor_labels: true
+        metrics_path: '/metrics'
+        static_configs:
+          - targets: ['pushgateway-headless.opentelemetry:9091']
+      - job_name: '_kube-state-metrics'
+        static_configs:
+          - targets: ['kube-state-metrics.kube-system:8080']
+      - job_name: 'prometheus'
+        scrape_interval: 1m
+        static_configs:
+          - targets: ['localhost:9090']
+            labels:
+              product_domain: {{ $clb | quote }}
+
+      - job_name: "ti-gateway-apisix"
+        scrape_interval: 30s
+        metrics_path: "/apisix/prometheus/metrics"
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - ti-base
+        relabel_configs:
+          # 过滤匹配的 ti-gateway Pod
+          - source_labels: [__meta_kubernetes_pod_label_app]
+            action: keep
+            regex: ti-gateway-workload
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9080
+        metric_relabel_configs:
+          # 将 gateway_ 前缀重写为 apisix_，兼容现有 Dashboard 和告警规则
+          - source_labels: [__name__]
+            regex: 'gateway_(.*)'
+            target_label: __name__
+            replacement: 'apisix_$1'
+      - job_name: 'etcd_sd'
+        http_sd_configs:
+          - url: http://otel-prometheus-httpsd:8080/api/v1/sd_targets/adp
+            refresh_interval: 10s
+
+      # TiDB cluster - PD (Placement Driver) metrics.
+      # Targets are registered via privatization/scripts/register-target.sh, e.g.:
+      #   ./register-target.sh -g pd-metrics add <ip>:32379 --server pd-N --app pd
+      # PD's /metrics exposes pd_*, etcd_* (embedded etcd), grpc_*, go_*, process_*.
+      - job_name: 'pd'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        http_sd_configs:
+          - url: http://otel-prometheus-httpsd:8080/api/v1/sd_targets/pd-metrics
+            refresh_interval: 10s
+        relabel_configs:
+          - target_label: component
+            replacement: pd
+          # Map metadata.server -> instance label so dashboards can distinguish nodes.
+          - source_labels: [__meta_server]
+            target_label: instance
+          # Fixed cluster labels required by official PD/TiKV Grafana dashboards
+          # (template vars $k8s_cluster / $tidb_cluster).
+          - target_label: k8s_cluster
+            replacement: private
+          - target_label: tidb_cluster
+            replacement: adp-tikv
+
+      # TiDB cluster - TiKV metrics.
+      # Targets are registered via privatization/scripts/register-target.sh, e.g.:
+      #   ./register-target.sh -g tikv-metrics add <ip>:30180 --server tikv-N --app tikv
+      # TiKV's /metrics exposes tikv_*, raftstore_*, engine_*, grpc_*, go_*, process_*.
+      - job_name: 'tikv'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        http_sd_configs:
+          - url: http://otel-prometheus-httpsd:8080/api/v1/sd_targets/tikv-metrics
+            refresh_interval: 10s
+        relabel_configs:
+          - target_label: component
+            replacement: tikv
+          - source_labels: [__meta_server]
+            target_label: instance
+          - target_label: k8s_cluster
+            replacement: private
+          - target_label: tidb_cluster
+            replacement: adp-tikv
+
+      # MinIO cluster metrics (deployed via MinIO Operator under ns=ti-inf).
+      # The /minio/v2/metrics/cluster endpoint already aggregates metrics
+      # for ALL servers in the tenant (each series carries a `server` label
+      # like ti-minio-pool-0-{0,1,2}.ti-minio-hl.ti-inf.svc.cluster.local:9000),
+      # so we only need to scrape ONE pod (pool-0-0) to get the full picture.
+      # Scraping every pod would triple the data and cause overlapping
+      # series on the official MinIO Grafana dashboard (gnetId 13502).
+      # MINIO_PROMETHEUS_AUTH_TYPE=public is already configured on this
+      # tenant (verified by anonymous curl), so no bearer_token is needed.
+      - job_name: 'minio'
+        metrics_path: '/minio/v2/metrics/cluster'
+        scrape_interval: 30s
+        scheme: http
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - ti-inf
+        relabel_configs:
+          # Keep only the first pod of pool-0; cluster endpoint aggregates
+          # data for the whole tenant, so one scrape target is enough.
+          - source_labels: [__meta_kubernetes_pod_name]
+            action: keep
+            regex: ti-minio-pool-0-0
+          # Override target port to MinIO API port.
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9000
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+          - target_label: component
+            replacement: minio
+          - target_label: tenant
+            replacement: ti-minio
+          - target_label: namespace
+            replacement: ti-inf
+
+      # MinIO bucket-level metrics: per-bucket usage, object count, quota
+      # and traffic (series carry a `bucket="..."` label).
+      # This is a different endpoint (/minio/v2/metrics/bucket) on the same
+      # target and port, so it needs its own job: a Prometheus scrape job
+      # supports only one metrics_path. Same pattern as nginx-vts/nginx-lua,
+      # where one component is split into several jobs.
+      - job_name: 'minio-bucket'
+        metrics_path: '/minio/v2/metrics/bucket'
+        scrape_interval: 30s
+        scheme: http
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - ti-inf
+        relabel_configs:
+          # Keep the same single-pod target as the 'minio' job above, so
+          # cluster-level and bucket-level series stay aligned on instance.
+          - source_labels: [__meta_kubernetes_pod_name]
+            action: keep
+            regex: ti-minio-pool-0-0
+          # Override target port to MinIO API port.
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9000
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+          - target_label: component
+            replacement: minio
+          - target_label: tenant
+            replacement: ti-minio
+          - target_label: namespace
+            replacement: ti-inf
+
+      # 迁移说明：TAD 侧 redis/zookeeper/es/mariadb 等 job 抓取的是 TCS 中间件平台
+      # 自带的 exporter sidecar（Pod 标签 component=exporter）；迁移后中间件为外部/自建，
+      # 无对应 exporter，相关 job 会匹配不到目标（空 target，无副作用）。
+      - job_name: 'redis'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          # 过滤匹配的 Pod
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name,__meta_kubernetes_pod_label_app_kubernetes_io_component]
+            action: keep
+            regex: redis;exporter
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:8080
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_instance]
+            target_label: instance
+
+      # kafka job 已移除：kafka exporter 开启 basic auth，无认证抓取必然 401。
+      # 改由 tpstelemetry-scrape-gen 按实例动态生成带凭据的 job（见上方 scrape_config_files）。
+
+      - job_name: 'elasticsearch'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          # 过滤匹配的 Pod
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name,__meta_kubernetes_pod_label_app_kubernetes_io_component]
+            action: keep
+            regex: es;exporter
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9114
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_instance]
+            target_label: instance
+
+      - job_name: 'mariadb_mysql'
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          # 过滤匹配的 Pod
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: mysql|mariadb
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9104
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+
+      # 天机阁 hades-meta 监控（adp-infra 命名空间）
+      # 通过 pod label app.kubernetes.io/name=hades-meta 过滤，端口 9394 暴露 /metrics
+      - job_name: 'hades-meta'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - adp-infra
+        relabel_configs:
+          # 过滤匹配的 hades-meta Pod
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: hades-meta
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9394
+          # instance 使用 pod 名称
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+          - target_label: component
+            replacement: hades-meta
+
+      # 天机阁 hades-proxy 监控（adp-infra 命名空间）
+      # 通过 pod label app.kubernetes.io/name=hades-proxy 过滤，端口 9094 暴露 /metrics
+      - job_name: 'hades-proxy'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - adp-infra
+        relabel_configs:
+          # 过滤匹配的 hades-proxy Pod
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: hades-proxy
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9094
+          # instance 使用 pod 名称
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+          - target_label: component
+            replacement: hades-proxy
+
+      # 天机阁 hades-retrieve 监控（adp-infra 命名空间）
+      # hades-retrieve 为 C++ brpc 架构（依赖 libbrpc.so），指标由 brpc 原生端点暴露，
+      # 端口 9002；注意 metrics_path 是 /brpc_metrics，与 hades-meta/proxy 的 /metrics 不同，
+      # 因为后者是 Go trpc 组件，前者是 C++ brpc 组件。
+      # 已在 4050 环境实测：8 个 hades-retrieve-main Pod 全部 up，采集到 164 个指标。
+      - job_name: 'hades-retrieve'
+        metrics_path: '/brpc_metrics'
+        scrape_interval: 30s
+        scheme: http
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - adp-infra
+        relabel_configs:
+          # 过滤匹配的 hades-retrieve Pod（main 在线集群 / backup 备用集群）
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: hades-retrieve-main|hades-retrieve-backup
+          # 替换端口
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9002
+          # instance 使用 pod 名称
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+          - target_label: component
+            replacement: hades-retrieve
+
+      # Milvus 向量数据库: 各组件(proxy / mixcoord / datanode / querynode /
+      # streamingnode) 都在 9091 端口(containerPort name=metrics) 暴露 milvus_* 指标。
+      # attu 是管理 UI, 只有 3000 端口没有 metrics, 用 component 白名单排除。
+      - job_name: 'milvus'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        # 与 Milvus 官方 ServiceMonitor 保持一致: 指标自带标签优先,
+        # 避免与 Prometheus 自动生成的标签(如 instance)冲突时被改名为 exported_*
+        honor_labels: true
+        # 丢弃高基数且零引用的指标 (collection/channel 维度, 约 7400 个 collection 放大)。
+        # 4210 开发环境实测: 单次抓取 888,578 -> 424,294 条, head 序列 159 万 -> 111 万,
+        # Prometheus 不再 OOM。丢弃前已核对: milvus.json 看板、alert-rules-grafana.json、
+        # values.yaml、recording_rule 以及 tad.adp 仓库均无引用。
+        # milvus_proxy_collection_{sq,mutation}_latency_* 与 milvus_proxy_{sq,mutation}_latency_*
+        # 标签集相同、数值一致(sq 100%, mutation 99.5%), 属重复指标, 看板 panel
+        # (Collection Search/Mutation Latency) 已改用不带 collection_ 的版本。
+        # milvus_proxy_limiter_rate 是按 collection_id 的静态限流配额(DDLFlush=0.1, DML*=0),
+        # 实测 24h 无任何变化, 且无汇总序列, 对应的 Rate Limit panel 已从看板删除;
+        # 真正反映限流事件的是 milvus_proxy_rate_limit_req_count(RateLimit Requests panel), 予以保留。
+        # 新增看板/告警若要用下列指标, 须先从此列表移除。
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: 'milvus_proxy_limiter_rate|milvus_proxy_collection_(sq|mutation)_latency(_bucket|_sum|_count)?|milvus_querycoord_task_latency(_bucket|_sum|_count)?|milvus_proxy_search_sparse_num_non_zeros(_bucket|_sum|_count)?|milvus_datacoord_store_level0_segment_size(_bucket|_sum|_count)?|milvus_querynode_entity_size|milvus_querynode_msg_dispatcher_tt_lag_ms|milvus_querynode_level_zero_size|milvus_querynode_delete_buffer_size|milvus_querynode_delete_buffer_row_num|milvus_querycoord_current_target_checkpoint_unix_seconds|milvus_datanode_write_data_count|milvus_proxy_received_nq|milvus_datanode_compaction_delete_count|milvus_datanode_compaction_missing_delete_count|milvus_proxy_upsert_vectors_count|milvus_datacoord_segment_binlog_file_count|milvus_rootcoord_entity_num'
+            action: drop
+        kubernetes_sd_configs:
+          - role: pod
+        relabel_configs:
+          # 双重过滤定位 Milvus 组件 Pod:
+          # 1) app.kubernetes.io/name 含 milvus —— helm chart 标准标签,
+          #    实例名带不带前缀都能匹配(adp-inf-milvus / my-release-milvus / milvus)
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            action: keep
+            regex: .*milvus.*
+          # 2) component 白名单, 排除 attu(管理 UI, 无 metrics 端口)
+          - source_labels: [__meta_kubernetes_pod_label_component]
+            action: keep
+            regex: proxy|mixcoord|datanode|querynode|streamingnode
+          # 所有组件的 metrics 端口都是 9091
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9091
+          # 下面三个标签是看板变量的过滤依据(清单 150+ 条 PromQL 依赖):
+          #   $instance  -> app_kubernetes_io_instance
+          #   $app_name  -> app_kubernetes_io_name
+          #   $namespace -> namespace
+          # K8s SD 只生成 __meta_* 元标签, 必须显式 relabel 成正式标签,
+          # 否则指标采集上来了, 清单里的查询也全部匹配不到。
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_instance]
+            target_label: app_kubernetes_io_instance
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            target_label: app_kubernetes_io_name
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_label_component]
+            target_label: component
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          # instance 用 Pod 名: Pod IP 会随重建变化, 用 IP 会导致时间序列断裂
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+
+      # HAMi device-plugin 的 vgpu-monitor（kinfra-model 命名空间，DaemonSet，每个 GPU 节点一个 Pod）。
+      # HAMi 由大模型研发在 kinfra-model 命名空间自行部署(release 名 kinfra-hami-*), 不在本仓库内;
+      # 与大模型研发确认最终只保留这一套, 因此只采 kinfra-model。
+      # 指标反映节点上的实际使用量: hami_host_gpu_*(整卡) / hami_vgpu_*、hami_container_*(每个模型容器)。
+      # 只按 component 过滤、不绑定 release 名, release 改名不影响采集。
+      # 指标自带 namespace/pod/container 标签(指模型容器), 不能再用同名目标标签覆盖,
+      # 否则原标签会被改名为 exported_*; 指标不带 node 标签, 这里补上节点名。
+      # 指标端口 9394 为 vgpu-monitor 的 metrics 端口(4210 实测)。
+      - job_name: 'hami-device-plugin'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - kinfra-model
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_component]
+            action: keep
+            regex: hami-device-plugin
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9394
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+          - source_labels: [__meta_kubernetes_pod_node_name]
+            target_label: node
+          - target_label: component
+            replacement: hami-device-plugin
+
+      # HAMi scheduler 的 vgpu-scheduler-extender（kinfra-model 命名空间，Deployment，当前 2 副本）。
+      # 指标只有分配账本: hami_vgpu_memory_allocated_bytes、hami_vgpu_core_allocated_ratio、
+      # hami_resource_quota_used(4210 实测 kinfra 这套没有 hami_gpu_*、hami_node_gpu_* 的整卡/节点汇总指标)。
+      # 2 个副本的指标逐行完全相同(4210 实测 diff 为 0), 且 Pod 上没有 leader 标签无法区分主备,
+      # 因此两个副本都采(单副本挂掉不丢数据); 看板和告警对该 job 必须用 max/avg 聚合, 不能 sum/count,
+      # 否则数值翻倍。指标已自带 namespace/pod 标签, 这里只补 instance 和 component。
+      # 指标端口 9395 为 vgpu-scheduler-extender 的 metrics 端口(4210 实测)。
+      - job_name: 'hami-scheduler'
+        metrics_path: '/metrics'
+        scrape_interval: 30s
+        scheme: http
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names:
+                - kinfra-model
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_component]
+            action: keep
+            regex: hami-scheduler
+          - action: replace
+            source_labels: [__meta_kubernetes_pod_ip]
+            target_label: __address__
+            regex: (.+)
+            replacement: $1:9395
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: instance
+          - target_label: component
+            replacement: hami-scheduler
+
+      {{- if $nginxIps }}
+      - job_name: 'nginx-vts'
+        static_configs:
+          - targets: [{{- range $i, $ip := $nginxIps -}}{{- if $i }}, {{ end }}'{{ $ip }}:12380'{{- end -}}]
+        metrics_path: '/status/format/prometheus'
+      - job_name: 'nginx-lua'
+        static_configs:
+          - targets: [{{- range $i, $ip := $nginxIps -}}{{- if $i }}, {{ end }}'{{ $ip }}:9527'{{- end -}}]
+      - job_name: 'nginx-node-exporter'
+        tls_config:
+          cert_file: /etc/default/node_exporter.crt
+          key_file: /etc/default/node_exporter.key
+          insecure_skip_verify: true
+        scheme: https
+        static_configs:
+          - targets: [{{- range $i, $ip := $nginxIps -}}{{- if $i }}, {{ end }}'{{ $ip }}:9100'{{- end -}}]
+      {{- end}}
+      - job_name: 'ingress-nginx'
+        static_configs:
+          - targets: ['ingress-nginx-controller-metrics.ingress-nginx:9913']
+      {{- end }}
+  recording_rule.yaml: |
+    groups:
+      - name: alert
+        interval: 30s
+        rules:
+        # 容器 CPU 百分比
+        - record: container_cpu_usage_percentage
+          expr: 100 * sum(rate(container_cpu_usage_seconds_total{image!="",container!="POD"}[2m])) by (pod, container) / sum(container_spec_cpu_quota{image!=""} / container_spec_cpu_period{image!="",container!="POD"}) by (pod, container) unless (sum(container_spec_cpu_quota{image!="",container!="POD"}) by (pod, container) == 0)
+        # 容器内存占用百分比
+        - record: container_memory_usage_percentage
+          expr: 100 * sum(container_memory_working_set_bytes{image!="", container!="POD"}) by (pod, container) / sum(container_spec_memory_limit_bytes{image!="", container!="POD"}) by (pod, container) unless sum(container_spec_memory_limit_bytes{image!="", container!="POD"}) by (pod, container) == 0
+        # PV 使用百分比
+        # 原口径基于 node_filesystem + pod_pv_relation 拼装，node-exporter 无法采集 kubelet PVC 挂载点
+        # （rootfs 双前缀 + pods 目录 0750 权限），结果为零值。改为 kubelet_volume_stats_* 口径。
+        - record: pv_usage_percentage
+          expr: 100 * (max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_used_bytes) / (min by (namespace,persistentvolumeclaim) (kubelet_volume_stats_available_bytes) + max by (namespace,persistentvolumeclaim) (kubelet_volume_stats_used_bytes))) * on (namespace,persistentvolumeclaim) group_left(pod) topk by (namespace,persistentvolumeclaim) (1, kube_pod_spec_volumes_persistentvolumeclaims_info)
+        - record: upstream:nginx_5xx_num:sum
+          expr: sum(increase(nginx_vts_upstream_requests_total{code=~"5.*"}[1m])) by (upstream)
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tpstelemetry-prometheus
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-prometheus
+{{- end }}

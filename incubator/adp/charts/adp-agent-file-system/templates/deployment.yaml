@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   annotations:
     ti.cloud.tencent.com/resource-quota: unlimited
-    configmap.reloader.stakater.com/reload: {{ .Release.Name }}-agent-file-system
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
     {{- if .Values.global.customAnnotations }}
     {{- range $key, $value := .Values.global.customAnnotations }}
     {{ $key }}: {{ $value | toString | quote }}
@@ -87,6 +87,10 @@ spec:
           image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-agent-file-system").url "context" .) }}
           imagePullPolicy: Always
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: PATH
               value: "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
             - name: PORT
@@ -122,6 +126,68 @@ spec:
               value: {{ .Values.fileSystem.tokenRequestSignatureKey | default "" | quote }}
             - name: FILE_SYSTEM_TOKEN_SECRET
               value: {{ .Values.fileSystem.tokenSecret | default "" | quote }}
+            {{- /* FileVolume：跨服务共享项取 .Values.global.agentRuntime.fileVolume；AFS 调优参数取本 chart values.yaml；
+                   ticket/service 与 CFS 的 AK/SK 全部直读 global，不再经 infra-credentials */}}
+            {{- $fv := dig "agentRuntime" "fileVolume" dict (.Values.global | default dict) }}
+            {{- if $fv.enabled }}
+            {{- /* key_id 由密钥派生，与 RG 的 derivedKeyID 同算法，不再作为独立配置项 */}}
+            {{- $ticketKey := required "global.agentRuntime.fileVolume.ticketKey 未配置" (get $fv "ticketKey") }}
+            {{- $serviceKey := required "global.agentRuntime.fileVolume.serviceKey 未配置" (get $fv "serviceKey") }}
+            {{- $ticketRaw := b64dec $ticketKey }}
+            {{- $serviceRaw := b64dec $serviceKey }}
+            {{- if or (ne (len $ticketRaw) 32) (ne (len $serviceRaw) 32) }}{{ fail "FileVolume ticketKey/serviceKey 必须是 base64 编码的 32 字节密钥" }}{{ end }}
+            {{- if eq $ticketRaw $serviceRaw }}{{ fail "FileVolume ticketKey 与 serviceKey 不能相同" }}{{ end }}
+            {{- $ticketKeyId := printf "ticket-%s" (trunc 16 (sha256sum $ticketRaw)) }}
+            {{- $serviceKeyId := printf "rg-%s" (trunc 16 (sha256sum $serviceRaw)) }}
+            {{- $localFv := .Values.fileSystem.fileVolume | default dict }}
+            {{- $tls := ternary $localFv.tlsInsecureSkipVerify true (hasKey $localFv "tlsInsecureSkipVerify") }}
+            {{- $s3 := dict "endpoint" ($fv.endpoint | default "https://turbos3.internal.tencentcfs.com") "bucket" $fv.agentCfsId "region" ($fv.region | default "") "access_key" "$(FILE_VOLUME_CFS_SECRET_ID)" "secret_key" "$(FILE_VOLUME_CFS_SECRET_KEY)" "tls_insecure_skip_verify" $tls }}
+            {{- $pools := dict }}
+            {{- $_ := set $pools ($fv.poolId | default "cloud-agentcfs-01") (dict "type" "s3" "s3" $s3) }}
+            {{- $cfg := dict "environment" ($fv.environment | default "product") "pools" $pools "ticket_keys" (dict $ticketKeyId "$(FILE_VOLUME_TICKET_KEY)") "service_keys" (dict $serviceKeyId "$(FILE_VOLUME_SERVICE_KEY)") "concurrency" ($localFv.concurrency | default 60 | int) "timeout_seconds" ($localFv.timeoutSeconds | default 600 | int) }}
+            # ticket/service 密钥与 RG 同源，直接取 global.agentRuntime.fileVolume（上面已 required 校验）
+            - name: FILE_VOLUME_TICKET_KEY
+              value: {{ $ticketKey | quote }}
+            - name: FILE_VOLUME_SERVICE_KEY
+              value: {{ $serviceKey | quote }}
+            # TurboS3 接入点的权限策略按 SecretId 静态白名单绑定，不支持 STS 临时凭证：
+            # 官方《TurboS3 操作指南》只给 SecretId/SecretKey，示例无 SessionToken。
+            # 因此这里固定走长期 AK/SK，不跟随 global.components.s3.cos.enableSts（那是 COS 的开关，
+            # 开启后会把 infra-credentials 的 CLOUDCREDENTIALS 置空，AFS 就拿不到密钥了）。
+            # 密钥来源按优先级依次回退：
+            #   1. 本 chart 的 fileSystem.fileVolume.secretId/secretKey
+            #   2. global.components.s3.cos.secretId/secretKey（values 里直接写了云 API 密钥的环境，
+            #      如 enableSts=true 时 infra-credentials 里的 CLOUDCREDENTIALS 会被置空，只能走这条）
+            #   3. infra-credentials 的 INFRA_MIDDLEWARES_CLOUDCREDENTIALS_*（values 不写密钥、
+            #      由部署工具写入 Secret 的环境）。此时 helm 渲染期拿不到值，运行时再取，
+            #      所以不能在这里 required，否则这类环境升级直接失败。
+            # 接入点「权限策略」里绑定的 SecretId 必须与实际生效的一致。
+            {{- $fvSecretId := get $localFv "secretId" | default .Values.global.components.s3.cos.secretId }}
+            {{- $fvSecretKey := get $localFv "secretKey" | default .Values.global.components.s3.cos.secretKey }}
+            - name: FILE_VOLUME_ENABLE_STS
+              value: "false"
+            - name: FILE_VOLUME_CFS_SECRET_ID
+              {{- if $fvSecretId }}
+              value: {{ $fvSecretId | quote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID
+              {{- end }}
+            - name: FILE_VOLUME_CFS_SECRET_KEY
+              {{- if $fvSecretKey }}
+              value: {{ $fvSecretKey | quote }}
+              {{- else }}
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY
+              {{- end }}
+            - name: FILE_SYSTEM_FILE_VOLUME_CONFIG
+              value: |-
+                {{- toPrettyJson $cfg | nindent 16 }}
+            {{- end }}
             - name: POD_NAME
               valueFrom:
                 fieldRef:
@@ -182,6 +248,11 @@ spec:
               memory: "1Gi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /etc/localtime
               name: localtime
             - mountPath: /app/conf/infrastructure.yaml
@@ -190,6 +261,12 @@ spec:
       restartPolicy: Always
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - hostPath:
             path: /etc/localtime
           name: localtime

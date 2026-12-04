@@ -33,35 +33,79 @@ cross-up 公共环境变量（init / upgrade / post-upgrade 共用）
   value: "{{ dig "modelServices" "hunyuan" "apiKey" "" .Values.global }}"
 # ---------- MySQL ----------
 - name: DB_HOST
-  value: "{{ .Values.global.components.db.host }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_DB_0_HOST
+      optional: true
 - name: DB_PORT
-  value: "{{ .Values.global.components.db.port | default "3306" }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_DB_0_PORT
+      optional: true
 - name: DB_USER
-  value: "{{ .Values.global.components.db.user }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_DB_0_USER
+      optional: true
 - name: DB_PASSWORD
-  value: "{{ .Values.global.components.db.password }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_DB_0_PASSWORD
+      optional: true
 - name: DB_SCHEMA
   value: "{{ .Values.global.components.db.providerType | default "mysql" }}"
 - name: DISABLE_SHARDKEY
   value: "{{ eq .Values.global.components.db.providerType "tdsql" | ternary "false" "true" }}"
 # ---------- Elasticsearch ----------
 - name: ES_HOST
-  value: "{{ (index .Values.global.components.es.hosts 0) }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_ES_0_HOSTS
+      optional: true
 - name: ES_PORT
-  value: "{{ .Values.global.components.es.port | default "9200" }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_ES_0_PORT
+      optional: true
 - name: ES_USERNAME
-  value: "{{ .Values.global.components.es.user | default "" }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_ES_0_USER
+      optional: true
 - name: ES_PASSWORD
-  value: "{{ .Values.global.components.es.password | default "" }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_ES_0_PASSWORD
+      optional: true
 - name: ES_SCHEME
   value: "http"
 # ---------- Redis ----------
 - name: REDIS_HOST
-  value: "{{ index .Values.global.components.redis.hosts 0 }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_REDIS_0_HOSTS
+      optional: true
 - name: REDIS_PORT
-  value: "{{ .Values.global.components.redis.port }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_REDIS_0_PORT
+      optional: true
 - name: REDIS_PASSWORD
-  value: "{{ .Values.global.components.redis.password }}"
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_REDIS_0_PASSWORD
+      optional: true
 # ---------- S3 对象存储 ----------
 - name: S3_PROVIDER
   value: "{{ .Values.global.components.s3.providerType }}"
@@ -80,7 +124,7 @@ cross-up 公共环境变量（init / upgrade / post-upgrade 共用）
 - name: S3_REGION
   value: {{ if eq .Values.global.components.s3.providerType "cos" }}{{ .Values.global.components.s3.cos.region | quote }}{{ else }}""{{ end }}
 {{- if .Values.global.components.s3.cos.enableSts }}
-# STS 模式：注入 STS 主凭证。INFRA_MIDDLEWARES_S3_COS_SECRETID/KEY 在此模式下已被
+# STS 模式：注入 STS 主凭证。INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID/KEY 在此模式下已被
 # infra-credentials Secret 置空，data-init 需读取 ADP_ASSUME_ROLE_SECRET_ID/KEY
 # 才能拿到真正的主凭证，用于调 STS 换临时凭证并访问 COS。
 - name: S3_ACCESS_KEY
@@ -88,12 +132,29 @@ cross-up 公共环境变量（init / upgrade / post-upgrade 共用）
     secretKeyRef:
       name: infra-credentials
       key: ADP_ASSUME_ROLE_SECRET_ID
+      optional: true
 - name: S3_SECRET_KEY
   valueFrom:
     secretKeyRef:
       name: infra-credentials
       key: ADP_ASSUME_ROLE_SECRET_KEY
+      optional: true
+{{- else if eq .Values.global.components.s3.providerType "cos" }}
+# COS 长期 AK：从 infra-credentials 读取（避免明文出现在 Pod spec）
+- name: S3_ACCESS_KEY
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID
+      optional: true
+- name: S3_SECRET_KEY
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY
+      optional: true
 {{- else }}
+# minio / csp：其 AK/SK 未纳入 infra-credentials，仍从 values.yaml 明文注入
 - name: S3_ACCESS_KEY
   value: {{ include "ex.s3_AK" . | trim | quote }}
 - name: S3_SECRET_KEY
@@ -136,11 +197,21 @@ cross-up 公共环境变量（init / upgrade / post-upgrade 共用）
 - name: ENABLE_KAFKA
   value: "true"
 - name: KAFKA_HOST
-  value: {{ index .Values.global.components.kafka.hosts 0 | quote }}
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_KAFKA_0_HOSTS
+      optional: true
 - name: KAFKA_PORT
-  value: {{ .Values.global.components.kafka.port | quote }}
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_KAFKA_0_PORT
+      optional: true
+# 由上方 KAFKA_HOST / KAFKA_PORT（均取自 infra-credentials）拼装，
+# 保证与业务服务使用同一来源，避免 values.yaml 与 Secret 两处取值不一致。
 - name: KAFKA_BOOTSTRAP_SERVERS
-  value: "{{ index .Values.global.components.kafka.hosts 0 }}:{{ .Values.global.components.kafka.port }}"
+  value: "$(KAFKA_HOST):$(KAFKA_PORT)"
 - name: KAFKA_VERSION_DIR
   value: "v4.0.3"
 {{- else }}
@@ -155,13 +226,29 @@ cross-up 公共环境变量（init / upgrade / post-upgrade 共用）
 - name: ENABLE_CLICKHOUSE
   value: "true"
 - name: CH_HOST
-  value: {{ index .Values.global.components.clickhouse.hosts 0 | quote }}
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_CLICKHOUSE_0_HOSTS
+      optional: true
 - name: CH_PORT
-  value: {{ .Values.global.components.clickhouse.port | quote }}
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_CLICKHOUSE_0_PORT
+      optional: true
 - name: CH_USER
-  value: {{ .Values.global.components.clickhouse.user | quote }}
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_CLICKHOUSE_0_USER
+      optional: true
 - name: CH_PASSWORD
-  value: {{ .Values.global.components.clickhouse.password | quote }}
+  valueFrom:
+    secretKeyRef:
+      name: infra-credentials
+      key: INFRA_MIDDLEWARES_CLICKHOUSE_0_PASSWORD
+      optional: true
 - name: CH_CLUSTER
   value: "{{ .Values.global.components.clickhouse.cluster | default "default_cluster" }}"
 {{- end }}

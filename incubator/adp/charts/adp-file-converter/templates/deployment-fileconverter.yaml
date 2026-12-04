@@ -3,6 +3,13 @@ kind: Deployment
 metadata:
   name: adp-file-converter
   namespace: {{ .Release.Namespace }}
+  annotations:
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
   labels:
     app: adp-file-converter
     app.kubernetes.io/name: adp-file-converter
@@ -11,12 +18,6 @@ metadata:
     {{ $key }}: {{ $value | toString | quote }}
     {{- end }}
     {{- end }}
-  {{- if .Values.global.customAnnotations }}
-  annotations:
-    {{- range $key, $value := .Values.global.customAnnotations }}
-    {{ $key }}: {{ $value | toString | quote }}
-    {{- end }}
-  {{- end }}
 spec:
   {{- if eq .Values.global.clusterSize "minimal" }}
   replicas: 1
@@ -79,6 +80,10 @@ spec:
             - secretRef:
                 name: infra-credentials
           env:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: SSL_CERT_DIR
+              value: /etc/ssl/certs:/etc/pki/tls/certs:/etc/adp/extra-ca
+            {{- end }}
             - name: FC_MYSQL_USER
               valueFrom:
                 secretKeyRef:
@@ -100,17 +105,17 @@ spec:
                   name: infra-credentials
                   key: INFRA_MIDDLEWARES_DB_0_PORT
             # enableSts=true 时使用 STS 主凭证（ADP_ASSUME_ROLE_SECRET_ID/KEY）换取临时凭证；
-            # enableSts=false 时使用长期 AK（INFRA_MIDDLEWARES_S3_COS_SECRETID/SECRETKEY）
+            # enableSts=false 时使用长期 AK（INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID/SECRETKEY）
             - name: SECRET_ID
               valueFrom:
                 secretKeyRef:
                   name: infra-credentials
-                  key: {{ if .Values.global.components.s3.cos.enableSts }}ADP_ASSUME_ROLE_SECRET_ID{{ else }}INFRA_MIDDLEWARES_S3_COS_SECRETID{{ end }}
+                  key: {{ if .Values.global.components.s3.cos.enableSts }}ADP_ASSUME_ROLE_SECRET_ID{{ else }}INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID{{ end }}
             - name: SECRET_KEY
               valueFrom:
                 secretKeyRef:
                   name: infra-credentials
-                  key: {{ if .Values.global.components.s3.cos.enableSts }}ADP_ASSUME_ROLE_SECRET_KEY{{ else }}INFRA_MIDDLEWARES_S3_COS_SECRETKEY{{ end }}
+                  key: {{ if .Values.global.components.s3.cos.enableSts }}ADP_ASSUME_ROLE_SECRET_KEY{{ else }}INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY{{ end }}
             - name: FC_LOG_KAFKA_ADDR
               value: "$(INFRA_MIDDLEWARES_KAFKA_0_HOSTS):$(INFRA_MIDDLEWARES_KAFKA_0_PORT)"
             - name: POD_NAME
@@ -173,6 +178,11 @@ spec:
               memory: "1Gi"
           {{- end }}
           volumeMounts:
+            {{- if .Values.global.thirdPartyCA.enabled }}
+            - name: third-party-ca
+              mountPath: /etc/adp/extra-ca
+              readOnly: true
+            {{- end }}
             - mountPath: /adp-file-converter/config.json
               name: config
               subPath: config.json
@@ -181,21 +191,61 @@ spec:
             - mountPath: /app/conf/infrastructure.yaml
               name: infrastructure
               subPath: infrastructure.yaml
-      #  - name: fileconvertor-sidecar
-      #    image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-file-converter-sidecar").url "context" .) }}
-      #    imagePullPolicy: Always
-      #    resources:
-      #      limits:
-      #        cpu: "500m"
-      #        memory: "512Mi"
-      #      requests:
-      #        cpu: "250m"
-      #        memory: "256Mi"
-      #    volumeMounts:
-      #      - mountPath: /var/lib/onlyoffice
-      #        name: onlyoffice-data
+        # OnlyOffice 转换侧车：与主容器共享 onlyoffice-data（emptyDir）交换转换产物
+        - name: fileconvertor-sidecar
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-file-converter-sidecar").url "context" .) }}
+          imagePullPolicy: Always
+          # JWT 配置需与 fileconverter app/service/onlyfiles.js 的 onlyOfficeConfig.jwt 保持一致，
+          # 否则 ConvertService 校验 token 失败（返回 -8）
+          env:
+            - name: JWT_ENABLED
+              value: "true"
+            - name: JWT_SECRET
+              value: "LlEcBDsMEHbhihkIfz6ZSnuUCYSIlqWW"
+            - name: JWT_HEADER
+              value: "Authorization"
+            - name: JWT_IN_BODY
+              value: "true"
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          {{- if eq .Values.global.clusterSize "minimal" }}
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+            requests:
+              cpu: "125m"
+              memory: "512Mi"
+          {{- else if eq .Values.global.clusterSize "standard" }}
+          resources:
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+          {{- else }}
+          resources:
+            limits:
+              cpu: "1"
+              memory: "2Gi"
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+          {{- end }}
+          volumeMounts:
+            - mountPath: /var/lib/onlyoffice
+              name: onlyoffice-data
       volumes:
         {{- include "dependencyChecker.volumes" . | nindent 8 }}
+        {{- if .Values.global.thirdPartyCA.enabled }}
+        - name: third-party-ca
+          secret:
+            secretName: adp-third-party-ca
+            defaultMode: 0444
+        {{- end }}
         - name: config
           configMap:
             defaultMode: 420

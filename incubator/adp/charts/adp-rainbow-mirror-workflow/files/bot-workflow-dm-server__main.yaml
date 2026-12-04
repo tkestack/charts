@@ -1,0 +1,288 @@
+API:
+  DownloadLimitBPS: 5242880
+  EnableHttpLimit: true
+  MaxFileSize: 200
+  MaxRequestBodySize: 5242880
+  MaxResponseBodySize: 5242880
+  Ports: ${API_PORTS}
+  Timeout: 43200
+  UploadLimitBPS: 5242880
+  WhiteURLs: ${API_WHITE_URLS}
+Agent:
+  ServiceCallee: trpc.adp.agent_exec.chat
+  ServicePath: /agent/chat
+AsyncTask:
+  Concurrency: 100
+  LLMFailedRetryInterval: 20
+  RecoverCheckInterval: 30
+  TaskCheckInterval: 2
+CustomPrompts: null
+DbType: ''
+FileCollection:
+  AudioExts:
+  - mp3
+  - wav
+  - m4a
+  - aac
+  - flac
+  AudioMaxMB: 50
+  DocumentExts: ${FILE_COLLECTION_DOC_EXTS}
+  DocumentMaxMB: 200
+  ImageExts:
+  - jpg
+  - jpeg
+  - png
+  - bmp
+  ImageMaxMB: 50
+  VideoExts:
+  - mp4
+  - mov
+  - avi
+  - mkv
+  VideoMaxMB: 2000
+Finance:
+  DefaultQPM: 50
+  DefaultReportStep: 100
+  DefaultTPM: 100000
+  DsDefaultQPM: 50
+  DsDefaultTPM: 100000
+  SpaceLimiterAccount: ${FINANCE_SPACE_LIMITER_ACCOUNTS}
+LLM:
+  ConditionMaxSize: 10
+  MaxOneHistoryQueryLength: ${LLM_MAX_ONE_HISTORY_QUERY_LENGTH}
+  MaxPromptHistoryLength: ${LLM_MAX_PROMPT_HISTORY_LENGTH}
+  ModelLimitCacheTime: 300
+Logical:
+  OperationMap:
+    '!=': 不等价于
+    ==: 等价于
+    belongs to: 子集
+    contains: 父集
+    not belongs to: 不属于
+    not contains: 不包含
+MCP:
+  Ports: ${MCP_PORTS}
+  WhiteURLs: ${MCP_WHITE_URLS}
+Model:
+  ConvertBillingModelName: ${MODEL_CONVERT_BILLING}
+  FreeModelNames:
+  - cs-rewrite
+  - Youtu/youtu-rewrite
+  - Youtu/youtu-rewrite-7b
+  IntentModelName: ${MODEL_INTENT}
+  LogicModelName: ${MODEL_LOGIC}
+  OptionCardModelName: ${MODEL_OPTION_CARD}
+  ParameterModelName: ${MODEL_PARAMETER}
+  ParameterModifyModelName: workflow-pro
+  ParameterModifyModelNames:
+  - workflow-pro
+  - Youtu/youtu-intent-pro
+  PreNameToDefaultParams:
+    Youtu/youtu-intent-32b: '{"top_k":1,"temperature":0}'
+    Youtu/youtu-intent-pro: '{"top_k":1,"temperature":0}'
+    workflow-light-32b: '{"top_k":1,"temperature":0}'
+    workflow-pro: '{"top_k":1,"temperature":0}'
+  RecommendQuestionModelName: ${MODEL_RECOMMEND_QUESTION}
+  ToConvertModelNames: ${MODEL_TO_CONVERT_NAMES}
+OptionCard:
+  MaxSize: 100
+  OneMaxLength: 200
+Parameter:
+  ConfirmRobotIDs: ${PARAMETER_CONFIRM_ROBOT_IDS}
+  MaxParameterProbe: 3
+  NotUseHistoryRobotIDs: []
+  ResultTemplate:
+    BooleanFalseKey: ${PARAM_BOOLEAN_FALSE_KEY}
+    BooleanTrueKey: ${PARAM_BOOLEAN_TRUE_KEY}
+    CurrentNodeEndKey: ${PARAM_CURRENT_NODE_END_KEY}
+    DialogEndKey: ${PARAM_DIALOG_END_KEY}
+    HistoricalParamKey: ${PARAM_HISTORICAL_KEY}
+    ModifyNodeKey: ${PARAM_MODIFY_NODE_KEY}
+    NodeKey: ${PARAM_NODE_KEY}
+    OptionalParamKey: ${PARAM_OPTIONAL_KEY}
+    ReplyKey: ${PARAM_REPLY_KEY}
+    RequiredParamKey: ${PARAM_REQUIRED_KEY}
+PrivacyEnv: true
+Private:
+  EnableFinance: ${FINANCE_DISABLED}
+  EnableMetrics: false
+Prompts:
+  IntentInfo:
+    Strategy: workflow_intent
+  LLMOutputFormatJsonInfo:
+    Strategy: workflow_llm_output_format_json
+  LogicEvaluatorInfo:
+    Strategy: workflow_logic_evaluator
+  LogicEvaluatorNotCOTInfo:
+    Strategy: workflow_logic_evaluator_not_cot
+  MultiIntentInfo:
+    Strategy: workflow_multi_intent
+  MultiOptionCardInfo:
+    Strategy: workflow_multi_option_card
+  OptionCardInfo:
+    Strategy: workflow_option_card
+  ParameterExtractInfo:
+    Strategy: workflow_parameter_extract
+  ParameterExtractNotCOTInfo:
+    Strategy: workflow_parameter_extract_not_cot
+  ParameterProbeInfo:
+    Strategy: workflow_parameter_probe
+  ProbeExceededAnswerInfo:
+    Strategy: workflow_probe_exceeded_answer
+  RecommendQuestionInfo:
+    Strategy: workflow_recommend_question
+  TagExtractInfo:
+    Strategy: workflow_tag_extract
+Proxy: ${PROXY_CONFIG}
+RecommendQuestion:
+  ResultTemplate:
+    BooleanTrueKey: ${RECOMMEND_BOOLEAN_TRUE_KEY}
+    RecommendQuestionsKey: ${RECOMMEND_QUESTIONS_KEY}
+    WhetherGenerateKey: ${RECOMMEND_WHETHER_KEY}
+Retrieve:
+  EmbeddingLengthLimit: 4090
+  NERThreshold: 100
+  WorkflowConfidence: 0
+  WorkflowRelevantTopSize: 100
+  WorkflowUniqRelevantTopSize: 5
+Rewrite:
+  RewriteThreshold: 100
+RunCode:
+  AppToMaxAppParallel: ${RUNCODE_APP_TO_MAX_PARALLEL}
+  CodeTemplate: |-
+    import time
+    import datetime
+    import json
+    import numpy
+    import pandas
+    import math
+    import cmath
+    import decimal
+    import fractions
+    import random
+    import statistics
+    import re
+    import string
+    import stringprep
+    import collections
+    import numbers
+    import unicodedata
+
+    lke_system_params=json.loads("""{{InputParamObject}}""")
+
+    {{CodeContent}}
+
+    main_result = main(lke_system_params)
+
+    import json
+
+    class SystemJsonEncoder(json.JSONEncoder):
+      def default(self, obj):
+          import numpy as np
+          import pandas as pd
+          if isinstance(obj, np.timedelta64):
+              return str(obj)
+          elif isinstance(obj, np.integer):
+              return int(obj)
+          elif isinstance(obj, (np.void)):
+              return None
+          elif isinstance(obj, np.floating):
+              return float(obj)
+          elif isinstance(obj, np.complexfloating):
+              return {'real': obj.real, 'imag': obj.imag}
+          elif isinstance(obj, np.bytes_):
+              return obj.decode('utf-8')
+          elif isinstance(obj, np.str_):
+              return str(obj)
+          elif isinstance(obj, np.datetime64):
+              return str(obj)
+          elif isinstance(obj, np.ndarray):
+              return obj.tolist()
+          elif isinstance(obj, pd.DataFrame):
+              return obj.to_dict()
+          elif isinstance(obj, pd.Series):
+              return obj.to_list()
+          return super(SystemJsonEncoder, self).default(obj)
+
+    print("{{ResultSeparator}}")
+    print(json.dumps(main_result, ensure_ascii=False, cls=SystemJsonEncoder))
+  DefaultResultLength: ${RUNCODE_DEFAULT_RESULT_LENGTH}
+  JSCodeTemplate: |-
+    const lke_system_params = JSON.parse('{{InputParamObject}}');
+
+      {{CodeContent}}
+
+    const main_result = main(lke_system_params);
+
+    console.log("{{ResultSeparator}}");
+    console.log(JSON.stringify(main_result));
+  MaxAppParallel: 5
+  MaxResultLength: 5000000
+  MaxResultLengthUINWhiteList: ${RUNCODE_UIN_WHITELIST}
+  ResultSeparator: _______ResultSeparator_______
+RuntimeDataCleanup:
+  BatchSleepMs: 5
+  DryRun: false
+  Enable: true
+  MaxBatchesPerRound: 50000
+  RetentionDays: 31
+  SnapshotBatchSize: 0
+  WorkflowRunBatchSize: 600
+Session:
+  SaveMaxIdleTime: 1440
+TimeFormat: ${MAIN_TIME_FORMAT}
+ToolCallback:
+  ResultTTLSeconds: 600
+  Secret: ${TOOL_CALLBACK_SECRET}
+Variable:
+  VarIDVisitorBizID: '99999999999'
+VectorGroup:
+  Biz: cs
+  EmbeddingModelName: sn-large-multi-language-v0.2.5
+  ModelInfos:
+    Youtu/youtu-embedding:
+      CorpusTemplate: 问题:{{.RewriteQuery}}
+    embedding_1121_7500:
+      CorpusTemplate: '{{.RewriteQuery}}'
+    sn-large-multi-language-v0.2.5:
+      CorpusTemplate: 问题:{{.RewriteQuery}}
+  Secret: SENSITIVE_VECTORGROUP_SECRET
+Workflow:
+  AsyncExecuteTimeLimit: 43200
+  EnableAsyncWrite: true
+  ExecuteTimeLimit: ${WORKFLOW_EXECUTE_TIME_LIMIT}
+  ExecuteTimeLimitByAppID: ${WORKFLOW_EXECUTE_TIME_LIMIT_BY_APPID}
+  FailedReply: 系统运行异常，请稍后重试
+  FileCollectionDefaultQuestion: 请上传
+  FullExecutionAppIDs: ${WORKFLOW_FULL_EXECUTION_APPIDS}
+  LoopMax: ${WORKFLOW_LOOP_MAX}
+  MaxDebugDataLength: 1000
+  MaxDebugDataTip: '{"提示": "内容太长，已隐藏"}'
+  MaxEndNodeDebugDataLength: 64000
+  MaxNodeFailDataLength: 3670016
+  MaxNodePassTimes: 1500
+  MaxNodeResultTimes: 400000
+  MaxReplyLength: 10000000
+  NoWriteDBAppIDs: ${NO_WRITE_DB_APP_IDS}
+  OptionCardDefaultQuestion: 请选择
+  PerfOptDryRun: true
+  PerfOptRate: 1
+  ProductNotUploadAppIDs: ${WORKFLOW_PRODUCT_NOT_UPLOAD_APPIDS}
+  ReplyContentFrequency:
+  - - 100
+    - 1
+  - - 100000000
+    - 10
+  StreamOutputInterval: 20
+  TextCollectionDefaultQuestion: 请补充相关信息
+  WorkflowStackMaxLength: 2
+  WriteDBPercentage: ${WORKFLOW_WRITE_DB_PERCENTAGE}
+  WriteDBUinList: ${WORKFLOW_WRITE_DB_UIN_LIST}
+WorkflowEvent:
+  Thought:
+    Icon: /webim/static/thinking.png
+    Title: 思考
+  TokenStat:
+    Icon: /qbot/public/API.png
+    Title: 调用工作流
+storage: ${OBJECTSTORAGE_S3_STORAGE}

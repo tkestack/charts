@@ -1,0 +1,235 @@
+is_private: true
+object_storage: ${OBJECT_STORAGE}
+portal:
+  adp:
+    chat_endpoint: ${PORTAL_ADP_CHAT_ENDPOINT}
+    doc_parse_endpoint: ${PORTAL_ADP_DOC_PARSE_ENDPOINT}
+    endpoint: ${PORTAL_ADP_ENDPOINT}
+    ioa_internal_uin: ${PORTAL_ADP_IOA_INTERNAL_UIN}
+    lke_endpoint: ${PORTAL_ADP_LKE_ENDPOINT}
+    lke_service: lke
+    lke_version: '2023-11-30'
+    region: ap-guangzhou
+    request_timeout_seconds: ${PORTAL_ADP_REQUEST_TIMEOUT_SECONDS}
+    service: adp
+    sse_timeout_seconds: ${PORTAL_ADP_SSE_TIMEOUT_SECONDS}
+    title_generate_endpoint: ${PORTAL_ADP_TITLE_GENERATE_ENDPOINT}
+    version: '2026-05-20'
+  agent:
+    agent_version: v1.0.0
+    default_avatars: ${DEFAULT_AVATARS}
+    main_agent_avatar: ${PORTAL_MAIN_AGENT_AVATAR}
+    main_agent_name: ${PORTAL_MAIN_AGENT_NAME}
+    main_agent_name_i18n: ${PORTAL_MAIN_AGENT_NAME_I18N}
+    max_description_size: 150
+    max_name_size: 30
+    opening_question_list: ${PORTAL_OPENING_QUESTION_LIST}
+    opening_question_list_i18n: ${PORTAL_OPENING_QUESTION_LIST_I18N}
+  agent_label:
+    async_cleanup_enabled: ${PORTAL_AGENT_LABEL_ASYNC_CLEANUP_ENABLED}
+    cleanup_batch_size: ${PORTAL_AGENT_LABEL_CLEANUP_BATCH_SIZE}
+    cleanup_metrics_enabled: ${PORTAL_AGENT_LABEL_CLEANUP_METRICS_ENABLED}
+  allowed_logo_hosts: ${PORTAL_ALLOWED_LOGO_HOSTS}
+  channel:
+    auto_migrate:
+      at: 01:00:00
+      check_interval_seconds: 30
+      dry_run: true
+      enabled: true
+      log_sample_channels: 5
+      max_rounds: 0
+      round_interval_seconds: 300
+      stable_duration_seconds: 10800
+      timezone: Asia/Shanghai
+      window_seconds: 7200
+    connect_timeout_seconds: 10
+    create_session_words:
+      /NEW: true
+      /new: true
+      新建对话: true
+    dingtalk_stream_config:
+      dedup_ttl_sec: 300
+      dingtalk_api_host: api.dingtalk.com
+      first_segment_runes: 120
+      http_timeout_sec: 5
+      message_interval_ms: 800
+      segment_runes: 500
+      token_config:
+        concurrent_work_num: 1
+        reconcile_interval_sec: 300
+        refresh_before_sec: 600
+        scan_interval_sec: 60
+        sync_refresh_before_sec: 300
+    enabled: true
+    etcd_dial_timeout_seconds: 5
+    etcd_endpoints: ${PORTAL_CHANNEL_ETCD_ENDPOINTS}
+    fatal_error_config: ${CHANNEL_FATAL_ERROR_CONFIG}
+    feishu_config:
+      dedup_ttl_sec: 300
+      reply_min_interval_ms: 700
+    full_rebalance_at: 0
+    full_rebalance_check_interval_seconds: 5
+    ilink_config:
+      allowed_base_url_list:
+      - https://ilinkai.weixin.qq.com
+      base_url: https://ilinkai.weixin.qq.com
+      context_token_ttl_sec: 86400
+      dedup_ttl_sec: 300
+      http_timeout_sec: 50
+      qrcode_expire_seconds: 300
+      qrcode_max_pending: 1000
+      qrcode_poll_concurrency: 20
+      qrcode_poll_interval_seconds: 3
+      segment_interval_ms: 1500
+      text_buffer_max_rune: 2000
+      typing_interval_ms: 5000
+    lease_ttl_seconds: 10
+    log_truncate_config:
+      event_text_max_runes: 200
+      text_max_runes: 1000
+    max_local_retries: 3
+    node_id: ${POD_NAME}
+    not_support_msg: 暂不支持的消息类型
+    operation_timeout_millis: 3000
+    rebalance_debounce_millis: 2000
+    reconcile_interval_millis: 30000
+    retry_base_delay_millis: 1000
+    retry_max_delay_seconds: 8
+    shutdown_timeout_seconds: 45
+    sync_time_out_sec: 5400
+    system_msg_creation_session_failed: 【系统消息】新建对话失败，请稍候再试。
+    system_msg_creation_session_success: 【系统消息】以下是新对话。
+    system_msg_err: 【系统消息】内部服务错误，请稍候重试。
+    system_msg_no_content: 无返回内容
+    virtual_nodes: 150
+    wecom_robot_stream_config:
+      bubble_push_threshold_bytes: ${WECOM_ROBOT_BUBBLE_PUSH_THRESHOLD}
+      dedup_ttl_sec: 300
+      logic_timeout_sec: 5400
+      msg_max_bytes: ${WECOM_ROBOT_MSG_MAX_BYTES}
+      push_segment_interval_ms: 100
+      stream_max_duration_sec: ${WECOM_ROBOT_STREAM_MAX_DURATION_SEC}
+      stream_min_interval_ms: 1000
+      think_tool_line_max_runes: 20
+      ws_url: wss://openws.work.weixin.qq.com
+  credential:
+    current_version: 1
+    root_keys:
+      1: ${PORTAL_CREDENTIAL_ROOT_KEY_V1}
+  daily_snapshot:
+    agent_event_id: 100800020010
+    corp_batch_size: 100
+    data_batch_size: 200
+    db_interval_ms: 20
+    disabled: false
+    max_duration_seconds: 3600
+    max_retry: 2
+    report_batch_size: 20
+    report_interval_ms: 20
+    retry_interval_ms: 500
+    user_event_id: 100800020011
+  default_corp_name: ${PORTAL_DEFAULT_CORP_NAME}
+  default_logo: ${PORTAL_DEFAULT_LOGO}
+  elasticsearch:
+    agent_index: portal-agent
+    candidate_limit: 1000
+    max_recall_limit: 5000
+    search_timeout_ms: 800
+    service_name: trpc.elasticsearch.adp.agent_portal
+  event_report:
+    allowed_event_ids: ${PORTAL_ALLOWED_EVENT_IDS}
+    max_field_bytes: 2048
+    max_future_seconds: 300
+    max_past_seconds: 86400
+    max_request_bytes: 65536
+  external:
+    admin_methods: ${PORTAL_EXTERNAL_ADMIN_METHODS}
+  guide_scenes: ${PORTAL_GUIDE_SCENES}
+  login:
+    is_private: false
+    jwt:
+      audience: ${JWT_AUDIENCE}
+      hmac_secret: ${JWT_HMAC_SECRET}
+      issuer: ${JWT_ISSUER}
+    login_whitelist_deny_redirect_uri: ${LOGIN_WHITELIST_DENY_REDIRECT_URI}
+    oneid:
+      authorize_endpoint: ${ONEID_AUTHORIZE_ENDPOINT}
+      backchannel_logout_endpoint: ${ONEID_BACKCHANNEL_LOGOUT_ENDPOINT}
+      client_id: ${ONEID_CLIENT_ID}
+      http_timeout_ms: 2000
+      ioa_provider_corp_id: ${IOA_PROVIDER_CORP_ID}
+      issuer: ${ONEID_ISSUER}
+      jwks_endpoint: ${ONEID_JWKS_ENDPOINT}
+      portal_login_domain: ${PORTAL_LOGIN_DOMAIN}
+      post_login_redirect_uri: ${ONEID_POST_LOGIN_REDIRECT_URI}
+      private_key_jwk: ${ONEID_PRIVATE_KEY_JWK}
+      redirect_uri: ${ONEID_REDIRECT_URI}
+      scopes:
+      - openid
+      - mobile
+      - email
+      - profile
+      - offline_access
+      shadow_account_uin_endpoint: ${ONEID_SHADOW_ACCOUNT_UIN_ENDPOINT}
+      sso_link_endpoint: ${ONEID_SSO_LINK_ENDPOINT}
+      token_endpoint: ${ONEID_TOKEN_ENDPOINT}
+      uri_path_prefix: ${URI_PATH_PREFIX}
+      userinfo_endpoint: ${ONEID_USERINFO_ENDPOINT}
+      webhook_config:
+        secret_key: ${ONEID_WEBHOOK_SECRET_KEY}
+        super_admin_role_id: ${ONEID_SUPER_ADMIN_ROLE_ID}
+    secret:
+      aes_root_keys: ${AES_ROOT_KEYS}
+      secret_max_count: 1
+  observability:
+    enabled: false
+  principal:
+    current_key: ${PORTAL_PRINCIPAL_CURRENT_KEY}
+    current_key_id: ${PORTAL_PRINCIPAL_CURRENT_KEY_ID}
+  role_overrides: ${PORTAL_ROLE_OVERRIDES}
+  runtime_mode: formal
+  skip_ent_corp_ids:
+  - ${PORTAL_SKIP_ENT_CORP_ID}
+  sse_token_ttl_seconds: ${PORTAL_SSE_TOKEN_TTL_SECONDS}
+  subagent_endpoint: ${PORTAL_SUBAGENT_ENDPOINT}
+  subagent_mention_limit: ${SUBAGENT_MENTION_LIMIT}
+  subagent_token_ttl_seconds: ${PORTAL_SUBAGENT_TOKEN_TTL_SECONDS}
+  tianyu: ${TIANYU_SDK}
+  user_organization_hard_ttl_seconds: ${PORTAL_USER_ORGANIZATION_HARD_TTL_SECONDS}
+  user_organization_soft_ttl_seconds: ${PORTAL_USER_ORGANIZATION_SOFT_TTL_SECONDS}
+task_config:
+  task_fetch_num: 100
+  task_fetch_period: 6s
+  task_fetch_timeout: 5s
+  task_prefix: agent-portal-server:task
+  tasks:
+    agent_install:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 40
+      retry_wait_time: 1m
+      runners: 10
+      stopped_resume_time: 720h
+      timeout: 30m
+    agent_label_cleanup:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 10
+      retry_wait_time: 30s
+      runners: 2
+      stopped_resume_time: 720h
+      timeout: 5m
+    init_portal:
+      batch: 1
+      batch_size: 0
+      delay: 0s
+      fail_timeout: 3s
+      max_retry: 60
+      retry_wait_time: 10s
+      runners: 5
+      stopped_resume_time: 720h
+      timeout: 30s

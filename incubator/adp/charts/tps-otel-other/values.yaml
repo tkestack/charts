@@ -1,0 +1,1767 @@
+# 迁移自 tad.adp-inf adp-inf-tps-otel-other（tad/tad.global/location 块已移除，改由 umbrella 的 global.tps / global.clb / global.components.es 提供）
+images:
+  tpstelemetry-grafana:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/tpstelemetry-grafana:v1.0.0"
+  tpstelemetry-busybox:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/tpstelemetry-busybox:1.31.1"
+  tpstelemetry-prometheus:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/tpstelemetry-prometheus:v2.43.0"
+  tpstelemetry-scrape-gen:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/tpstelemetry-scrape-gen:v1.0.0"
+  custom-exporter:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/custom-exporter:v1.0.0"
+  opentelemetry-exporter:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/opentelemetry-exporter:v1.0.0"
+  pushgateway:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/pushgateway:v1.11.0"
+  alert-provisioner:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/alert-provisioner:v1.0.0"
+
+# 存储类：留空使用集群默认 StorageClass（TAD 侧为 TCE 特有的 tceinf-csi-loopdevice）
+storageClassName: ""
+prometheus:
+  highAvailability:
+    enabled: false
+  remote_write:
+    # 迁移说明：TAD 侧 remote_write 常驻开启（回传公有云监控 CLB）；私有化交付默认关闭，
+    # 需要回传时置 enabled: true 并填写 endpoint/凭据
+    enabled: false
+    clb_addr: ""
+    basic_auth:
+      username: ''
+      password: ''
+resources:
+  prometheus:
+    great:
+      limits:
+        cpu: 4
+        memory: 28Gi
+        storage: 320Gi
+        tsdb:
+          retention:
+            size: 270GB
+            time: 2d
+      replicas: 1
+      requests:
+        cpu: 2
+        memory: 16Gi
+        storage: 320Gi
+        tsdb:
+          retention:
+            size: 270GB
+            time: 2d
+    large:
+      limits:
+        cpu: 4
+        memory: 24Gi
+        storage: 300Gi
+        tsdb:
+          retention:
+            size: 240GB
+            time: 2d
+      replicas: 1
+      requests:
+        cpu: 2
+        memory: 16Gi
+        storage: 300Gi
+        tsdb:
+          retention:
+            size: 240GB
+            time: 2d
+    medium:
+      limits:
+        cpu: 4
+        memory: 24Gi
+        storage: 30Gi
+        tsdb:
+          retention:
+            size: 25GB
+            time: 2d
+      replicas: 1
+      requests:
+        cpu: 2
+        memory: 8Gi
+        storage: 30Gi
+        tsdb:
+          retention:
+            size: 25GB
+            time: 2d
+    regular:
+      limits:
+        cpu: 2
+        memory: 16Gi
+        storage: 15Gi
+        tsdb:
+          retention:
+            size: 12GB
+            time: 2d
+      replicas: 1
+      requests:
+        cpu: 1
+        memory: 4Gi
+        storage: 15Gi
+        tsdb:
+          retention:
+            size: 12GB
+            time: 2d
+  grafana:
+    great:
+      limits:
+        cpu: 1
+        memory: 8Gi
+      replicas: 1
+      requests:
+        cpu: 1
+        memory: 4Gi
+    large:
+      limits:
+        cpu: 1
+        memory: 4Gi
+      replicas: 1
+      requests:
+        cpu: 1
+        memory: 2Gi
+    medium:
+      limits:
+        cpu: 1
+        memory: 1Gi
+      replicas: 1
+      requests:
+        cpu: 1
+        memory: 512Mi
+    regular:
+      limits:
+        cpu: 1
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 500m
+        memory: 256Mi
+  pushgateway:
+    great:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 200m
+        memory: 256Mi
+    large:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 200m
+        memory: 256Mi
+    medium:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    regular:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 50m
+        memory: 64Mi
+  custom-exporter:
+    great:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 200m
+        memory: 256Mi
+    large:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 200m
+        memory: 256Mi
+    medium:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    regular:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 50m
+        memory: 64Mi
+  opentelemetry-exporter:
+    great:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 200m
+        memory: 256Mi
+    large:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 200m
+        memory: 256Mi
+    medium:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 100m
+        memory: 128Mi
+    regular:
+      limits:
+        cpu: 500m
+        memory: 512Mi
+      replicas: 1
+      requests:
+        cpu: 50m
+        memory: 64Mi
+grafana:
+  # 迁移说明：TAD 的 IngressTrait 对外入口迁移为本 chart 的 grafana-ingress.yaml
+  # （opentelemetry ns 独立 Ingress，同 CLB IngressGroup 合并，path /<rootPath> 直连 :3000；
+  # 不能挂在 lke-ti-gateway 的直连 Ingress 上走 ExternalName 桥接——ExternalName 无 Endpoints）。
+  # admin 密码统一由 global.tps.grafana.password 提供（明文）。
+  #
+  # 注意：alert.rules 块（下方 100+ 条）**不被本 chart 模板引用**，它是基线告警规则的
+  # 权威源数据：经本 chart scripts/ 下的脚本离线生成 alert/alert-rules-grafana.json，
+  # 由 alert-provisioner Job 灌入 Grafana。改规则 = 改这里 → 重新生成 JSON → 出包。
+  alert:
+    # ---------------------------------------------------------------
+    # 告警规则相关配置（被 tpstelemetry-prometheus.yaml 的 alert_rule.yaml 加载）。
+    # 通知通道（邮件 SMTP / 企微群 / custom webhook）现已统一迁到 tad.global.tps.alert.*，
+    # 不再在 grafana.alert 下重复配置。
+    # ---------------------------------------------------------------
+    alert_environment: customer
+    alert_overrides: {}
+    # ---------------------------------------------------------------
+    # provisioning：Grafana 侧规则存放位置（见改动 2）
+    #   folder —— Grafana 中存放基线告警规则的目录名，Job 会自动创建
+    # ---------------------------------------------------------------
+    provisioning:
+      folder: "基线告警"
+      # alert_history_url：告警历史落库通道的地址（vector 的 webhook 接收端）。
+      # Job 会保证存在"一个指向它的 webhook contact point + 一条 continue=true 的路由"，
+      # 让 Grafana 把每条告警通知 POST 给 vector，由 vector 转存 ClickHouse
+      # （对应看板「服务告警看板（告警历史）」的 notifications 表）。
+      # 置空则 Job 不建该通道——告警历史会没有数据。
+      alert_history_url: "http://alert-history-vector.services:8888/alert_history"
+    # ---------------------------------------------------------------
+    # ADP 业务告警规则启停开关（由 adp-inf-tps-otel-other 模板的 alert_rule.yaml 解析）
+    # home_only:    默认 false。设为 true 时将仅在 *.woa.com 域名（家里环境）下发告警，
+    #               与历史"is_home_environment 强约束"行为保持一致；ADP 私有化通常保持 false。
+    # tier_filter:  白名单。仅保留 tier 在该列表中的告警组；为空则不启用白名单。
+    #               示例：tier_filter: [resource, middleware] 表示只下发资源/中间件相关告警。
+    # tier_exclude: 黑名单。剔除 tier 在该列表中的告警组；为空则不剔除。
+    #               白名单与黑名单可同时使用，先白后黑。
+    # ---------------------------------------------------------------
+    home_only: false
+    tier_filter: []
+    tier_exclude: []
+    rules:
+      - labels:
+          tier: resource
+        name: pod-rules
+        rules:
+          - alert: PodCPUUsage
+            annotations:
+              description: pod {{ $labels.pod }} 中容器 {{ $labels.container }} cpu 使用率超过 80%, 到达 {{ humanize $value }}%
+              summary: pod {{ $labels.pod }} cpu 使用率超过 80%
+            expr: container_cpu_usage_percentage > 80
+            for: 2m
+            labels:
+              severity: critical
+          - alert: PodMemUsage
+            annotations:
+              description: pod {{ $labels.pod }} 中容器 {{ $labels.container }} 内存使用率超过 94%, 到达 {{ humanize $value }}%
+              summary: pod {{ $labels.pod }} 内存使用率超过 94%
+            expr: container_memory_usage_percentage{container!~"bigformulaengine|formulaengine",pod!~".*-kafka-[0-9]+"} > 94
+            for: 2m
+            labels:
+              severity: critical
+          - alert: PodMemRSSUsage
+            annotations:
+              description: pod {{ $labels.pod }} 中容器 {{ $labels.container }} 内存 RSS 使用率超过 85%, 到达 {{ humanize $value }}%
+              summary: pod {{ $labels.pod }} 内存 RSS 使用率超过 85%
+            expr: (100 * sum by (pod, container) (container_memory_rss{container!="POD",image!="", container!~"bigformulaengine|formulaengine", pod!~".*-kafka-[0-9]+"})/sum by (pod, container) (container_spec_memory_limit_bytes{container!="POD",image!="", pod!~".*-kafka-[0-9]+"})unless sum by (pod, container) (container_spec_memory_limit_bytes{container!="POD",image!="", pod!~".*-kafka-[0-9]+"}) == 0) > 85
+            for: 2m
+            labels:
+              severity: critical
+          - alert: PodPVUsage
+            annotations:
+              description: pod {{ $labels.pod }} pv 使用率超过 85%, 到达 {{ humanize $value }}%
+              summary: pod {{ $labels.pod }} pv 使用率超过 85%
+            expr: pv_usage_percentage > 85
+            for: 2m
+            labels:
+              severity: critical
+      - labels:
+          tier: middleware
+        name: mariadb-rules
+        rules:
+          - alert: MariaDBStatus
+            annotations:
+              description: MariaDB 节点 {{ $labels.instance }} 状态异常
+              summary: MariaDB {{ $labels.instance }} 节点状态异常
+            expr: floor(sum(mariadb_up{}) by (instance) / count(up{}) by (instance)) < 1
+            for: 2m
+            labels:
+              severity: critical
+          - alert: MariaDBNodeMonitoringStatus
+            annotations:
+              description: MariaDB 可用节点小于 1
+              summary: MariaDB {{ $labels.instance }} 可用节点小于 1
+            expr: mariadb_up < 1
+            for: 2m
+            labels:
+              severity: critical
+          - alert: MariaDBClusterMemberCount
+            annotations:
+              description: MariaDB {{ $labels.instance }} 集群成员个数小于 2
+              summary: MariaDB {{ $labels.instance }} 集群成员个数异常
+            expr: (mariadb_global_status_wsrep_cluster_size{instance!="mariadb-polaris-polaris-mysql-headless.sso:9104"} < 2) and (mariadb_global_variables_wsrep_on == 1)
+            for: 2m
+            labels:
+              severity: critical
+          - alert: MariaDBConnectionLimit
+            annotations:
+              description: 当前连接数为 {{ $value }} 超过最大连接数的 80%
+              summary: MariaDB {{ $labels.instance }} 连接数即将达到上限
+            expr: mariadb_global_status_threads_connected > mariadb_global_variables_max_connections * 0.8
+            for: 2m
+            labels:
+              severity: warning
+          - alert: MariaDBOpenFiles
+            annotations:
+              description: MariaDB {{ $labels.instance }} 打开文件数占比超过 80%, 当前值 {{ humanize $value }}%
+              summary: MariaDB {{ $labels.instance }} Open files 超过阈值
+            expr: (mariadb_global_status_innodb_num_open_files / mariadb_global_variables_open_files_limit) * 100 > 80
+            for: 1m
+            labels:
+              severity: warning
+          - alert: MariaDBConnectionRejected
+            annotations:
+              description: MariaDB {{ $labels.instance }} 已发生因超过最大连接数被拒绝的连接, 当前值 {{ humanize $value }}
+              summary: MariaDB {{ $labels.instance }} 连接被拒绝
+            expr: increase(mariadb_global_status_connection_errors_total{error="max_connections"}[1m]) > 0
+            for: 1m
+            labels:
+              severity: critical
+          - alert: MariaDBSlowQueries
+            annotations:
+              description: MariaDB {{ $labels.instance }} 出现慢查询, 当前值 {{ humanize $value }}
+              summary: MariaDB {{ $labels.instance }} 慢查询告警
+            expr: irate(mariadb_global_status_slow_queries[5m]) > 0
+            for: 5m
+            labels:
+              severity: warning
+          - alert: MariaDBBufferPoolUsage
+            annotations:
+              description: MariaDB {{ $labels.instance }} 缓冲池利用率超过 80%, 当前值 {{ humanize $value }}%
+              summary: MariaDB {{ $labels.instance }} 缓冲池利用率过高
+            expr: (sum(mariadb_global_status_buffer_pool_pages) by (instance) - sum(mariadb_global_status_buffer_pool_pages{state="free"}) by (instance)) / sum(mariadb_global_status_buffer_pool_pages) by (instance) * 100 > 80
+            for: 1m
+            labels:
+              severity: warning
+          - alert: MariaDBRestarted
+            annotations:
+              description: MariaDB {{ $labels.instance }} 运行时长不足 10 分钟，疑似发生重启, 当前值 {{ humanize $value }} 秒
+              summary: MariaDB {{ $labels.instance }} 疑似异常重启
+            expr: mariadb_global_status_uptime < 600
+            for: 1m
+            labels:
+              severity: warning
+          - alert: MariaDBReadOnlyChanged
+            annotations:
+              description: MariaDB {{ $labels.instance }} read_only 状态发生变化，疑似主从频繁切换, 当前值 {{ humanize $value }}
+              summary: MariaDB {{ $labels.instance }} 主从频繁切换
+            expr: changes(mariadb_global_variables_read_only[2m]) > 0
+            for: 5m
+            labels:
+              severity: warning
+      - labels:
+          tier: middleware
+        name: redis-rules
+        rules:
+          - alert: RedisInstanceUnavailable
+            annotations:
+              description: Redis {{ $labels.instance }} 实例健康状态为不可用
+              summary: Redis {{ $labels.instance }} 实例不可用
+            expr: redis_instance_status == 0
+            for: 2m
+            labels:
+              severity: critical
+          - alert: RedisInstanceUnhealthy
+            annotations:
+              description: Redis {{ $labels.instance }} 实例健康状态为亚健康
+              summary: Redis {{ $labels.instance }} 实例亚健康
+            expr: redis_instance_status == 2
+            for: 2m
+            labels:
+              severity: warning
+          - alert: RedisFailover
+            annotations:
+              description: Redis {{ $labels.instance }} 发生主从切换
+              summary: Redis {{ $labels.instance }} 主从切换
+            expr: increase(redis_master_changes_seen_total[2m]) > 0
+            for: 0m
+            labels:
+              severity: warning
+          - alert: RedisConnectionLimit
+            annotations:
+              description: Redis {{ $labels.instance }} 当前连接数为 {{ $value }}，超过最大连接数的 80%
+              summary: Redis {{ $labels.instance }} 连接数即将达到上限
+            expr: redis_connected_clients > redis_config_maxclients * 0.8
+            for: 2m
+            labels:
+              severity: warning
+          - alert: RedisUp
+            annotations:
+              description: Redis {{ $labels.instance }} exporter 探测不可用
+              summary: Redis {{ $labels.instance }} 不可用
+            expr: redis_up < 1
+            for: 1m
+            labels:
+              severity: critical
+          - alert: RedisMemoryUsage
+            annotations:
+              description: Redis {{ $labels.instance }} 内存使用率超过 90%, 当前值 {{ humanize $value }}%
+              summary: Redis {{ $labels.instance }} 内存使用率过高
+            expr: redis_memory_used_bytes / redis_memory_max_bytes * 100 > 90
+            for: 1m
+            labels:
+              severity: warning
+          - alert: RedisSlaveCountChanged
+            annotations:
+              description: Redis {{ $labels.instance }} slave 数量 1 分钟内变化超出 [0,2] 范围
+              summary: Redis {{ $labels.instance }} slave 数量异常变化
+            expr: (delta(redis_connected_slaves[1m]) < 0) or (delta(redis_connected_slaves[1m]) > 2)
+            for: 1m
+            labels:
+              severity: warning
+      - labels:
+          tier: middleware
+        name: kafka-rules
+        rules:
+          - alert: KafkaInstanceUnavailable
+            annotations:
+              description: Kafka 实例健康状态为不可用
+              summary: Kafka 实例不可用
+            expr: kafka_instance_status == 0
+            for: 2m
+            labels:
+              severity: critical
+          - alert: KafkaInstanceUnhealthy
+            annotations:
+              description: Kafka {{ $labels.instance_name }} 实例健康状态为亚健康
+              summary: Kafka {{ $labels.instance_name }} 实例亚健康
+            expr: kafka_instance_status == 2
+            for: 2m
+            labels:
+              severity: warning
+          - alert: KafkaConsumerLag
+            annotations:
+              description: Kafka 实例 {{ $labels.instance_name }} , 主题 {{ $labels.topic }}, 消费者组 {{ $labels.consumergroup }}, 分区 {{ $labels.partition }} 消费堆积超过 500 条
+              summary: Kafka {{ $labels.instance_name }} 消费堆积
+            expr: kafka_consumergroup_lag > 500
+            for: 5m
+            labels:
+              severity: warning
+          - alert: KafkaConsumeRateDrop
+            annotations:
+              description: Kafka 消费组 {{ $labels.consumergroup }}, 主题 {{ $labels.topic }} 每分钟消费条数超过 1000 条, 当前值 {{ humanize $value }}
+              summary: Kafka 消费组 {{ $labels.consumergroup }} 消费速率异常
+            expr: sum(delta(kafka_consumergroup_current_offset[5m])/5) by (consumergroup, topic) > 1000
+            for: 5m
+            labels:
+              severity: warning
+          # Kafka 节点（StatefulSet pod 名匹配 *-kafka-<idx>）使用 page cache 缓存数据，常态下内存接近 limit 属于正常现象，
+          # 因此单独使用更高阈值告警，避免压测/高负载下频繁误报。
+          - alert: KafkaPodMemUsage
+            annotations:
+              description: Kafka pod {{ $labels.pod }} 中容器 {{ $labels.container }} 内存使用率超过 98%, 到达 {{ humanize $value }}%
+              summary: Kafka pod {{ $labels.pod }} 内存使用率超过 98%
+            expr: container_memory_usage_percentage{pod=~".*-kafka-[0-9]+"} > 98
+            for: 10m
+            labels:
+              severity: critical
+          - alert: KafkaPodMemRSSUsage
+            annotations:
+              description: Kafka pod {{ $labels.pod }} 中容器 {{ $labels.container }} 内存 RSS 使用率超过 95%, 到达 {{ humanize $value }}%
+              summary: Kafka pod {{ $labels.pod }} 内存 RSS 使用率超过 95%
+            expr: (100 * sum by (pod, container) (container_memory_rss{container!="POD",image!="", pod=~".*-kafka-[0-9]+"})/sum by (pod, container) (container_spec_memory_limit_bytes{container!="POD",image!="", pod=~".*-kafka-[0-9]+"}) unless sum by (pod, container) (container_spec_memory_limit_bytes{container!="POD",image!="", pod=~".*-kafka-[0-9]+"}) == 0) > 95
+            for: 10m
+            labels:
+              severity: critical
+      - labels:
+          tier: middleware
+        name: es-rules
+        rules:
+          - alert: ESInstanceUnavailable
+            annotations:
+              description: ES {{ $labels.cluster }} 实例健康状态为不可用
+              summary: ES {{ $labels.cluster }} 实例不可用
+            expr: es_instance_status == 0
+            for: 1m
+            labels:
+              severity: critical
+          - alert: ESJvmMemoryUsage
+            annotations:
+              description: ES {{ $labels.cluster }} JVM 内存使用率超过 80%, 当前值 {{ humanize $value }}%
+              summary: ES {{ $labels.cluster }} JVM 内存使用率过高
+            expr: es_jvm_memory_used_bytes / es_jvm_memory_max_bytes * 100 > 80
+            for: 5m
+            labels:
+              severity: warning
+          - alert: ESDiskUsage
+            annotations:
+              description: ES {{ $labels.cluster }} 磁盘使用率超过 90%, 当前值 {{ humanize $value }}%
+              summary: ES {{ $labels.cluster }} 磁盘使用率过高
+            expr: (1 - (es_filesystem_data_available_bytes / es_filesystem_data_size_bytes)) * 100 > 90
+            for: 5m
+            labels:
+              severity: warning
+          - alert: ESActiveShards
+            annotations:
+              description: ES {{ $labels.cluster }} 活跃分片数超过 2700, 当前值 {{ humanize $value }}
+              summary: ES {{ $labels.cluster }} 活跃分片数过多
+            expr: es_cluster_health_active_shards > 2700
+            for: 1m
+            labels:
+              severity: warning
+      - labels:
+          tier: middleware
+        name: minio-rules
+        rules:
+          - alert: MinioCapacityUsage
+            annotations:
+              description: MinIO 实例 {{ $labels.instance }} 容量使用率超过 80%, 当前值 {{ humanizePercentage $value }}
+              summary: MinIO {{ $labels.instance }} 容量使用超过阈值
+            expr: 1-(sum(minio_cluster_capacity_usable_free_bytes) by (instance) / sum(minio_cluster_capacity_usable_total_bytes) by (instance)) > 0.8
+            for: 5m
+            labels:
+              severity: warning
+      - labels:
+          tier: middleware
+        name: clickhouse-rules
+        rules:
+          - alert: ClickHouseInstanceUnavailable
+            annotations:
+              description: ClickHouse {{ $labels.instance }} 实例健康状态为不可用
+              summary: ClickHouse {{ $labels.instance }} 实例不可用
+            expr: floor(sum(up{job="clickhouse"}) by (instance) / count(up{job="clickhouse"}) by (instance)) == 0
+            for: 1m
+            labels:
+              severity: critical
+      - labels:
+          tier: middleware
+        name: milvus-rules
+        rules:
+          # Milvus 组件 Pod 名形如 <release>-milvus-<component>-<hash>-<hash>；
+          # 注意 Milvus 依赖的 kafka 实例名也含 milvus（kafka-adp-inf-milvus-kafka-0），
+          # 故用组件名白名单 + 排除 kafka，避免把依赖组件误判为 Milvus 组件。
+          - alert: MilvusComponentDown
+            annotations:
+              description: Milvus 组件 {{ $labels.instance }} 采集失败（up=0），该组件可能崩溃或未就绪
+              summary: Milvus 组件 {{ $labels.instance }} 不可用
+            expr: up{job="milvus"} == 0
+            for: 2m
+            labels:
+              severity: critical
+          - alert: MilvusPodMemUsage
+            annotations:
+              description: Milvus pod {{ $labels.pod }} 中容器 {{ $labels.container }} 内存使用率超过 98%, 到达 {{ humanize $value }}%
+              summary: Milvus pod {{ $labels.pod }} 内存使用率超过 98%
+            expr: container_memory_usage_percentage{pod=~".*milvus-(proxy|datanode|querynode|mixcoord|streamingnode|indexnode|attu).*", pod!~".*kafka.*"} > 98
+            for: 10m
+            labels:
+              severity: critical
+          - alert: MilvusPodMemRSSUsage
+            annotations:
+              description: Milvus pod {{ $labels.pod }} 中容器 {{ $labels.container }} 内存 RSS 使用率超过 95%, 到达 {{ humanize $value }}%
+              summary: Milvus pod {{ $labels.pod }} 内存 RSS 使用率超过 95%
+            expr: (100 * sum by (pod, container) (container_memory_rss{container!="POD",image!="", pod=~".*milvus-(proxy|datanode|querynode|mixcoord|streamingnode|indexnode|attu).*", pod!~".*kafka.*"})/sum by (pod, container) (container_spec_memory_limit_bytes{container!="POD",image!="", pod=~".*milvus-(proxy|datanode|querynode|mixcoord|streamingnode|indexnode|attu).*", pod!~".*kafka.*"}) unless sum by (pod, container) (container_spec_memory_limit_bytes{container!="POD",image!="", pod=~".*milvus-(proxy|datanode|querynode|mixcoord|streamingnode|indexnode|attu).*", pod!~".*kafka.*"}) == 0) > 95
+            for: 10m
+            labels:
+              severity: critical
+          # Time Tick 是 Milvus 的数据一致性时钟：节点消费 tt 延迟过大说明数据流阻塞，
+          # 查询会读到旧数据。空闲时该值很小（实测 41ms），故阈值取 10s。
+          - alert: MilvusTimeTickLagHigh
+            annotations:
+              description: Milvus 节点消费 TimeTick 延迟 {{ humanize $value }} ms 超过 10000ms，数据流可能阻塞、查询会读到旧数据
+              summary: Milvus 节点 TimeTick 延迟过高
+            expr: max(milvus_datanode_consume_tt_lag_ms or milvus_querynode_consume_tt_lag_ms) > 10000
+            for: 2m
+            labels:
+              severity: warning
+          - alert: MilvusSearchLatencyHigh
+            annotations:
+              description: Milvus 搜索 P99 延迟 {{ humanize $value }}s 超过 1s
+              summary: Milvus 搜索 P99 延迟过高
+            expr: histogram_quantile(0.99, sum by (le) (rate(milvus_proxy_sq_latency_bucket[5m]))) > 1
+            for: 5m
+            labels:
+              severity: warning
+          - alert: MilvusMutationLatencyHigh
+            annotations:
+              description: Milvus 写入（insert/delete）P99 延迟 {{ humanize $value }}s 超过 1s
+              summary: Milvus 写入 P99 延迟过高
+            expr: histogram_quantile(0.99, sum by (le) (rate(milvus_proxy_mutation_latency_bucket[5m]))) > 1
+            for: 5m
+            labels:
+              severity: warning
+          # 磁盘高水位属持续性状态，用 7d 重复间隔避免每天重复推送
+          - alert: MilvusDiskUsageHigh
+            annotations:
+              description: Milvus QueryNode {{ $labels.instance }} 磁盘使用率 {{ humanizePercentage $value }} 超过 85%
+              summary: Milvus QueryNode 磁盘使用率过高
+            expr: milvus_querynode_disk_used_size > 0.85
+            for: 10m
+            labels:
+              severity: warning
+              repeat_interval: 7d
+      - labels:
+          tier: middleware
+        name: etcd-rules
+        rules:
+          - alert: EtcdInstanceUnavailable
+            annotations:
+              description: Etcd {{ $labels.instance }} 健康状态为不可用超过 1 分钟
+              summary: Etcd {{ $labels.instance }} 不可用超过 1 分钟
+            expr: absent_over_time(etcd_server_has_leader{}[1m]) == 1 or sum(etcd_server_has_leader{}) by (instance) == 0
+            for: 1m
+            labels:
+              severity: critical
+          - alert: EtcdLeaderChanges
+            annotations:
+              description: Etcd {{ $labels.instance }} Leader发生重新选举
+              summary: Etcd {{ $labels.instance }} Leader发生重新选举
+            expr: increase(etcd_server_leader_changes_seen_total[15m]) > 3
+            for: 2m
+            labels:
+              severity: warning
+          - alert: EtcdgRPCFail
+            annotations:
+              description: Etcd {{ $labels.instance }} gRPC调用失败率超过 5% 超过 2 分钟。当前值 {{ humanize $value }}%
+              summary: Etcd {{ $labels.instance }} gRPC调用失败率超过 5% 超过 2 分钟。当前值 {{ humanize $value }}%
+            expr: 100 * sum(rate(grpc_server_handled_total{grpc_type="unary",grpc_code!="OK"}[2m])) by (instance) / sum(rate(grpc_server_started_total{grpc_type="unary"}[2m])) by (instance) > 5
+            for: 2m
+            labels:
+              severity: warning
+          - alert: EtcdNetworkRoundTripTime
+            annotations:
+              description: Etcd {{ $labels.instance }} 对等连接p99耗时超 0.15 秒超过 2 分钟。当前值 {{ humanize $value }}秒
+              summary: Etcd {{ $labels.instance }} 对等连接p99耗时超 0.15 秒超过 2 分钟。当前值 {{ humanize $value }}秒
+            expr: histogram_quantile(0.99, rate(etcd_network_peer_round_trip_time_seconds_bucket[2m])) > 0.15
+            for: 2m
+            labels:
+              severity: warning
+          - alert: EtcdServerProposalsFailRatio
+            annotations:
+              description: Etcd {{ $labels.instance }} 每秒提案失败的个数超 5 个超过 2 分钟。当前值 {{ humanize $value }} 个/秒
+              summary: Etcd {{ $labels.instance }} 每秒提案失败的个数超 5 个超过 2 分钟。当前值 {{ humanize $value }} 个/秒
+            expr: round(rate(etcd_server_proposals_failed_total[2m])) > 5
+            for: 2m
+            labels:
+              severity: warning
+          - alert: EtcdWalFsync
+            annotations:
+              description: Etcd {{ $labels.instance }} wal写入disk p99耗时超 1 秒超过 2 分钟。当前值 {{ humanize $value }} 秒
+              summary: Etcd {{ $labels.instance }} wal写入disk p99耗时超 1 秒超过 2 分钟。当前值 {{ humanize $value }} 秒
+            expr: histogram_quantile(0.99, rate(etcd_disk_wal_fsync_duration_seconds_bucket[5m])) > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: EtcdDBFsync
+            annotations:
+              description: Etcd {{ $labels.instance }} wal写入disk p99耗时超 1.5 秒超过 2 分钟。当前值 {{ humanize $value }} 秒
+              summary: Etcd {{ $labels.instance }} commit写入disk p99耗时超 1.5 秒超过 2 分钟。当前值 {{ humanize $value }} 秒
+            expr: histogram_quantile(0.99, rate(etcd_disk_backend_commit_duration_seconds_bucket[5m])) > 1.5
+            for: 2m
+            labels:
+              severity: warning
+          - alert: EtcdProcessOpenFds
+            annotations:
+              description: Etcd {{ $labels.instance }} 打开文件描述符超过最大打开文件描述符 95 %超过 2 分钟。当前值 {{ humanize $value }} %
+              summary: Etcd {{ $labels.instance }} 打开文件描述符超过最大打开文件描述符 95 %超过 2 分钟。当前值 {{ humanize $value }} %
+            expr: 100 * process_open_fds{job=~"etcd"} / process_max_fds{job=~"etcd"} > 95
+            for: 2m
+            labels:
+              severity: warning
+      - labels:
+          tier: middleware
+        name: hades-rules
+        rules:
+          # ---- 存活 ----
+          - alert: HadesMetaInstanceDown
+            annotations:
+              description: 天机阁 hades-meta 实例 {{ $labels.instance }} 抓取失败超过 2 分钟
+              summary: hades-meta {{ $labels.instance }} 不可用
+            expr: up{job="hades-meta"} == 0
+            for: 2m
+            labels:
+              severity: critical
+          - alert: HadesProxyInstanceDown
+            annotations:
+              description: 天机阁 hades-proxy 实例 {{ $labels.instance }} 抓取失败超过 2 分钟
+              summary: hades-proxy {{ $labels.instance }} 不可用
+            expr: up{job="hades-proxy"} == 0
+            for: 2m
+            labels:
+              severity: critical
+          # ---- hades-proxy 业务错误率 ----
+          - alert: HadesProxyAddFeasErrorRateHigh
+            annotations:
+              description: hades-proxy AddFeas 接口 5 分钟错误率超过 5%，当前 {{ humanize $value }}%
+              summary: hades-proxy AddFeas 错误率过高
+            expr: 100 * sum(rate(hades_proxy_add_feas_total{errcode!="0"}[5m])) / sum(rate(hades_proxy_add_feas_total[5m])) > 5
+            for: 5m
+            labels:
+              severity: warning
+          - alert: HadesProxyRetrieveErrorRateHigh
+            annotations:
+              description: hades-proxy Retrieve 接口 5 分钟错误率超过 5%，当前 {{ humanize $value }}%
+              summary: hades-proxy Retrieve 错误率过高
+            expr: 100 * sum(rate(hades_proxy_retrieve_total{errcode!="0"}[5m])) / sum(rate(hades_proxy_retrieve_total[5m])) > 5
+            for: 5m
+            labels:
+              severity: warning
+          # ---- hades-proxy DB 模式一致性告警（一旦出现即告警）----
+          - alert: HadesProxyDBModePushFail
+            annotations:
+              description: hades-proxy DB 模式向 node {{ $labels.node_id }} 推送（op={{ $labels.op }}）失败，errcode={{ $labels.error_code }}
+              summary: hades-proxy DB 模式推送失败
+            expr: sum by (node_id, op, error_code) (increase(hades_proxy_db_mode_push_fail_total[5m])) > 0
+            for: 5m
+            labels:
+              severity: warning
+          - alert: HadesProxyDBModeInconsistency
+            annotations:
+              description: hades-proxy 检测到 SQL 与推送状态不一致，node={{ $labels.node_id }}，op={{ $labels.op }}，reason={{ $labels.reason }}
+              summary: hades-proxy DB 模式 SQL 与推送不一致
+            expr: sum by (node_id, op, reason) (increase(hades_proxy_db_mode_sql_vs_push_inconsistency_total[5m])) > 0
+            for: 5m
+            labels:
+              severity: critical
+          # ---- hades-meta 节点容量 ----
+          - alert: HadesMetaNodeCapacityHigh
+            annotations:
+              description: hades-meta 节点 {{ $labels.nodeId }} 容量使用率超过 90%，当前 {{ humanize $value }}%
+              summary: hades-meta 节点 {{ $labels.nodeId }} 容量水位过高
+            expr: 100 * hades_meta_node_size_gauge / hades_meta_node_cap_gauge > 90
+            for: 5m
+            labels:
+              severity: warning
+          # ---- hades-meta etcd 写入健康（正常应恒为 0）----
+          - alert: HadesMetaEtcdWriteFail
+            annotations:
+              description: hades-meta etcd 写入失败 name={{ $labels.name }} op={{ $labels.op }}，5 分钟内新增 {{ humanize $value }} 次
+              summary: hades-meta etcd 写入失败
+            expr: sum by (name, op) (increase(meta_etcd_write_fail_total[5m])) > 0
+            for: 5m
+            labels:
+              severity: critical
+          # ---- hades-meta 对账持久不一致告警 ----
+          - alert: HadesMetaReconcilePersistentDiff
+            annotations:
+              description: hades-meta 检测到 node {{ $labels.node_id }} 持久对账不一致，10 分钟内新增 {{ humanize $value }} 次
+              summary: hades-meta 对账持久不一致
+            expr: sum by (node_id) (increase(retrieve_reconcile_persistent_alert_total[10m])) > 0
+            for: 10m
+            labels:
+              severity: warning
+          # ---- hades-meta gRPC 错误率 ----
+          - alert: HadesMetaGRPCErrorRateHigh
+            annotations:
+              description: hades-meta gRPC {{ $labels.grpc_method }} 5 分钟错误率超过 5%，当前 {{ humanize $value }}%
+              summary: hades-meta gRPC 错误率过高
+            expr: 100 * sum by (grpc_method) (rate(grpc_server_handled_total{job="hades-meta",grpc_code!="OK"}[5m])) / sum by (grpc_method) (rate(grpc_server_handled_total{job="hades-meta"}[5m])) > 5
+            for: 5m
+            labels:
+              severity: warning
+          # ---- hades-retrieve 检索服务（与 proxy 侧 retrieve 告警区分：本组为 retrieve 服务端自身指标）----
+          - alert: HadesRetrieveInstanceDown
+            annotations:
+              description: 天机阁 hades-retrieve 实例 {{ $labels.instance }} 抓取失败超过 2 分钟
+              summary: hades-retrieve {{ $labels.instance }} 不可用
+            expr: up{job="hades-retrieve"} == 0
+            for: 2m
+            labels:
+              severity: critical
+          - alert: HadesRetrieveErrorRateHigh
+            annotations:
+              description: hades-retrieve 检索接口 5 分钟错误率超过 5%，当前 {{ humanize $value }}%
+              summary: hades-retrieve 检索错误率过高
+            expr: 100 * sum(rate(rpc_server_9002_youtu_hades_hades_service_retrieve_error[5m])) / clamp_min(sum(rate(rpc_server_9002_youtu_hades_hades_service_retrieve_count[5m])), 1) > 5
+            for: 5m
+            labels:
+              severity: warning
+          - alert: HadesMergeRetrieveErrorRateHigh
+            annotations:
+              description: hades-retrieve 归并检索接口 5 分钟错误率超过 5%，当前 {{ humanize $value }}%
+              summary: hades-retrieve 归并检索错误率过高
+            expr: 100 * sum(rate(rpc_server_9002_youtu_hades_hades_service_merge_retrieve_error[5m])) / clamp_min(sum(rate(rpc_server_9002_youtu_hades_hades_service_merge_retrieve_count[5m])), 1) > 5
+            for: 5m
+            labels:
+              severity: warning
+          # 平均耗时（sum/count，该指标无 histogram 故算不出 P99）；1s 为暂定阈值，可按业务 SLO 调整
+          - alert: HadesRetrieveLatencyHigh
+            annotations:
+              description: hades-retrieve 平均检索耗时 {{ humanize $value }}s 超过 1s
+              summary: hades-retrieve 平均检索耗时过高
+            expr: sum(rate(rpc_server_9002_youtu_hades_hades_service_retrieve_sum[5m])) / clamp_min(sum(rate(rpc_server_9002_youtu_hades_hades_service_retrieve_count[5m])), 1) > 1
+            for: 5m
+            labels:
+              severity: warning
+          # 当前正常周期约 30s，取 10 倍作为阈值；周期过长说明数据同步阻塞
+          - alert: HadesRetrieveReconcileSlow
+            annotations:
+              description: hades-retrieve 数据同步（reconcile）全周期 {{ humanize $value }}s 超过 300s
+              summary: hades-retrieve 数据同步周期过长
+            expr: retrieve_reconcile_full_cycle_seconds > 300
+            for: 10m
+            labels:
+              severity: warning
+      - labels:
+          tier: resource
+        name: node-rules
+        rules:
+          - alert: HighCPUUsage
+            annotations:
+              description: 节点 {{ $labels.instance }} CPU 使用率超过 90% 超过 2 分钟。当前值 {{ humanize $value }}%
+              summary: 节点 {{ $labels.instance }} CPU 使用率超过 90%
+            expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=~"idle|iowait"}[2m])) * 100) > 90
+            for: 2m
+            labels:
+              severity: warning
+          - alert: HighMemoryUsage
+            annotations:
+              description: 实例 {{ $labels.instance }} 内存使用率超过 90% 超过 2 分钟。当前值 {{ humanize $value }}%
+              summary: 节点 {{ $labels.instance }} 内存使用率超过 90%
+            expr: (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / node_memory_MemTotal_bytes * 100 > 90
+            for: 2m
+            labels:
+              severity: warning
+          - alert: HighDiskUsage
+            annotations:
+              description: 实例 {{ $labels.instance }} 挂载点 {{ $labels.mountpoint }} 磁盘使用率超过 75% 超过 2 分钟。当前值 {{ humanize $value }}%
+              summary: 节点 {{ $labels.instance }} 磁盘使用率超过 75%
+            expr: 100 * (sum by (instance, mountpoint) (node_filesystem_size_bytes{mountpoint=~"/data1|/data|/|/mnt/cfs/data|.*ti-platform-fs.*"} - node_filesystem_avail_bytes{mountpoint=~"/data1|/data|/|/mnt/cfs/data|.*ti-platform-fs.*"}) / sum by (instance, mountpoint) (node_filesystem_size_bytes{mountpoint=~"/data1|/data|/|/mnt/cfs/data|.*ti-platform-fs.*"})) > 75
+            for: 2m
+            labels:
+              repeat_interval: 7d
+              severity: warning
+          - alert: HighDiskIOUsage
+            annotations:
+              description: 节点 {{ $labels.instance }} 磁盘 IO 使用率超过 70% 超过 3 分钟。当前值 {{ humanize $value }}%
+              summary: 节点 {{ $labels.instance }} 磁盘 IO 使用率超过 70%
+            expr: rate(node_disk_io_time_seconds_total[5m]) > 0.70
+            for: 3m
+            labels:
+              priority: p1
+              severity: info
+          - alert: HighDiskIOUsageGraterThan90
+            annotations:
+              description: 节点 {{ $labels.instance }} 磁盘 IO 使用率超过 90% 超过 5 分钟。当前值 {{ humanize $value }}%
+              summary: 节点 {{ $labels.instance }} 磁盘 IO 使用率超过 90%
+            expr: rate(node_disk_io_time_seconds_total[1m]) > 0.90
+            for: 5m
+            labels:
+              priority: p1
+              severity: warning
+          - alert: NodeStatusCondition
+            annotations:
+              description: 节点 {{ $labels.node }} 状态为 {{ $labels.condition }}={{ $labels.status }} 超过 2 分钟
+              summary: 节点 {{ $labels.node }} 运行状态提示
+            expr: (kube_node_status_condition{status="true",condition!="Ready"} == 1) or (kube_node_status_condition{condition="Ready",status!="true"} == 1)
+            for: 2m
+            labels:
+              priority: p1
+              severity: info
+          - alert: NodeProcessOOMKilled
+            annotations:
+              description: 节点 {{ $labels.instance }} 进程 OOMKilled 5 分钟内超过 1 次，当前值 {{ humanize $value }} 次
+              summary: 节点 {{ $labels.instance }} 进程 OOMKilled
+            expr: increase(node_vmstat_oom_kill{}[5m]) > 1
+            for: 2m
+            labels:
+              priority: p1
+              severity: info
+          - alert: SharedStorageNotMounted
+            annotations:
+              description: 节点 {{ $labels.node }} 共享存储硬盘未挂载
+              summary: 节点 {{ $labels.node }} 共享存储挂载异常
+            expr: count by (node) (kube_node_info) - count by (node) (node_filesystem_size_bytes{mountpoint=~".*ti-platform-fs.*|/mnt/cfs/data"}) > 0
+            for: 1m
+            labels:
+              severity: warning
+          - alert: NodeTimeNotSync
+            annotations:
+              description: 节点 {{ $labels.instance }} 时间不同步
+              summary: 节点 {{ $labels.instance }} 时间不同步
+            expr: min_over_time(node_timex_sync_status[2m]) < 1
+            for: 1m
+            labels:
+              severity: warning
+      - labels:
+          tier: deploy
+        name: pod-status
+        rules:
+          - alert: PodNotRunning
+            annotations:
+              description: Pod {{ $labels.pod }} 未处于运行状态超过 2 分钟
+              summary: Pod {{ $labels.pod }} 未处于运行状态
+            expr: sum by (pod) (kube_pod_status_phase{phase!~"Running|Succeeded"}) * on(pod) group_left(owner_kind) kube_pod_owner{owner_kind!~"Job|<none>"} == 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: PodRestartingTooFrequently
+            annotations:
+              description: Pod {{ $labels.pod }} 5 分钟内重启次数超过 2 次
+              summary: Pod {{ $labels.pod }} 频繁重启
+            expr: increase(kube_pod_container_status_restarts_total[5m]) >= 2
+            for: 10s
+            labels:
+              severity: warning
+          # Running 但未通过就绪探针：Pod phase 仍是 Running，故 PodNotRunning 捕获不到，需单独告警
+          - alert: PodNotReady
+            annotations:
+              description: "Pod {{ $labels.pod }}(命名空间 {{ $labels.namespace }}) 处于 Running 状态但容器未通过就绪探针, 已持续 5 分钟。该 Pod 不会被 Service 加入 endpoint, 无法接收流量。常见原因: 应用启动慢/初始化卡住、就绪探针失败(下游依赖不可用)、多容器 Pod 中某个 sidecar 未就绪导致整个 Pod 被摘除。注意: 此状态不会被 PodNotRunning(只看 phase) 捕获。"
+              summary: Pod {{ $labels.pod }} 未就绪(不接收流量)
+            expr: sum by (namespace,pod) ((kube_pod_status_phase{phase="Running"} == 1) and on(namespace,pod) (kube_pod_status_ready{condition="true"} == 0)) * on(namespace,pod) group_left(owner_kind) kube_pod_owner{owner_kind!~"Job|<none>"} > 0
+            for: 5m
+            labels:
+              severity: warning
+          - alert: PodFailedCount
+            annotations:
+              description: 集群 Failed 状态 Pod 数量超过 500, 当前值 {{ humanize $value }}
+              summary: Failed Pod 数量过多
+            expr: sum(kube_pod_status_phase{phase=~"Failed"}) > 500
+            for: 5m
+            labels:
+              severity: warning
+          - alert: PodOOMKilled
+            annotations:
+              description: Pod {{ $labels.pod }} 容器 {{ $labels.container }} 发生 OOMKilled, 当前值 {{ humanize $value }}
+              summary: Pod {{ $labels.pod }} 被 OOM Killed
+            expr: increase(kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}[1m]) > 0
+            for: 1m
+            labels:
+              severity: warning
+      - labels:
+          tier: monitor
+        name: opentelemetry-available
+        rules:
+          - alert: OpentelemetryNotWork
+            annotations:
+              description: 天机阁 {{ $labels.function }} 功能不可用超过2分钟
+              summary: Opentelemetry {{ $labels.function }} function does not work for 2 minutes
+            expr: opentelemetry_available == 0
+            for: 2m
+            labels:
+              severity: warning
+          - alert: PrometheusScrapeFailed
+            annotations:
+              description: prometheus 拉取任务 {{ $labels.job }} 实例 {{ $labels.instance }} 无法拉取监控指标持续超过 2 分钟
+              summary: 监控指标拉取失败
+            expr: up{job!="etcd_sd"} == 0
+            for: 2m
+            labels:
+              severity: warning
+      - labels:
+          tier: service
+        name: service-rules
+        rules:
+          - alert: PanicNum
+            annotations:
+              description: 服务 {{ $labels.server }} panic 次数达到 {{ humanize $value }} 次
+              summary: '服务 {{ $labels.server }} panic '
+            expr: sum(increase(rpc_server_panic_total{}[10m])) by (server) > 0
+            for: 0s
+            labels:
+              severity: critical
+          - alert: ProcessRestartNum
+            annotations:
+              description: 服务 {{ $labels.server }}, 实例 {{ $labels.instance }} 一小时内重启次数超过 3 次, 当前值 {{ humanize $value }} 次
+              summary: 进程重启次数过多
+            expr: changes(process_start_time_seconds{job="etcd_sd", server!="formulaengine"}[1h]) > 3
+            for: 0s
+            labels:
+              severity: warning
+          - alert: ProcessRestartNumSpreadserver
+            annotations:
+              description: 服务 {{ $labels.server }}, 实例 {{ $labels.instance }} 一小时内重启次数超过 3 次, 当前值 {{ humanize $value }} 次
+              summary: 进程重启次数过多
+            expr: resets(process_cpu_seconds_total{server="spreadserver"}[1h]) > 3
+            for: 0s
+            labels:
+              severity: warning
+          - alert: LoginCheckTimeoutRate
+            annotations:
+              description: 登录态校验超时率高于 1%, 当前值 { humanize $value }%
+              summary: 登录态校验超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"usercheck|monolith", callee_method="CheckSig", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"usercheck|monolith", callee_method="CheckSig"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: PermissionCheckTimeoutRate
+            annotations:
+              description: 权限校验超时率高于 1%, 当前值 { humanize $value }%
+              summary: 权限校验超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"permissionaccess|monolith", callee_method="CheckAccess", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"permissionaccess|monolith", callee_method="CheckAccess"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: PermissionPolicyReadTimeoutRate
+            annotations:
+              description: 权限策略（读接口）超时率高于 1%, 当前值 { humanize $value }%
+              summary: 权限策略（读接口）超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"policyaccess|monolith", callee_method=~"GetPolicies", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"policyaccess|monolith", callee_method=~"GetPolicies"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: PermissionSettingWriteTimeoutRate
+            annotations:
+              description: 权限设置（写接口）超时率高于 1%, 当前值 { humanize $value }%
+              summary: 权限设置（写接口）超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"collaboratoraccess|monolith", callee_method="SetCollaborators", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"collaboratoraccess|monolith", callee_method="SetCollaborators"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: PermissionRBACTimeoutRate
+            annotations:
+              description: 权限RBAC超时率高于 1%, 当前值 { humanize $value }%
+              summary: 权限RBAC超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"permissionrbac|monolith", callee_method="GetUserRole", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"permissionrbac|monolith", callee_method="GetUserRole"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: RoomInfoQueryTimeoutRate
+            annotations:
+              description: 房间信息查询超时率高于 1%, 当前值 { humanize $value }%
+              summary: 房间信息查询超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"editroom|monolith", callee_method="/0xc02/5", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"editroom|monolith", callee_method="/0xc02/5"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: DocumentOpenTimeoutRate
+            annotations:
+              description: 文档打开超时率高于 1%, 当前值 { humanize $value }%
+              summary: 文档打开超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"collabpad|monolith", callee_method="/0x0/501", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"collabpad|monolith", callee_method="/0x0/501"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: DocumentEditTimeoutRate
+            annotations:
+              description: 文档编辑超时率高于 1%, 当前值 { humanize $value }%
+              summary: 文档编辑超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"collabpad|monolith", callee_method="/0xc02/102", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"collabpad|monolith", callee_method="/0xc02/102"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: DocumentCreateTimeoutRate
+            annotations:
+              description: 文档创建超时率高于 1%, 当前值 { humanize $value }%
+              summary: 文档创建超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"collabpad|monolith", callee_method="/0x0/1", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"collabpad|monolith", callee_method="/0x0/1"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: OfflineEditTimeoutRate
+            annotations:
+              description: 离线编辑超时率高于 1%, 当前值 { humanize $value }%
+              summary: 离线编辑超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"collabpad|monolith", callee_method="/0x0/111", code_type=" timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"collabpad|monolith", callee_method="/0x0/111"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: CollectTablePublishTimeoutRate
+            annotations:
+              description: 收集表发布超时率高于 1%, 当前值 { humanize $value }%
+              summary: 收集表发布超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"formcollect|monolith", callee_method="[POST]/form/data/post", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"formcollect|monolith", callee_method="[POST]/form/data/post"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: CollectTableSubmitTimeoutRate
+            annotations:
+              description: 收集表提交超时率高于 1%, 当前值 { humanize $value }%
+              summary: 收集表提交超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"formcollect|monolith", callee_method="[POST]/api/form/write/submit", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"formcollect|monolith", callee_method="[POST]/api/form/write/submit"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: CollectTableViewTimeoutRate
+            annotations:
+              description: 收集表查看超时率高于 1%, 当前值 { humanize $value }%
+              summary: 收集表查看超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"formreader|monolith", code_type="timeout", callee_service=~"trpc.docx.formreader.FormReader|trpc.docx.formreader.FormCounter|trpc.docx.formreader.FormReaderHTTP"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"formreader|monolith", callee_service=~"trpc.docx.formreader.FormReader|trpc.docx.formreader.FormCounter|trpc.docx.formreader.FormReaderHTTP"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: ImportTimeoutRate
+            annotations:
+              description: 导入超时率高于 1%, 当前值 { humanize $value }%
+              summary: 导入超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"importexport|formatconvert|monolith", callee_method="queryImportProgress", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"importexport|formatconvert|monolith", callee_method="queryImportProgress"}[1m])) by (server) > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: ExportTimeoutRate
+            annotations:
+              description: 导出超时率高于 1%, 当前值 { humanize $value }%
+              summary: 导出超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"importexport|formatconvert|monolith", callee_method=~"exportOffice|queryExportProgress", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"importexport|formatconvert|monolith", callee_method=~"exportOffice|queryExportProgress"}[1m])) by (server) > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: PullListTimeoutRate
+            annotations:
+              description: 列表拉取超时率高于 1%, 当前值 { humanize $value }%
+              summary: 列表拉取超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"list|monolith", code_type="timeout", callee_service=~"file.private.list.http|file.private.list.trpc"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"list|monolith", callee_service=~"file.private.list.http|file.private.list.trpc"}[1m])) by (server) > 1
+            for: 2m
+            labels:
+              severity: warning
+          - alert: MetadataQueryTimeoutRate
+            annotations:
+              description: metadata查询超时率高于 1%, 当前值 { humanize $value }%
+              summary: metadata查询超时率高于 1%
+            expr: 100 * sum(increase(rpc_server_handled_total{server=~"metadata|monolith", callee_method="/MetadataService/BatchQuery", code_type="timeout"}[1m])) by (server) / sum(increase(rpc_server_handled_total{server=~"metadata|monolith", callee_method="/MetadataService/BatchQuery"}[1m])) by (server)  > 1
+            for: 2m
+            labels:
+              severity: warning
+      - labels:
+          tier: gateway
+        name: gateway-rules
+        rules:
+          - alert: NginxAbnormalCodeRate
+            annotations:
+              description: nginx 5xx 当前请求占比 {{ humanizePercentage $value }}(最大阈值 10%)，upstream {{ $labels.upstream }}
+              summary: nginx 5xx 请求占比 > 10%
+            expr: upstream:nginx_5xx_num:sum / sum(increase(nginx_vts_upstream_requests_total{}[1m])) by (upstream) > 0.1
+            for: 2m
+            labels:
+              severity: critical
+          - alert: NginxAbnormalCodeNum
+            annotations:
+              description: nginx 5xx 当前请求量 {{ $value }}(最大阈值 1000)，upstream {{ $labels.upstream }}
+              summary: nginx 5xx 请求量 > 1000
+            expr: upstream:nginx_5xx_num:sum > 1000
+            for: 2m
+            labels:
+              severity: critical
+          - alert: NginxAbnormalCodeIncreaseRate
+            annotations:
+              description: nginx 5xx 请求占比较前一分钟上涨 {{ humanizePercentage $value }}(最大阈值 20% 且请求量 > 10)，upstream {{ $labels.upstream }}
+              summary: nginx 5xx 请求占比较前一分钟上涨 > 20%，请求量 > 10
+            expr: upstream:nginx_5xx_num:sum / sum(increase(nginx_vts_upstream_requests_total{code=~"5.*"}[1m] offset 1m)) by (upstream) > 1.2 and upstream:nginx_5xx_num:sum > 10 and sum(increase(nginx_vts_upstream_requests_total{code=~"5.*"}[1m] offset 1m)) by (upstream) > 0
+            for: 15s
+            labels:
+              severity: critical
+          - alert: IngressAbnormalCodeRate
+            annotations:
+              description: ingress 5xx 当前请求占比 {{ humanizePercentage $value }}(最大阈值 10%)，ingress {{ $labels.ingress }}
+              summary: ingress 5xx 请求占比 > 10%
+            expr: sum(increase(nginx_ingress_controller_requests{status=~"5.*"}[1m])) by (ingress) / sum(increase(nginx_ingress_controller_requests{}[1m])) by (ingress) > 0.1
+            for: 2m
+            labels:
+              severity: critical
+          - alert: IngressAbnormalCodeNum
+            annotations:
+              description: ingress 5xx 当前请求量 {{ $value }}(最大阈值 1000)，ingress {{ $labels.ingress }}
+              summary: ingress 5xx 请求量 > 1000
+            expr: sum(increase(nginx_ingress_controller_requests{status=~"5.*"}[1m])) by (ingress) > 1000
+            for: 2m
+            labels:
+              severity: critical
+          - alert: IngressAbnormalCodeIncreaseRate
+            annotations:
+              description: ingress 5xx 请求占比较前一分钟上涨 {{ humanizePercentage $value }}(最大阈值 20% 且请求量 > 10)，ingress {{ $labels.ingress }}
+              summary: ingress 5xx 请求占比较前一分钟上涨 > 20%，请求量 > 10
+            expr: sum(increase(nginx_ingress_controller_requests{status=~"5.*"}[1m])) by (ingress)  / sum(increase(nginx_ingress_controller_requests{status=~"5.*"}[1m] offset 1m)) by (ingress) > 1.2 and sum(increase(nginx_ingress_controller_requests{status=~"5.*"}[1m])) by (ingress) > 10 and sum(increase(nginx_ingress_controller_requests{status=~"5.*"}[1m] offset 1m)) by (ingress) > 0
+            for: 15s
+            labels:
+              severity: critical
+          - alert: ApisixAbnormalCodeRate
+            annotations:
+              description: apisix 5xx 当前请求占比 {{ humanizePercentage $value }}(最大阈值 10%)，route {{ $labels.route }}，matched_uri {{ $labels.matched_uri }}
+              summary: apisix 5xx 请求占比 > 10%
+            expr: sum(increase(apisix_http_status{code=~"5.*", matched_uri!="/openapi/drive/v3/tasks/*"}[1m])) by (matched_uri, route) / sum(increase(apisix_http_status{matched_uri!="/openapi/drive/v3/tasks/*"}[1m])) by (matched_uri, route) > 0.1
+            for: 2m
+            labels:
+              severity: critical
+          - alert: ApisixAbnormalCodeNum
+            annotations:
+              description: apisix 5xx 当前请求量 {{ $value }}(最大阈值 1000)，route {{ $labels.route }}，matched_uri {{ $labels.matched_uri }}
+              summary: apisix 5xx 请求量 > 1000
+            expr: sum(increase(apisix_http_status{code=~"5.*", matched_uri!="/openapi/drive/v3/tasks/*"}[1m])) by (matched_uri, route) > 1000
+            for: 2m
+            labels:
+              severity: critical
+          - alert: ApisixAbnormalIncreaseRate
+            annotations:
+              description: apisix 5xx 请求占比较前一分钟上涨 {{ humanizePercentage $value }}(最大阈值 20% 且请求量 > 10)，route {{ $labels.route }}，matched_uri {{ $labels.matched_uri }}
+              summary: apisix 5xx 请求占比较前一分钟上涨 > 20%
+            expr: sum(increase(apisix_http_status{code=~"5.*", matched_uri!="/openapi/drive/v3/tasks/*"}[1m])) by (matched_uri, route)  / sum(increase(apisix_http_status{code=~"5.*", matched_uri!="/openapi/drive/v3/tasks/*"}[1m] offset 1m)) by (matched_uri, route) > 1.2 and sum(increase(apisix_http_status{code=~"5.*", matched_uri!="/openapi/drive/v3/tasks/*"}[1m])) by (matched_uri, route)  > 10 and sum(increase(apisix_http_status{code=~"5.*", matched_uri!="/openapi/drive/v3/tasks/*"}[1m] offset 1m)) by (matched_uri, route) > 0
+            for: 15s
+            labels:
+              severity: critical
+          - alert: NginxConnectionsFluctuation
+            annotations:
+              description: nginx 连接数环比波动 {{ humanizePercentage $value }}(最大阈值 300%， 最小阈值 -100%)，请求量 > 1000
+              summary: nginx 连接数环比波动 > 300% 或 < -100%，请求量 > 1000
+            expr: (sum(nginx_vts_main_connections{status=~"active"}) - sum(nginx_vts_main_connections{status=~"active"} offset 5m)) / sum(nginx_vts_main_connections{status=~"active"} offset 5m) > 3 or (sum(nginx_vts_main_connections{status=~"active"}) - sum(nginx_vts_main_connections{status=~"active"} offset 5m)) / sum(nginx_vts_main_connections{status=~"active"} offset 5m) < -1 and sum(nginx_vts_main_connections{status=~"active"}) > 1000
+            for: 2m
+            labels:
+              severity: critical
+          - alert: IngressConnectionsFluctuation
+            annotations:
+              description: ingress 连接数环比波动 {{ humanizePercentage $value }}(最大阈值 300%， 最小阈值 -100%)，请求量 > 1000
+              summary: ingress 连接数环比波动 > 300% 或 < -100%，请求量 > 1000
+            expr: (sum(nginx_ingress_controller_nginx_process_connections{state=~"active"}) - sum(nginx_ingress_controller_nginx_process_connections{state=~"active"} offset 5m)) / sum(nginx_ingress_controller_nginx_process_connections{state=~"active"} offset 5m) > 3 or (sum(nginx_ingress_controller_nginx_process_connections{state=~"active"}) - sum(nginx_ingress_controller_nginx_process_connections{state=~"active"} offset 5m)) / sum(nginx_ingress_controller_nginx_process_connections{state=~"active"} offset 5m) < -1 and sum(nginx_ingress_controller_nginx_process_connections{state=~"active"}) > 1000
+            for: 2m
+            labels:
+              severity: critical
+          - alert: ApisixConnectionsFluctuation
+            annotations:
+              description: apisix 连接数环比波动 {{ humanizePercentage $value }}(最大阈值 300%， 最小阈值 -100%)，请求量 > 1000
+              summary: apisix 连接数环比波动过 > 300% 或 < -100%，请求量 > 1000
+            expr: (sum(apisix_nginx_http_current_connections{state=~"active"}) - sum(apisix_nginx_http_current_connections{state=~"active"} offset 5m)) / sum(apisix_nginx_http_current_connections{state=~"active"} offset 5m) > 3 or (sum(apisix_nginx_http_current_connections{state=~"active"}) - sum(apisix_nginx_http_current_connections{state=~"active"} offset 5m)) / sum(apisix_nginx_http_current_connections{state=~"active"} offset 5m) < -1 and sum(apisix_nginx_http_current_connections{state=~"active"}) > 1000
+            for: 2m
+            labels:
+              severity: critical
+          - alert: ApisixConnectionsRate
+            annotations:
+              description: apisix 连接数使用率 {{ humanizePercentage $value }}(最大阈值 70%)
+              summary: apisix 连接数使用占比 > 70%
+            expr: sum(apisix_nginx_http_current_connections{state=~"active", job=~"tdocs-apisix"}) / (sum(apisix_nginx_http_worker_connections{job=~"tdocs-apisix-extra-metrics"} * apisix_nginx_http_worker_processes{job=~"tdocs-apisix-extra-metrics"})) > 0.7
+            for: 15s
+            labels:
+              severity: critical
+          - alert: ApisixMetricsErrorNum
+            annotations:
+              description: apisix metrics 上报 5 分钟内报错 {{ $value }}(最大阈值 100)
+              summary: apisix metrics 上报 5 分钟内报错 > 100
+            expr: increase(apisix_nginx_metric_errors_total{}[5m]) > 100
+            for: 15s
+            labels:
+              severity: critical
+          - alert: ApisixMetricsSharedDictFreeSpaceNum
+            annotations:
+              description: apisix metrics 上报空闲共享内存 {{ query "(apisix_shared_dict_free_space_bytes{name='prometheus-metrics'}) / (1024 * 1024)" | first | value | printf "%.2f" }}M(最小阈值 1M)
+              summary: apisix metrics 上报空闲共享内存不足 1M
+            expr: apisix_shared_dict_free_space_bytes{name="prometheus-metrics"} / (1024 * 1024) < 1
+            for: 2m
+            labels:
+              severity: critical
+          - alert: NginxLatency
+            annotations:
+              description: nginx 平均延迟 {{ humanize $value }}s(最大阈值 1s)
+              summary: nginx 平均延迟 > 1s
+            expr: nginx_ingress_controller_ingress_upstream_latency_seconds > 1
+            for: 15s
+            labels:
+              severity: critical
+          - alert: ApisixLatency
+            annotations:
+              description: apisix 平均延迟 P90 {{ humanize $value }}ms(最大阈值 20ms)
+              summary: apisix 平均延迟 P90 > 20ms
+            expr: histogram_quantile(0.90, sum(rate(apisix_http_latency_bucket{type=~"apisix"}[5m])) by (le)) > 20
+            for: 15s
+            labels:
+              severity: critical
+      - name: polaris-rules
+        rules:
+          - alert: PolarisPodCreated
+            annotations:
+              description: Polaris Pod {{ $labels.pod }} 被创建
+              summary: Polaris Pod 被创建
+            expr: increase(kube_pod_created{namespace="polaris"}[5m]) > 0
+            for: 0s
+            labels:
+              severity: warning
+      - labels:
+          tier: middleware
+        name: rocketmq-rules
+        rules:
+          - alert: FilebeatReportFail
+            annotations:
+              description: Filebeat {{ $labels.brokerip }} 半分钟内上报metrics指标失败次数超过50次,持续超过10分钟
+              summary: Filebeat半分钟内上报metric失败次数过高
+            expr: rocketmq_beat_send_metric_failure{} > 50
+            for: 10m
+            labels:
+              severity: warning
+          - alert: FilebeatCPULoadHigh
+            annotations:
+              description: Filebeat {{ $labels.brokerip }} CPU 占用超过70%, 持续超过10分钟, 当前值 {{ humanizePercentage $value }}
+              summary: Filebeat服务cpu负载过高
+            expr: rocketmq_mt_beat_cpu{} > 0.7
+            for: 10m
+            labels:
+              severity: warning
+          - alert: FilebeatMemLoadHigh
+            annotations:
+              description: IP {{ $labels.brokerip }} 的 Rocketmq {{ $labels.component }} 的memory占用超过 104857600 byte, 持续超过10分钟, 当前值 {{ humanize $value }} byte
+              summary: Filebeat服务mem占用过高
+            expr: rocketmq_mt_beat_mem{} > 104857600
+            for: 10m
+            labels:
+              severity: warning
+          - alert: TopicsMany
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} 的主从topic同步超4000, 持续超过1分钟, 当前值 {{ humanize $value }} 个
+              summary: Rocketmq Broker的主从topic同步状态异常
+            expr: rocketmq_brokeruntime_topic_total{} > 4000
+            for: 1m
+            labels:
+              severity: warning
+          - alert: GroupsMany
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} 的主从group数量超过4000个, 持续超过1分钟, 当前值 {{ humanize $value }} 个
+              summary: Rocketmq Broker的主从group同步状态异常
+            expr: rocketmq_brokeruntime_group_total{} > 4000
+            for: 1m
+            labels:
+              severity: warning
+          - alert: ClusterQPSHigh
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} 的集群吞吐（消费）QPS超过5000, 持续超过10分钟, 当前值 {{ humanize $value }}
+              summary: Rocketmq Broker的集群吞吐（消费）QPS过高
+            expr: rocketmq_broker_qps{} > 5000
+            for: 10m
+            labels:
+              severity: warning
+          - alert: ClusterTPSHigh
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} 的集群吞吐（生产）TPS超过5000, 持续超过10分钟, 当前值 {{ humanize $value }}
+              summary: Rocketmq Broker的集群吞吐（生产）TPS过高
+            expr: rocketmq_broker_tps > 5000
+            for: 10m
+            labels:
+              severity: warning
+          - alert: CommitlogRatioHigh
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} 的Commit Log使用率超过50%, 持续超过10分钟, 当前值 {{ humanizePercentage $value }}
+              summary: Rocketmq Broker的Commit Log使用率过高
+            expr: rocketmq_brokeruntime_commitlog_disk_ratio{} > 0.5
+            for: 10m
+            labels:
+              severity: warning
+          - alert: FirstSendWaitLong
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} send请求线程池工作队列第一个任务等待时间过长, 等待时间超过1000ms, 持续超过10分钟, 当前值 {{ humanize $value }} ms
+              summary: Rocketmq Broker执行send请求线程池工作队列第一个任务等待时间过长
+            expr: rocketmq_brokeruntime_send_threadpoolqueue_headwait_timemills{} > 1000
+            for: 10m
+            labels:
+              severity: warning
+          - alert: FirstQueryWaitLong
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} query请求线程池工作队列第一个任务等待时间, 等待时间超过1000ms, 持续超过10分钟, 当前值 {{ humanize $value }} ms
+              summary: Rocketmq Broker执行query请求线程池工作队列第一个任务等待时间过长
+            expr: rocketmq_brokeruntime_query_threadpoolqueue_headwait_timemills{} > 1000
+            for: 10m
+            labels:
+              severity: warning
+          - alert: FirstPullWaitLong
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} send消息请求线程池工作队列第一个任务等待时间过长, 等待时间超过1000ms, 持续超过10分钟, 当前值 {{ humanize $value }} ms
+              summary: Rocketmq Broker执行pull请求线程池工作队列第一个任务等待时间过长
+            expr: rocketmq_brokeruntime_pull_threadpoolqueue_headwait_timemills{} > 1000
+            for: 10m
+            labels:
+              severity: warning
+          - alert: PutStoreComsumeMuch
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.broker }} 写入Page Cache耗时过长
+              summary: Rocketmq Broker写入Page Cache耗时过长
+            expr: rocketmq_brokeruntime_pmdt_10stomore{} > 10 or rocketmq_brokeruntime_pmdt_5to10s{} > 10 or rocketmq_brokeruntime_pmdt_4to5s{} > 10 or rocketmq_brokeruntime_pmdt_3to4s{} > 10 or rocketmq_brokeruntime_pmdt_2to3s{} > 50 or rocketmq_brokeruntime_pmdt_1to2s{} > 100 or rocketmq_brokeruntime_pmdt_500to1s{} > 200
+            for: 2m
+            labels:
+              severity: warning
+          - alert: InodeUsedHigh
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.name }} 的inode使用率超过50%, 持续超过2分钟, mount点为 {{ $labels.mount }}, 当前值 {{ humanizePercentage $value }}
+              summary: inode使用率过高
+            expr: rocketmq_used_inode_util{} > 0.5
+            for: 2m
+            labels:
+              severity: warning
+          - alert: SpaceUsedHigh
+            annotations:
+              description: Rocketmq Cluster {{ $labels.rmqcluster }} 的 Broker {{ $labels.name }} 的磁盘空间使用率超过70%, 持续超过2分钟, mount点为 {{ $labels.mount }}, 当前值 {{ humanizePercentage $value }}
+              summary: 磁盘空间使用率过高
+            expr: rocketmq_used_space_util{} > 0.7
+            for: 2m
+            labels:
+              severity: warning
+          - alert: GCCostMuch
+            annotations:
+              description: Rocketmq {{ $labels.component }} {{ $labels.brokerip }}{{ $labels.ip }} 的GC消耗较多
+              summary: jvm的GC消耗较多
+            expr: rocketmq_jvm_old_gc_collection_seconds_count{} > 10 or rocketmq_jvm_old_gc_collection_seconds_sum{} > 1 or rocketmq_jvm_young_gc_collection_seconds_sum{} > 0.5
+            for: 2m
+            labels:
+              severity: warning
+          - alert: LoadTooHigh
+            annotations:
+              description: Rocketmq {{ $labels.component }} {{ $labels.brokerip }}{{ $labels.ip }} 的CPU使用率超过70%, 持续超过10分钟, 当前值{{ humanizePercentage $value }}
+              summary: rocketmq服务的CPU负载过高
+            expr: rocketmq_cpu_usage{} > 0.7
+            for: 10m
+            labels:
+              severity: warning
+          - alert: LoadTooHighConn
+            annotations:
+              description: Rocketmq {{ $labels.component }} {{ $labels.brokerip }}{{ $labels.ip }} 的主动新建连接数过高超过5000个, 持续超过10分钟, 当前值{{ humanize $value }}个
+              summary: rocketmq服务的主动新建连接数过高
+            expr: rocketmq_tcp_active_opens{} > 5000
+            for: 10m
+            labels:
+              severity: warning
+      - labels:
+          tier: service
+        name: service-core-method
+        rules:
+          - alert: boardengineCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 boardengine 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"Create|.*/api/board/read.*|.*/api/board/write/*|GetPadData|GetMeta",  callee_service=~"collabengine.private.boardengine.trpc|collabengine.private.boardengine.http", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"Create|.*/api/board/read.*|.*/api/board/write/*|GetPadData|GetMeta",  callee_service=~"collabengine.private.boardengine.trpc|collabengine.private.boardengine.http"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: permissionCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 permission 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"SetCollaborators|GetCollaborators|GetCollaboratorByID|CheckAccess|GetUserRole", callee_service=~"permission.private.collaboratoraccess.trpc|permission.private.permissionrbac.trpc|permission.private.collaboratorstore.trpc|permission.private.permissionaccess.trpc", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"SetCollaborators|GetCollaborators|GetCollaboratorByID|CheckAccess|GetUserRole", callee_service=~"permission.private.collaboratoraccess.trpc|permission.private.permissionrbac.trpc|permission.private.collaboratorstore.trpc|permission.private.permissionaccess.trpc"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: docsdataCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 docsdata 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"/0x0/306|CreatePad|CopyPad|/0x0/2|/0x0/1|Query|/0x0/501|/0x0/303|/0xc02/101|/0xc02/102|GetMeta|.*/dop-api/opendoc|.*/dop-api/get/sheet|.*/dop-api/get/doc|.*/dop-api/get/pdf|.*/dop-api/pdf/data/get|.*/dop-api/slide/pages/get|.*/dop-api/slide/data/get|.*/form/data/get|.*/dop-api/mind/data/get|.*/dop-api/flowchart/data/get|.*/dop-api/drive/data/get", callee_service=~".*collabpad.*|.*onlinedocs.*", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"/0x0/306|CreatePad|CopyPad|/0x0/2|/0x0/1|Query|/0x0/501|/0x0/303|/0xc02/101|/0xc02/102|GetMeta|.*/dop-api/opendoc|.*/dop-api/get/sheet|.*/dop-api/get/doc|.*/dop-api/get/pdf|.*/dop-api/pdf/data/get|.*/dop-api/slide/pages/get|.*/dop-api/slide/data/get|.*/form/data/get|.*/dop-api/mind/data/get|.*/dop-api/flowchart/data/get|.*/dop-api/drive/data/get", callee_service=~".*collabpad.*|.*onlinedocs.*"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: createCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 create 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~".*/api/create/clone_async|.*/api/create/file/from/template|.*/cgi-bin/online_docs/copydoc_async|.*/Create/CopyInlineFiles|.*/api/create/folder|.*/api/create/file/skip/content", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~".*/api/create/clone_async|.*/api/create/file/from/template|.*/cgi-bin/online_docs/copydoc_async|.*/Create/CopyInlineFiles|.*/api/create/folder|.*/api/create/file/skip/content"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: driveAndEntryCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 driveAndEntry 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~".*/v2/drive/preview/query|/v2/drive/downloadURL|/Entry/FindEntry|/Entry/AddRecent|/Entry/UpdateAccessTime|/Entry/AddEntry|/Entry/AddCollaboration|/Entry/ListFolder|/Entry/ListFile|/Entry/FindEntriesWithSameParent|/Entry/CollaborationList", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~".*/v2/drive/preview/query|/v2/drive/downloadURL|/Entry/FindEntry|/Entry/AddRecent|/Entry/UpdateAccessTime|/Entry/AddEntry|/Entry/AddCollaboration|/Entry/ListFolder|/Entry/ListFile|/Entry/FindEntriesWithSameParent|/Entry/CollaborationList"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: fileCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 file 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"QueryMetaSimple|SetPrivilege|UpdateMeta|UpdateBrowse|FileInfo|Create|StorageApplyUpload|StorageCompleteUpload", callee_service=~"file.private.file.trpc", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"QueryMetaSimple|SetPrivilege|UpdateMeta|UpdateBrowse|FileInfo|Create|StorageApplyUpload|StorageCompleteUpload", callee_service=~"file.private.file.trpc"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: fileModuleCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 fileModule 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"/api/file/collaboration/space/create|/FileLookup/Open|/FileLookup/QueryFiles|/ListService/AddRecent|/api/list/recent|/api/list/top|/api/list/file|/api/list/collaboration|/MetadataService/Save|/MetadataService/AllocateFileID|/MetadataService/Create|/MetadataService/UpdateStatus|/MetadataService/Paths|/MetadataService/BatchQuery|/MetadataService/UpdatePreviewInfo|SearchFile|ApplyUpload|ObjStatus|DownloadURL|/UserSpace/Get", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"/api/file/collaboration/space/create|/FileLookup/Open|/FileLookup/QueryFiles|/ListService/AddRecent|/api/list/recent|/api/list/top|/api/list/file|/api/list/collaboration|/MetadataService/Save|/MetadataService/AllocateFileID|/MetadataService/Create|/MetadataService/UpdateStatus|/MetadataService/Paths|/MetadataService/BatchQuery|/MetadataService/UpdatePreviewInfo|SearchFile|ApplyUpload|ObjStatus|DownloadURL|/UserSpace/Get"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: collabengineCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 collabengine 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"GetDocContent|Create|Open|GetMeta|TryGetPrimaryChunks|GetChunks|CollabChange|Create|Open|GetMeta|Create|Open|GetMeta|Create|CollabChange|GetSheetSpecificData|Open|RevisionRange|GetMeta|GetSheetInfos|CollabChange|Create|OpenFile|GetPages|OpenStartPage|GetMeta", callee_service=~".*docengine.*|.*flowchartengine.*|.*mindengine.*|.*sheetengine.*|.*slideengine.*", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"GetDocContent|Create|Open|GetMeta|TryGetPrimaryChunks|GetChunks|CollabChange|Create|Open|GetMeta|Create|Open|GetMeta|Create|CollabChange|GetSheetSpecificData|Open|RevisionRange|GetMeta|GetSheetInfos|CollabChange|Create|OpenFile|GetPages|OpenStartPage|GetMeta", callee_service=~".*docengine.*|.*flowchartengine.*|.*mindengine.*|.*sheetengine.*|.*slideengine.*"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: editcollabCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 editcollab 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"/0xc02/1|/0xc02/4|/0xc02/5|UserEvent|/room/pushEvent|/0xc02/1|EditEvent|/0xc02/5", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"/0xc02/1|/0xc02/4|/0xc02/5|UserEvent|/room/pushEvent|/0xc02/1|EditEvent|/0xc02/5"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: websocketCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 websocket 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_service=~".*websocket.*", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_service=~".*websocket.*"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: importexportCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 importexport 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"parseWord|parseBigWord|parseExcel|parseForm|parseBigExcel|parsePPT|parseBigPPT|parseXmind|exportWord|exportBigWord|exportExcel|exportBigExcel|exportPPT|exportBigPPT|exportXmind|.*/v1/import/file|.*/v1/export/export_office", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"parseWord|parseBigWord|parseExcel|parseForm|parseBigExcel|parsePPT|parseBigPPT|parseXmind|exportWord|exportBigWord|exportExcel|exportBigExcel|exportPPT|exportBigPPT|exportXmind|.*/v1/import/file|.*/v1/export/export_office"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: accountCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 account 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{app="private", callee_method=~"/api/enterprise/relationship/contacts/depts-by-id|/api/enterprise/relationship/contacts/users-by-id|/api/enterprise/relationship/contacts/role|/api/enterprise/session/user-access-token|/api/enterprise/session/checksig|/api/enterprise/account/login|CheckSig|/0xc2a/2|GetUserInfo|FetchUserInfo|/api/enterprise/account/auth/checksig", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{app="private", callee_method=~"/api/enterprise/relationship/contacts/depts-by-id|/api/enterprise/relationship/contacts/users-by-id|/api/enterprise/relationship/contacts/role|/api/enterprise/session/user-access-token|/api/enterprise/session/checksig|/api/enterprise/account/login|CheckSig|/0xc2a/2|GetUserInfo|FetchUserInfo|/api/enterprise/account/auth/checksig"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: pdfCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 pdf 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"ParsePDF|Open|Copy|ImportRevision|GetMeta|Open|Import|.*/api/pdf-loader/load|.*/api/pdfedit/split|.*/api/pdfedit/task/cancel|.*/api/pdfedit/task/query/progress|.*/api/pdfedit/merge|.*/api/pdfedit/extract|.*/api/pdfedit/page/num|.*/api/pdfedit/page/edit|.*/api/pdfedit/export/image|", callee_service=~".*pdf.*", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"ParsePDF|Open|Copy|ImportRevision|GetMeta|Open|Import|.*/api/pdf-loader/load|.*/api/pdfedit/split|.*/api/pdfedit/task/cancel|.*/api/pdfedit/task/query/progress|.*/api/pdfedit/merge|.*/api/pdfedit/extract|.*/api/pdfedit/page/num|.*/api/pdfedit/page/edit|.*/api/pdfedit/export/image|", callee_service=~".*pdf.*"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: smartsheetCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 smartsheet 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"Create|FetchContent|QueryMeta|CollabChange", callee_service=~".*smartsheet.*", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"Create|FetchContent|QueryMeta|CollabChange", callee_service=~".*smartsheet.*"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: smartconvasCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 smartconvas 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"AsyncCopySpace|CreateSpace|CreateByTemplate|GetSpace|GetPageChunk|GetRecords|ExecCommands", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"AsyncCopySpace|CreateSpace|CreateByTemplate|GetSpace|GetPageChunk|GetRecords|ExecCommands"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: formCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 form 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"ReadText|ReadMeta|.*/api/form/write/publish|.*/api/form/write/submit", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"ReadText|ReadMeta|.*/api/form/write/publish|.*/api/form/write/submit"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: licenseCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 license 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"/api/enterprise/license/verify-license", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"/api/enterprise/license/verify-license"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: mallCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 mall 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"GetTemplateContent", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"GetTemplateContent"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+          - alert: proxyCoreMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 成功率低于 99% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 模块 proxy 核心接口成功率低于 99%
+            expr: sum(increase(rpc_server_handled_total{callee_method=~"/0xb05/16|/0xff9/8|/0xb05/11|/0xb65/1|/0xb05/3|/0xb05/8|/0xb05/1|SearchFile",callee_service=~"ProxyService|ProxyTrpcService", code_type="success"}[1m])) by (callee_service, callee_method, caller_service) / sum(increase(rpc_server_handled_total{callee_method=~"/0xb05/16|/0xff9/8|/0xb05/11|/0xb65/1|/0xb05/3|/0xb05/8|/0xb05/1|SearchFile",callee_service=~"ProxyService|ProxyTrpcService"}[1m])) by (callee_service, callee_method, caller_service) < 0.99
+            for: 1m
+            labels:
+              severity: critical
+      - labels:
+          tier: service
+        name: service-all-method
+        rules:
+          - alert: serviceAllMethodSuccessRateAlert
+            annotations:
+              description: 被调服务 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 失败率高于 5%（成功率低于 95%）持续 1 分钟，当前失败率 {{ humanizePercentage $value }}
+              summary: 服务接口失败率高于 5%（成功率低于 95%）
+            expr: sum by (callee_service, callee_method) (increase(rpc_server_handled_total{code_type!="success"}[1m])) / sum by (callee_service, callee_method) (increase(rpc_server_handled_total{}[1m])) > 0.05 and sum by (callee_service, callee_method) (increase(rpc_server_handled_total{}[1m])) > 10
+            for: 1m
+            labels:
+              severity: warning
+          - alert: clientAllMethodSuccessRateAlert
+            annotations:
+              description: 服务 {{ $labels.caller_service }} 主调 {{ $labels.callee_service }} 接口 {{ $labels.callee_method }} 失败率高于 5%（成功率低于 95%）持续 1 分钟，当前失败率 {{ humanizePercentage $value }}
+              summary: 主调接口失败率高于 5%（成功率低于 95%）
+            expr: sum by (caller_service, callee_service, callee_method) (increase(rpc_client_handled_total{code_type!="success"}[1m])) / sum by (caller_service, callee_service, callee_method) (increase(rpc_client_handled_total{}[1m])) > 0.05 and sum by (caller_service, callee_service, callee_method) (increase(rpc_client_handled_total{}[1m])) > 10
+            for: 1m
+            labels:
+              severity: warning
+      - labels:
+          priority: p1
+          tier: service
+        name: service-wave-rules
+        rules:
+          - alert: waveAlert
+            annotations:
+              description: 模块 {{ $labels.server }} 服务 {{ $labels.callee_service }} 请求 5 分钟波动率超过 70% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 服务请求波动率超过 70%
+            expr: abs((sum by(server, callee_service) (increase(rpc_server_handled_total{}[1m])) - sum by(server, callee_service) (increase(rpc_server_handled_total{}[1m] offset 5m))) / sum by(server, callee_service) (increase(rpc_server_handled_total{}[1m] offset 5m))) > 0.7 and sum by(server, callee_service) (increase(rpc_server_handled_total{}[1m] offset 5m)) > 600 and sum by(server, callee_service) (increase(rpc_server_handled_total{}[1m])) > 600
+            for: 1m
+            labels:
+              severity: info
+        test_env_ignore: true
+      - labels:
+          repeat_interval: 7d
+          tier: middleware
+        name: backup-rules
+        rules:
+          - alert: backupFailed
+            annotations:
+              description: 中间件实例 {{ $labels.instanceID }} 定时备份失败, {{ $labels.message }}
+              summary: 中间件定时备份失败
+            expr: sob_info{phase="Failed"} > 0
+            for: 1m
+            labels:
+              severity: critical
+          - alert: MiddlewaresBackupNotEnabled
+            annotations:
+              description: 中间件 instanceID {{ $labels.instanceID }} 备份未开启
+              summary: 中间件备份未开启
+            expr: middlewareworkloads_sop_status{job="custom-exporter", mw_class=~"mariadb|mysql|redis|etcd|zookeeper"} == 0
+            for: 1m
+            labels:
+              severity: warning
+      - labels:
+          repeat_interval: 7d
+          tier: deploy
+        name: resource-rules
+        rules:
+          - alert: ResourceOverCommitted
+            annotations:
+              description: 节点 {{ $labels.node }} {{ $labels.resource }} 过度分配，当前资源 limits 占可分配资源的 {{ humanizePercentage $value }}
+              summary: 资源过度分配
+            expr: sum by (node, resource) (kube_pod_container_resource_limits{resource=~"cpu|memory"}) / sum by (node, resource) (kube_node_status_allocatable{resource=~"cpu|memory"}) > 2
+            for: 1m
+            labels:
+              severity: warning
+      - labels:
+          tier: resource
+        name: network-status-rules
+        rules:
+          - alert: NetworkStatusTimeout
+            annotations:
+              description: 节点 {{ $labels.sourcenodeip }} 到节点 {{ $labels.targetnodeip }} 网络请求传输耗时超过1秒， 当前值 {{ $value }} 秒
+              summary: 节点网络传输耗时超时
+            expr: (sum (network_status > 0) by (targetnodeip, sourcenodeip) / count (network_status > 0) by (targetnodeip, sourcenodeip) / 1000000) > 1
+            for: 0m
+            labels:
+              severity: warning
+          - alert: NetworkStatusError
+            annotations:
+              description: 节点 {{ $labels.instance }} 网卡 {{ $labels.device }} 接收错包率超过 1%，当前值 {{ humanize $value }}%
+              summary: 节点网络状态异常
+            expr: (rate(node_network_receive_errs_total[2m]) / (rate(node_network_receive_packets_total[2m]) > 0)) * 100 > 1
+            for: 0m
+            labels:
+              severity: critical
+      - labels:
+          tier: web
+        name: frontend-alert
+        rules:
+          - alert: errorTipsRateAlert
+            annotations:
+              description: 10分钟内品类 {{ $labels.project }} 错误弹窗占比超过 50% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 错误弹窗占比超过 50%
+            expr: sum by(project) (sum_over_time(dui_tips_sum_delta{tipType="error"}[10m])) / sum by(project) (sum_over_time(dui_tips_sum_delta[10m])) > 0.5
+            for: 1m
+            labels:
+              severity: warning
+          - alert: blankPageOpenRateAlert
+            annotations:
+              description: 10分钟内品类 {{ $labels.project }} 空白页占比超过 50% 持续 1 分钟，当前值 {{ humanizePercentage $value }}
+              summary: 空白页占比超过 50%
+            expr: sum by(project) (sum_over_time(blank_page_open_sum_delta{code!="1", code!="27", code!="100027", code!="234450", project!="other"}[10m])) / (sum by(project) (sum_over_time(pv_sum_delta[10m])) + sum by(project) (sum_over_time(blank_page_open_sum_delta{code!="1", code!="27", code!="100027", code!="234450", project!="other"}[10m]))) > 0.1
+            for: 1m
+            labels:
+              severity: warning
+          - alert: errorBlankPageCountAlert
+            annotations:
+              description: 报错空白页 10 分钟内波动超过 50 次 持续 1 分钟，当前值 {{ $value }}
+              summary: 报错空白页 10 分钟内波动超过 50 次
+            expr: sum by(code) (count_over_time(blank_page_open_sum_delta{code!="1", code!="27", code!="100027", code!="234450"}[10m])) > 50
+            for: 1m
+            labels:
+              severity: warning
+      - labels:
+          tier: deploy
+        name: deploy-rules
+        rules:
+          - alert: ApplicationStatusIsNotSucceeded
+            annotations:
+              description: 应用 {{ $labels.name }} 状态为 {{ $labels.phase }} 持续 1 分钟
+              summary: 应用状态为非成功
+            expr: application_status{phase!="Succeeded"} == 1
+            for: 10m
+            labels:
+              priority: p1
+              severity: info
+          - alert: LicenseExpiredTimeAlert
+            annotations:
+              description: license 过期时间小于阈值 持续 1 分钟，当前剩余 {{ humanizeDuration $value }}
+              summary: license 过期时间小于 30 天
+            expr: license_expired_time{error=""} - time() < 2592000
+            for: 1m
+            labels:
+              repeat_interval: 7d
+              severity: warning
+
+
+# TPS 内部配置（客户侧无需配置；grafana/clickhouse 与其他 tps chart 的同名字段保持一致）
+tps:
+  grafana:
+    # rootPath 需与 ti-gateway 路由前缀一致（当前网关路由为 /o11y/*）
+    rootPath: "o11y"
+    user: admin
+    # 明文密码（chart 内负责 base64；TAD 侧曾存 base64 值 bzExeQ==，对应明文 o11y）
+    password: "o11y"
+  tenantId: default
+  accountId: ""
+  # clickhouse-apiserver 的日志/链路查询端点（Grafana 数据源用）
+  apiserver:
+    log: otel-clickhouse-apiserver:3100
+    trace: otel-clickhouse-apiserver:3200
+  # Prometheus 联邦（多集群汇聚；非联邦环境保持 non_federate）
+  prometheus:
+    federateRole: non_federate   # non_federate / endpoint / target（target 会暴露 NodePort 30090）
+    envName: ""
+    federateTargets: []
+  # 集群外 nginx 节点 IP 列表（配置后 Prometheus 增加 nginx-vts/lua/node-exporter 采集任务）
+  nginxIps: []
+  # 告警通知渠道（Grafana 内置 Alertmanager 使用；均可留空后在 Grafana UI 维护）
+  alert:
+    smtp:
+      host: ""
+      user: ""
+      password: ""
+      fromAddress: ""

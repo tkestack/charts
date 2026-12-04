@@ -1,0 +1,202 @@
+client:
+- callee: trpc.adp.agent_portal_server.External
+  name: capi_action_route_carrier
+  namespace: ${NAMESPACE}
+  network: tcp
+  protocol: http
+  target: ${CLIENT_AGENT_PORTAL_EXTERNAL_TARGET}
+  timeout: 60000
+- callee: trpc.adp.agent_portal_server.Internal
+  name: portal_noop_carrier
+  namespace: ${NAMESPACE}
+  network: tcp
+  protocol: trpc
+  target: ip://127.0.0.1:1
+  timeout: 1000
+- callee: trpc.adp.agent_portal_server.External
+  name: agent_portal_server_external
+  namespace: ${NAMESPACE}
+  network: tcp
+  protocol: http
+  target: ${CLIENT_AGENT_PORTAL_EXTERNAL_TARGET}
+  timeout: 60000
+- callee: trpc.adp.agent_portal_server.Admin
+  name: agent_portal_server_admin
+  namespace: ${NAMESPACE}
+  network: tcp
+  protocol: http
+  target: ${CLIENT_AGENT_PORTAL_ADMIN_TARGET}
+  timeout: 60000
+- callee: trpc.adp.agent_portal_server.Internal
+  name: agent_portal_server_internal
+  namespace: ${NAMESPACE}
+  network: tcp
+  protocol: trpc
+  target: ${CLIENT_AGENT_PORTAL_INTERNAL_TARGET}
+  timeout: 60000
+- callee: trpc.adp.agent_portal_server.SSE
+  name: agent_portal_server_sse
+  namespace: ${NAMESPACE}
+  network: tcp
+  protocol: http
+  target: ${CLIENT_AGENT_PORTAL_SSE_TARGET}
+  timeout: 604800000
+- callee: trpc.adp.agent_portal_server.HTTP
+  name: agent_portal_server_http
+  namespace: ${NAMESPACE}
+  network: tcp
+  protocol: http
+  target: ${CLIENT_AGENT_PORTAL_HTTP_TARGET}
+  timeout: 60000
+plugins:
+- name: req_lifecycle
+  type: gateway
+- name: accesslog
+  type: gateway
+- name: capi_error_fallback
+  type: gateway
+router:
+- id: portal-health
+  is_regexp: true
+  method: ^/health$
+  plugins:
+  - name: health_check
+    type: gateway
+  target_service:
+  - service: portal_noop_carrier
+- id: portal-account
+  method: /agentportal/account/
+  plugins:
+  - name: cors
+    props:
+      allow_credentials: true
+      allow_origins:
+      - ${PORTAL_CORS_ALLOW_ORIGIN}
+      max_age: 600
+    type: gateway
+  - name: route_env
+    type: gateway
+  - name: portal_session
+    type: gateway
+  target_service:
+  - rewrite: /account/
+    service: portal_noop_carrier
+    strip_path: true
+- id: portal-account-callback-v1-compat
+  method: /agentportal/v1/auth/callback
+  plugins:
+  - name: route_env
+    type: gateway
+  - name: portal_session
+    type: gateway
+  target_service:
+  - rewrite: /api/v1/auth/callback
+    service: portal_noop_carrier
+- id: portal-web-action
+  is_regexp: true
+  method: ^/agentportal/cgi/capi$
+  plugins:
+  - name: cors
+    props:
+      allow_credentials: true
+      allow_origins:
+      - ${PORTAL_CORS_ALLOW_ORIGIN}
+      max_age: 600
+    type: gateway
+  - name: route_env
+    type: gateway
+  - name: portal_cookie_auth
+    type: gateway
+  - name: metadata_mapper
+    type: gateway
+  - name: capi_action_route
+    props:
+      action_sources:
+      - query.cmd
+      - body.cmd
+      - header.X-TC-Action
+      unwrap_body: data
+      version_fallback: single
+    type: gateway
+  - name: portal_principal
+    type: gateway
+  - name: portal_envelope
+    type: gateway
+  target_service:
+  - service: capi_action_route_carrier
+- id: portal-service-action-private
+  is_regexp: true
+  method: ^/$
+  plugins:
+  - name: route_env
+    type: gateway
+  - name: portal_aksk_auth
+    props:
+      enable_verify_route_env: false
+      verify_route_env: ''
+    type: gateway
+  - name: metadata_mapper
+    type: gateway
+  - name: capi_action_route
+    type: gateway
+  - name: portal_principal
+    type: gateway
+  target_service:
+  - service: capi_action_route_carrier
+- id: portal-backend-external
+  method: /portal/trpc/external/
+  plugins:
+  - name: portal_cookie_auth
+    type: gateway
+  target_service:
+  - service: agent_portal_server_external
+- id: portal-backend-admin
+  method: /portal/trpc/admin/
+  plugins:
+  - name: portal_cookie_auth
+    type: gateway
+  target_service:
+  - service: agent_portal_server_admin
+- id: portal-backend-internal
+  method: /portal/trpc/internal/
+  plugins:
+  - name: portal_cookie_auth
+    type: gateway
+  target_service:
+  - service: agent_portal_server_internal
+- id: portal-spi
+  method: /agentportal/spi/v1/
+  plugins:
+  - name: route_env
+    type: gateway
+  target_service:
+  - rewrite: /spi/v1/
+    service: agent_portal_server_http
+    strip_path: true
+- id: portal-oneid-callback
+  method: /agentportal/api/v1/oneid/
+  plugins:
+  - name: route_env
+    type: gateway
+  target_service:
+  - rewrite: /api/v1/oneid/
+    service: agent_portal_server_http
+    strip_path: true
+- id: portal-passthrough
+  method: /agentportal/api/v1/
+  plugins:
+  - name: route_env
+    type: gateway
+  target_service:
+  - rewrite: /api/v1/
+    service: agent_portal_server_internal
+    strip_path: true
+- id: portal-sse-passthrough
+  method: /agentportal/portal/v2/
+  plugins:
+  - name: route_env
+    type: gateway
+  target_service:
+  - rewrite: /portal/v2/
+    service: agent_portal_server_sse
+    strip_path: true

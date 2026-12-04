@@ -1,0 +1,173 @@
+client:
+  filter:
+  - cle-route-propagator
+  namespace: ${NAMESPACE}
+  service:
+  - name: redis.plugin-gateway-server
+    target: redis://${PLUGIN_REDIS_USER}:${PLUGIN_REDIS_PASSWORD}@${PLUGIN_REDIS_HOST}:${PLUGIN_REDIS_PORT}/27
+  - callee: trpc.KEP.plugin_config_server.PluginConfigApi
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLUGIN_CONFIG_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.plugin_config.PluginConfigApi
+    namespace: ${NAMESPACE}
+    protocol: trpc
+    target: ${PLUGIN_CONFIG_TARGET}
+    timeout: 20000
+  - callee: trpc.adp.plugin_exec.PluginExec
+    namespace: ${NAMESPACE}
+    target: ${PLUGIN_EXEC_TARGET}
+    timeout: 7200000
+  - callee: qbot.finance.finance.Finance
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${FINANCE_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.resource_gallery.Admin
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${RESOURCE_GALLERY_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_metrology.Api
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${METROLOGY_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.platform_charger.Finance
+    namespace: ${NAMESPACE}
+    network: tcp
+    protocol: trpc
+    target: ${FINANCE_TARGET}
+    timeout: 300000
+  - callee: trpc.adp.plugin_config.v2.Internal
+    target: ${PLUGIN_CONFIG_V2_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: trpc.adp.credential_config.Internal
+    target: ${CREDENTIAL_CONFIG_INTERNAL_TARGET}
+    timeout: 30000
+  - callee: redis.plugin-gateway-server
+    name: redis.plugin-gateway-server
+    target: redis://${PLUGIN_REDIS_USER}:${PLUGIN_REDIS_PASSWORD}@${PLUGIN_REDIS_HOST}:${PLUGIN_REDIS_PORT}/7
+    timeout: 800
+  - callee: trpc.adp.platform_manager.v2.Internal
+    protocol: trpc
+    target: ${PLATFORM_MANAGER_V2_INTERNAL_TARGET}
+    timeout: 6000
+  stream_filter: null
+global:
+  container_name: ${POD_NAME}
+  enable_set: ${ENABLE_SET}
+  env_name: ${ENV_NAME}
+  full_set_name: ${FULL_SET_NAME}
+  local_ip: ${POD_IP}
+  max_frame_size: 20971520
+  namespace: ${NAMESPACE}
+plugins:
+  config:
+    file:
+      providers:
+      - name: rainbow
+        path: /app/conf/
+      - name: rainbow-comm
+        path: /app/conf/
+      - appid: ${RAINBOW_APP_ID}
+        enable_client_provider: true
+        env_name: ${RAINBOW_ENV_NAME}
+        group: global
+        name: global
+        timeout: 2000
+        type: kv
+  i18n:
+    i18n-adp:
+      data_provider:
+        char_scaling_factor:
+          en-US: 3
+          zh-CN: 1
+        error_prefix: error
+        prefix: plugin
+        type: rainbow
+      default_lang: zh-CN
+      supported_languages:
+      - zh-CN
+      - en-US
+  log:
+    default:
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: console
+    - formatter: json
+      formatter_config:
+        caller_key: caller
+        level_key: level
+        message_key: message
+        name_key: name
+        stacktrace_key: stackTrace
+        time_cmt: 2006-01-02T15:04:05.999999999Z07:00
+        time_key: time
+      level: info
+      writer: file
+      writer_config:
+        compress: false
+        filename: /app/logs/trpc.log
+        max_backups: 10
+        max_size: 200
+        roll_type: size
+        write_mode: 2
+  selector:
+    polaris:
+      enable_servicerouter: true
+      enable_trans_meta: true
+      protocol: grpc
+  telemetry:
+    opentelemetry:
+      addr: ${TPS_OTLP}
+      attributes:
+      - key: token
+        value: ${TPS_TOKEN}
+      logs:
+        enabled: ${TPS_ENABLED}
+        level: ${TPS_LOG_LEVEL}
+        trace_log_mode: disable
+      metrics:
+        enabled: ${TPS_ENABLED}
+        registry_endpoints:
+        - ${TPS_REGISTRY}
+      sampler:
+        fraction: ${PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION}
+      tenant_id: adp
+      traces:
+        disable_trace_body: ${PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY}
+server:
+  admin:
+    ip: ${POD_IP}
+    port: 8081
+  app: adp
+  bin_path: /app/bin/
+  conf_path: /app/conf/
+  data_path: /app/data/
+  filter:
+  - recovery
+  - i18n-adp
+  - opentelemetry
+  - cle-route-propagator
+  server: plugin-gateway
+  service:
+  - idletime: 6000000
+    ip: ${POD_IP}
+    name: trpc.KEP.plugin-gateway-server.PluginGatewayHttp
+    network: tcp
+    port: 8002
+    protocol: http_no_protocol
+    server_async: true
+    timeout: 600000

@@ -1,6 +1,6 @@
 images:
   adp-plugin-config:
-    url: "{{ .Values.global.imageRegistry }}/tke-market/plugin-config:83_2607271740_stable_iaas_v4.0.3.0_0ccdfff7_private"
+    url: "{{ .Values.global.imageRegistry }}/tke-market/plugin-config-server:48_2612031949_stable_v4.2.2.0_iaas_f42068cc_iaas"
 adppluginconfig:
   resources:
     limits:
@@ -13,3 +13,6 @@ adppluginconfig:
 replicas: 1
 custom_plugin_share_enable: true
 plugin_audit_enable: false
+# 专有云新链路 ${service.X} 默认值（《01》§3.6.1 C1，取现网 global 同名项的值；旧链路仍读 global.*）
+delete_data:
+  plugin_config_server_retention_minutes: 1440

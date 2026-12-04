@@ -1,0 +1,37 @@
+# ti-gateway 路由注册用：把"已注册路由的 hash"和"注册锁"存到本 namespace 的 ConfigMap，
+# 使重启/多副本时只注册有变更的 ApisixRoute。仅授予这两个 ConfigMap 的读写权限。
+# 缺少权限时注册脚本会退化为全量注册，不影响功能。
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ti-gateway-workload
+  namespace: {{ .Release.Namespace }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ti-gateway-route-register
+  namespace: {{ .Release.Namespace }}
+rules:
+  # create 不支持 resourceNames 限定
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["ti-gateway-route-register-state", "ti-gateway-route-register-lock"]
+    verbs: ["get", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ti-gateway-route-register
+  namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: ti-gateway-route-register
+subjects:
+  - kind: ServiceAccount
+    name: ti-gateway-workload
+    namespace: {{ .Release.Namespace }}

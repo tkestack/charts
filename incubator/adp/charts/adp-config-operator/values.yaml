@@ -1,0 +1,67 @@
+# adp-config-operator 原生 k8s 编排约定（对齐 adp-app-config 等专有云 server-charts）：
+# 顶层 images / appName / replicas / resources，镜像走 resolveImageUrl helper。
+images:
+  # key 必须与 servers/adp-config-operator/config/<variant>/.image 里的 key 一致，
+  # scripts/replace-images.sh 据此把 url 注入进来。
+  # 走 global.imageRegistry 拼接，与其余业务 chart 一致（专有云统一 {{ .Values.global.imageRegistry }}/tke-market）。
+  # 下面的 url 只是兜底值，出包时会被 .image 覆盖；换镜像只改 .image。
+  # ⚠ key 与 url 之间不能插入任何行（包括注释）：replace-images.sh 找到 key 后要求下一行就是 url，
+  #   否则静默跳过替换、产物沿用这里的兜底值（2026-11-23 曾因此一直停在旧镜像）。
+  adp-config-operator:
+    url: "{{ .Values.global.imageRegistry }}/tke-market/config-operator:17_2612032133_master_6df8b645_private"
+
+appName: adp-config-operator
+# 默认 2 副本（其他业务 chart 都是 1）：webhook 的 failurePolicy 是 Fail，唯一副本不可用（节点 drain、
+# 宕机后约 5 分钟的重新调度、拉镜像失败）期间 adp-custom-config / adp-service-cm-override 一律写不进去。
+# webhook server 不受 leader election 影响、所有副本都处理 admission；reconcile 仍只在 leader 上跑，
+# 多副本不会重复渲染。副本数 >= 2 时 templates/pdb.yaml 才渲染 PDB（单副本加 PDB 只会卡死 drain）。
+# 注意：本服务不在 resource_require.conf 里；若以后加进去，inject-resource-config.sh 会按 clusterSize
+# 改写 Deployment 的 replicas，而 PDB 仍按这里的值判断，两者要同步调整。
+replicas: 2
+
+# operator 只做 ConfigMap 渲染，资源占用很低（实测 100m/128Mi 即可工作），这里给一档宽松默认值。
+resources:
+  limits:
+    cpu: "1"
+    memory: 1Gi
+  requests:
+    cpu: "200m"
+    memory: 256Mi
+
+# admission webhook：客户改 adp-custom-config / adp-service-cm-override 时的提交阶段校验
+# （《04》§3.2.5）。关闭后两个 CM 不再受门禁保护，退回「只靠 reconcile 告警」的旧行为。
+#
+# 2026-11-17 开启。之前关闭的理由（依赖平台 SA `ti-helm-hook-serviceaccount`）已不成立：
+#   实测该 SA 在专有云存在但只有 selfsubject* 权限（auth can-i create secrets → no），
+#   所以证书 Job 改为使用本 chart 自带的 hook SA/Role（webhook-cert-job.yaml，weight -20），
+#   不再依赖平台注入的 SA。
+# 同时修正了本 chart 在 umbrella 下的名字不一致：`.Release.Name` 等于 `adp`，与 Deployment /
+# Pod 标签（appName）对不上，导致 Service 选不中 Pod（Endpoints 为 none）—— webhook 会直接失效。
+#
+# 开启后的行为：
+#   - VWC 初始 failurePolicy: Ignore，post-install Job 确认 operator 的
+#     adp_config_webhook_enabled == 1 之后才改成 Fail；证书/工具缺失时保持 Ignore，只是门禁不生效
+#   - 只拦 adp namespace 下带 config-operator 标签、role 不属于 init/mirror/output 的 ConfigMap
+#     （即 custom 与 override 两个），不会影响产品升级写入 init / mirror / output
+#   - failurePolicy=Fail 生效后，operator 不可用时这两处写入会被拒绝（预期行为）；
+#     需要临时放行就删除 VWC：kubectl delete vwc adp-config-operator
+webhook:
+  enabled: true
+
+# 两个证书 hook Job 用的镜像，需要含 openssl 与 kubectl；
+# 专有云（adp-private-assemble）没有 tad.global.tool_image，留空会渲染出空 image 让 pre-install hook
+# 直接 ImagePullBackOff，进而 helm install 失败（atomic），所以这里显式指向平台统一工具镜像。
+# registry 前缀会被 scripts/replace-images.sh 扫尾按 PLATFORM 改写；镜像缺 openssl 时 cert Job 走软失败
+# （webhook 自动降级，不影响配置渲染）。
+webhookCertJob:
+  image: "{{ .Values.global.imageRegistry }}/tke-market/kubectl:20260130"
+
+# 产物还可能写入的 namespace（不含本应用所在的 Release.Namespace）。
+# A 方案（《06》§T3⑦）：原私有化 tad 形态下 adp-parse-engine 的 9 个服务部署在独立 namespace，
+# 产物需跨 namespace 写入；account.yaml 会为这些 namespace 各建一份 Role + RoleBinding，
+# deployment.yaml 把它们拼成 TARGET_NAMESPACES 传给 operator。
+#
+# 专有云（adp-private-assemble）为单 namespace 部署：helmfile 所有 release 都在 default，
+# 不存在 adp-parse-engine 这个 namespace，若保留会让 account.yaml 往不存在的 namespace 建 Role
+# 导致 helm install 失败。故置空，operator 只管理自身 namespace（default）。
+targetNamespaces: []

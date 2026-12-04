@@ -38,23 +38,30 @@ metadata:
 rules:
   # core 资源
   - apiGroups: [""]
-    resources: ["pods", "configmaps"]
+    resources: ["pods"]
     verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "update"]
+  # 允许在受限 namespace 内执行 pod exec，用于读取容器内日志文件（tail 模式，代码侧强约束路径白名单）
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
   # apps 资源
   - apiGroups: ["apps"]
     resources: ["deployments"]
-    verbs: ["get", "list"]
+    verbs: ["get", "list", "update"]
   # networking 资源
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
-    verbs: ["get", "list"]
+    verbs: ["get", "list", "update"]
   # Apisix CRD
   - apiGroups: ["apisix.apache.org"]
     resources: ["apisixroutes"]
-    verbs: ["get", "list"]
+    verbs: ["get", "list", "update"]
 
+# 私有化单命名空间部署：仅绑定到 release 所在命名空间。
 ---
-# 仅绑定到 adp 命名空间
 kind: RoleBinding
 apiVersion: rbac.authorization.k8s.io/v1
 metadata:
@@ -67,4 +74,39 @@ subjects:
 roleRef:
   kind: ClusterRole
   name: adp-private-op-controllers-ns
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# 数据清理（运维管理 / 数据清理）：读取 adp-data-cleanup 的 CronJob、手动触发 / 取消执行、查看执行日志。
+# 单独的 Role 且只绑 release 所在 namespace。
+# 代码侧另有约束：只操作带 adp-data-cleanup/job 标签的 CronJob / Job。
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: adp-private-op-data-cleanup
+  namespace: {{ .Release.Namespace }}
+rules:
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get", "list"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["get", "list", "create", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+
+---
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: adp-private-op-data-cleanup
+  namespace: {{ .Release.Namespace }}
+subjects:
+  - kind: ServiceAccount
+    name: adp-private-op-controllers
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  kind: Role
+  name: adp-private-op-data-cleanup
   apiGroup: rbac.authorization.k8s.io

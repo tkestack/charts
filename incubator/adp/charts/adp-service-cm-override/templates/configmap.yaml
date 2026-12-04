@@ -1,0 +1,56 @@
+{{- /*
+adp-service-cm-override 空骨架（《05-实现方案-adp-config-operator》§3.3）。
+
+- data 为空，不声明 config.yaml：交付同学 kubectl edit 在 data["config.yaml"] 里写的内容不在模板里。
+  该 CM 不存在、或没有 config.yaml 时等同没有任何 override，与 --enable-override=false 等价。
+- helm.sh/resource-policy: keep：卸载本应用时不删除该 ConfigMap，已写的覆盖不会丢。
+- 两个标签缺一不可：operator 只缓存带 adp.tencent.com/config-operator: "true" 的 ConfigMap；
+  不带标签的 adp-service-cm-override 等同于不存在，会被静默忽略。
+- 必须与 adp-config-operator 在同一个 namespace。
+
+它是产物 <tad 应用名>-cm 的最后一步改写：placeholder 展开之后再应用，所以这里写的是文件里最终要出现的内容。
+用途是改 rainbow 侧没有通过 placeholder 暴露、但现场需要调整的字段。
+
+config.yaml 的写法（顶层只能有 services，与 adp-custom-config 的 services.<service>.<KEY> 一致）：
+
+  services:
+    kb-image-converter:          # 服务名 = rainbow-gitops 服务目录名（全局唯一，不需要写所属模块），
+                                 # 与 adp-custom-config 写法相同；它的产物是 adp-kb-image-converter-cm
+      trpc_go.yaml:              # 文件名，必须已存在于该服务在 mirror 里的文件清单
+        global:
+          max_frame_size: 209715200     # yaml 文件写嵌套片段：标量整体替换原值
+        client:
+          timeout: null                 # 值为 null：删掉这个 key，删前确认运行时有默认值；数组要改就整段重写
+    kb-config:
+      error_zh-CN.json: |             # 非 yaml 文件写整份全文，用 | 块，原样逐字节替换
+        {"ErrAlreadyLocked": "正在处理中"}
+
+合并语义（kustomize 对无 schema 对象的原生 strategic merge，与 kustomize v5.8.1 实测一致）：
+- 两边都是 map：逐 key 递归，片段里没写的 key 保留；
+- 标量之间、数组之间：片段整体替换（数组不做元素级合并，也不按 name 对齐）；
+- 值为 null：删除该 key，key 本来不存在时无操作；
+- 产物里没有的 key：直接新增（新增子树里 map 的 null 值会被去掉）；
+- 只有 .yaml / .yml 走上面的合并；其它后缀一律整份替换，.json 必须是合法 JSON。
+
+webhook 在 kubectl edit 提交时拦下以下写法（failurePolicy: Fail，operator 不在线时写不进去）：
+- 顶层出现 services 以外的段，或 services / <service> 不是 map；
+- 同一个 <service> 在 services 下写了两段（无法确定以哪份为准）；
+- 某个文件的片段不是 map（yaml）或不是字符串（非 yaml）；
+- 使用 $patch、$retainKeys、$setElementOrder/、$deleteFromPrimitiveList/ 等 strategic merge 指令
+  （无 schema 时这些会作为普通内容留在产物里，所以一律不支持：数组本来就整体替换，删除 key 用 null）；
+- <file> 在该服务的 mirror 里不存在，或 <service> 不在任何 mirror 里；
+- 与 mirror 里同路径的 map / 非 map 互换。
+
+任一文件应用失败时该服务的产物整体保持上一版不变，不会退回「不带 override」的结果。
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adp-service-cm-override
+  namespace: {{ .Release.Namespace }}
+  labels:
+    adp.tencent.com/config-operator: "true"
+    adp.tencent.com/role: override
+  annotations:
+    helm.sh/resource-policy: keep
+data: {}

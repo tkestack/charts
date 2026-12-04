@@ -1,0 +1,21 @@
+{{- $svc := default (dict) .Values.service -}}
+{{- if and (eq (include "reloader.isEnabled" .) "true") $svc.enabled }}
+# reloader metrics Service（对齐私有化 node-operation-svc 暴露 reloader 9090 的作用）。
+# 仅用于 Prometheus 抓取 reloader 自身指标；reloader 的热更新能力不经过 Service，故非必需，
+# 默认不启用，需显式配置 service.enabled=true 才渲染（values.yaml 未定义 service 字段时安全）。
+apiVersion: v1
+kind: Service
+metadata:
+  name: reloader
+  namespace: {{ include "reloader.namespace" . }}
+  labels:
+    {{- include "reloader.labels" . | nindent 4 }}
+spec:
+  ports:
+    - name: metrics
+      protocol: TCP
+      port: 9090
+      targetPort: metrics
+  selector:
+    {{- include "reloader.selectorLabels" . | nindent 4 }}
+{{- end }}

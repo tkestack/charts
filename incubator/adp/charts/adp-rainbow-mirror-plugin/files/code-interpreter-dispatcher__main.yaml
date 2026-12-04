@@ -1,0 +1,77 @@
+black_list:
+  '!pip': 1
+  '%pip': 1
+  :38930: 1
+  :39398: 1
+  :443: 1
+  :49900: 1
+  :53: 1
+  :62574: 1
+  :62586: 1
+  :62784: 1
+  :7653: 1
+  :7779: 1
+  :80: 1
+  :8080: 1
+  :8081: 1
+  :8091: 1
+  :9988: 1
+  :9999: 1
+  RainbowConfig: 1
+  __builtins__: 1
+  __globals__: 1
+  automaxprocs: 1
+  cfs_sh: 1
+  curl: 1
+  distro: 1
+  getoutput: 1
+  getstatusoutput: 1
+  import ctypes: 1
+  import socket: 1
+  listdir: 1
+  multiprocessing: 1
+  pathlib: 1
+  ping: 1
+  popen: 1
+  scandir: 1
+  shutil: 1
+  subprocess: 1
+  system: 1
+  threading: 1
+  walk: 1
+  wget: 1
+  woa.com: 1
+max_err_len: 10000
+pod_config: ${POD_CONFIG}
+redis_lock:
+  expire_time: 60
+  lock_key: token_lock_key
+  lock_value: apply_token
+  wait_time: 60
+remote_config:
+  codes:
+    python:
+      init_code: |-
+        # customize matplotlib font
+        import matplotlib.pyplot as plt
+        plt.style.use('default')
+        plt.rcParams['font.sans-serif'] = ['Source Han Sans CN']
+        plt.rcParams["axes.unicode_minus"] = False
+        from pylab import mpl
+        mpl.rcParams["font.sans-serif"] = ["Source Han Sans CN"]
+        mpl.rcParams["axes.unicode_minus"] = False
+
+        # customize pandas display options
+        import pandas as pd
+        pd.set_option("display.max_columns", None)
+        pd.set_option("display.html.table_schema", False)
+        pd.set_option("display.notebook_repr_html", False)
+sse_option:
+  client_type: http
+  conn_endpoint: http://%s/execute
+  max_buffer_size: 160000000
+  stream: code_execute
+  timeout: 60
+storage: ${STORAGE}
+token_config: ${TOKEN_CONFIG}
+upload: ${UPLOAD}

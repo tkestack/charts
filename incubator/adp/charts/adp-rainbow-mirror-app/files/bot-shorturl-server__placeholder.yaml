@@ -1,0 +1,119 @@
+COMPONENTS_S3_COS_STSROLEARN: ${platform.components.object_storage.main.cos_sts_role_arn}
+DataMigrationConfig:
+  tdsql_tables:
+  - effective_time: '2026-02-02 22:45:00'
+    table: t_short_url
+ENV_NAME: ''
+NAMESPACE: ''
+PLUGINS_TELEMETRY_OPENTELEMETRY_SAMPLER_FRACTION: ${platform.observability.tps.sampler_fraction}
+PLUGINS_TELEMETRY_OPENTELEMETRY_TRACES_DISABLE_TRACE_BODY: ${platform.observability.tps.trace_disable_body}
+RAINBOW_APPID: 3f090873-420d-4575-b9d2-cf6a72980a33
+RAINBOW_ENV_NAME: ''
+RAINBOW_GROUP: ''
+S3_CONFIG:
+  cos_map:
+    cos:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: myqcloud.com
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    cosoa:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: myqcloud.com
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    cospre:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: myqcloud.com
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    realtime:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: myqcloud.com
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    realtimeoa:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: myqcloud.com
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+    realtimepre:
+      app_id: ${platform.components.object_storage.main.app_id}
+      assume_role:
+        duration_seconds: 43200
+        refresh_ahead_seconds: 300
+        role_arn: ${COMPONENTS_S3_COS_STSROLEARN}
+      bucket: ${platform.components.object_storage.main.bucket}
+      domain: myqcloud.com
+      expire_time: 30m
+      region: ${platform.components.object_storage.main.region}
+      secret_id: ${platform.components.object_storage.main.access_key}
+      secret_key: ${platform.components.object_storage.main.secret_key}
+  scheme:
+    cos: 1
+    cosoa: 1
+    cospre: 1
+    realtime: 1
+    realtimeoa: 1
+    realtimepre: 1
+  type: cos
+SHORT_URL_MYSQL_HOST: ${platform.components.database.main.hosts}
+SHORT_URL_MYSQL_PASSWORD: ${platform.components.database.main.password}
+SHORT_URL_MYSQL_PORT: ${platform.components.database.main.port}
+SHORT_URL_MYSQL_USER: ${platform.components.database.main.user}
+SHORT_URL_REDIS_DB_NUMBER: 7
+SHORT_URL_REDIS_HOST: ${platform.components.redis.main.hosts}
+SHORT_URL_REDIS_PASSWORD: ${platform.components.redis.main.password}
+SHORT_URL_REDIS_PORT: ${platform.components.redis.main.port}
+SHORT_URL_REDIS_USER: ''
+STORAGE:
+  scheme:
+    corpassistant: 1
+    corpassistantoa: 1
+TDSQL_HOST: ${platform.components.database.main.hosts}
+TDSQL_PASSWORD: ${platform.components.database.main.password}
+TDSQL_PORT: ${platform.components.database.main.port}
+TDSQL_USER: ${platform.components.database.main.user}
+TPS_ENABLED: ${platform.observability.tps.enabled}
+TPS_LOG_LEVEL: ${platform.observability.tps.log_level}
+TPS_OTLP: ${platform.observability.tps.otlp_endpoint}
+TPS_REGISTRY: ${platform.observability.tps.registry_endpoint}
+TPS_TOKEN: ${platform.observability.tps.token}
+TRPC_GALILEO_ACCESS_POINT: 4
+TRPC_GALILEO_OCP_ADDR: http://gocp.woa.com/ocp/api/v1/get_config
+TRPC_GLOBAL_JOIN_POINT: default

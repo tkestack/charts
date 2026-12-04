@@ -1,6 +1,6 @@
 images:
   adp-agent-file-system:
-    url: "{{ .Values.global.imageRegistry }}/tke-market/agent-file-system:9_2607141533_stable_iaas_v4.0.3.0_b64e7bc8_private"
+    url: "{{ .Values.global.imageRegistry }}/tke-market/agent-file-system:10_2612032222_stable_v4.2.2.0_iaas_d52e48d2_private"
 resources:
   limits:
     cpu: 2
@@ -16,3 +16,15 @@ fileSystem:
     nfs:
       server: ""
       path: ""
+  # FileVolume 跨服务共享项（poolId / agentCfsId / environment / 密钥 / 开关）统一放在
+  # .Values.global.agentRuntime.fileVolume（见 k8s/values.yaml），供 AFS / RG / agent-exec-env 对齐。
+  # global.agentRuntime.fileVolume.enabled=false 时不注入 FILE_SYSTEM_FILE_VOLUME_CONFIG，
+  # 保持旧 envd 链路；开启但配置不完整时 agent-file-system 会拒绝启动。
+  # 下面 3 项是 AFS 数据面独占的调优参数，只由本 chart 消费，不进 global。
+  fileVolume:
+    # 全部 FileVolume 请求共享的并发槽上限，合法范围 1~64
+    concurrency: 60
+    # 单请求网络 IO 截止（秒），合法范围 1~600
+    timeoutSeconds: 600
+    # TurboS3 自签证书需跳过 TLS 校验；接公共 CA 的对象存储时改为 false
+    tlsInsecureSkipVerify: true

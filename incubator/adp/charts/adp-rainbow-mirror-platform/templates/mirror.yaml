@@ -1,0 +1,24 @@
+{{- /*
+由 rainbow-gitops/iaas/_tools/mirror.py 生成（make mirror），勿手改
+产出一个 ConfigMap：adp-rainbow-mirror-<模块>。data 的 key 是 files/ 下的文件名（<服务名>__<文件名>），value 是文件原文。
+.Files 读入的是字符串，不会被当成模板解析，文件里的业务 Go template 原样保留。
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: adp-rainbow-mirror-{{ .Values.module }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    adp.tencent.com/config-operator: "true"
+    adp.tencent.com/role: mirror
+    adp.tencent.com/mirror-module: {{ .Values.module }}
+  annotations:
+    # <服务名> → 产物 ConfigMap 名的后缀。产物名 = <release 名> + <后缀>，与业务 Deployment 的
+    # 挂载名 {{ .Release.Name }}-<服务短名>-cm 用同一个公式。由本工具按 service-map.csv 生成，勿手改。
+    adp.tencent.com/output-suffix: {{ toJson .Values.outputSuffix | quote }}
+    # 旧口径（完整产物名），保留用于升级窗口：helm upgrade 时 mirror ConfigMap 与 operator Pod
+    # 的更新没有先后保证，老 operator 不认 output-suffix，只能靠这个注解拿到正确的名字。
+    # 等新版 operator 铺开后可以删除。
+    adp.tencent.com/output-name: {{ toJson .Values.outputName | quote }}
+data:
+{{ (.Files.Glob "files/*").AsConfig | indent 2 }}

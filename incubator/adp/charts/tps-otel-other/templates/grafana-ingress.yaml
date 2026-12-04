@@ -1,0 +1,64 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- $rootPath := .Values.tps.grafana.rootPath }}
+{{- $scheme := (default .Values.global.scheme .Values.global.clbScheme) | default "https" }}
+{{- /* global.clb 为 IP 时，K8s 校验不允许 spec.rules[].host 填写 IP，需省略 host（即匹配所有 Host） */ -}}
+{{- $isIP := regexMatch "^[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+$" (.Values.global.clb | toString) }}
+---
+# 天机阁 Grafana 对外入口：独立 Ingress（opentelemetry ns），与 lke-ti-gateway 的 gateway
+# Ingress 通过 existLbId + IngressGroup 复用同一个 CLB。
+# 为什么不放在 gateway Ingress 里走 release ns 的 ExternalName 桥接：gateway Ingress 开了
+# CLB 直连（direct-access），控制器把规则后端直接绑定到 Service 的 Endpoints（Pod IP），
+# ExternalName 没有 Endpoints，规则无真实后端会返回空 200（2026-11 实踩）。
+# 本 Ingress 与后端 Service 同 ns，直连 tpstelemetry-grafana:3000（有真实 Pod Endpoints）。
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tpstelemetry-grafana
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-grafana
+  annotations:
+    ingress.cloud.tencent.com/direct-access: "true"
+    kubernetes.io/ingress.class: qcloud
+    kubernetes.io/ingress.existLbId: {{ .Values.global.clbId }}
+    # 与 gateway Ingress 复用同一 CLB，必须开启 IngressGroup 合并规则
+    ingress.cloud.tencent.com/enable-group: "true"
+spec:
+  rules:
+  {{- if $isIP }}
+  - http:
+  {{- else }}
+  - host: {{ .Values.global.clb }}
+    http:
+  {{- end }}
+      paths:
+      - backend:
+          service:
+            name: tpstelemetry-grafana
+            port:
+              number: 3000
+        path: /{{ $rootPath }}
+        pathType: ImplementationSpecific
+  {{- if eq $scheme "https" }}
+  tls:
+  - hosts:
+      - {{ .Values.global.clb }}
+    # qcloud CLB 证书 Secret（qcloud_cert_id）不支持跨命名空间引用，
+    # 本 chart 在 opentelemetry ns 复制一份同名 Secret（见下方）
+    secretName: clb-cert-secret
+  {{- end }}
+---
+{{- if eq $scheme "https" }}
+# 与 lke-ti-gateway/templates/secret.yaml 同源（global.clbCertId → qcloud_cert_id）
+apiVersion: v1
+kind: Secret
+metadata:
+  name: clb-cert-secret
+  namespace: opentelemetry
+  labels:
+    app: tpstelemetry-grafana
+type: Opaque
+stringData:
+  qcloud_cert_id: {{ .Values.global.clbCertId | quote }}
+{{- end }}
+{{- end }}

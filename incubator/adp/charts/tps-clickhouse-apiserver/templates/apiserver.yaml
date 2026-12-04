@@ -1,0 +1,165 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- $size := (((.Values.global | default dict).tps | default dict).allocation) | default "regular" }}
+{{- $res := index .Values.resources.apiserver $size | required (printf "%s: 档位 %q 未在 values.resources.apiserver 中定义" .Chart.Name $size) }}
+{{- /* TPS 的 ClickHouse/Redis 复用外置中间件（global.components.*），不随本栈部署 */}}
+{{- $ck := (((.Values.global | default dict).components | default dict).clickhouse | default dict) }}
+{{- $ckHost := (first ($ck.hosts | default (list))) | required "启用 TPS 必须配置 global.components.clickhouse.hosts（外置 ClickHouse）" }}
+{{- $ckPort := $ck.port | default 9000 }}
+{{- $ckUser := $ck.user | default "default" }}
+{{- $ckPassword := $ck.password | default "" }}
+{{- $redis := (((.Values.global | default dict).components | default dict).redis | default dict) }}
+{{- $redisHost := (first ($redis.hosts | default (list))) | default "" }}
+{{- $redisPort := $redis.port | default 6379 }}
+{{- $redisPassword := $redis.password | default "" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-ck-apiserver-config
+  namespace: opentelemetry
+  labels:
+    app: otel-clickhouse-apiserver
+data:
+  config.yaml: |-
+    monitor_slow_duration: 6s
+    wait_before_graceful_shutdown: 6s
+    redis: # 可选， 用于下拉元数据（复用外置 Redis：global.components.redis）
+      addr: "{{ $redisHost }}:{{ $redisPort }}"
+      password: {{ $redisPassword | quote }}
+    tenants:
+      default:
+        logs:
+          dsn: "tcp://{{ $ckUser }}:{{ $ckPassword }}@{{ $ckHost }}:{{ $ckPort }}/default?debug=false&compress=true&dial_timeout=10s&max_threads=16"
+          version: 2
+          max_idle_conns: -1
+          max_open_conns: 10
+        traces:
+          dsn: "tcp://{{ $ckUser }}:{{ $ckPassword }}@{{ $ckHost }}:{{ $ckPort }}/default?debug=false&compress=true&dial_timeout=10s&max_threads=16"
+          version: 2
+          max_idle_conns: -1
+          max_open_conns: 10
+        max_query_range: 72h # 拦截大范围查询
+        max_query_range_without_primary_key: 24h # 拦截不带主键的大范围查询
+        max_query_range_for_volume: 24h # 大范围查询日志级别视图降级
+        enable_query_trace_detail_no_timestamp: true
+        trace_id_without_timestamp_time: 2022-07-21T00:00:00+08:00
+        enable_query_log_only_trace_id: true
+        white_tags:
+          - uin
+        max_query_range_with_white_tags: 6h
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-clickhouse-apiserver
+  namespace: opentelemetry
+  labels:
+    app: otel-clickhouse-apiserver
+spec:
+  type: ClusterIP
+  selector:
+    app: otel-clickhouse-apiserver
+  ports:
+    - name: http-log
+      port: 3100
+      targetPort: 3100
+    - name: http-trace
+      port: 3200
+      targetPort: 3200
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-clickhouse-apiserver
+  namespace: opentelemetry
+  labels:
+    app: otel-clickhouse-apiserver
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  minReadySeconds: 0
+  replicas: {{ $res.replicas }}
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: otel-clickhouse-apiserver
+  template:
+    metadata:
+      labels:
+        app: otel-clickhouse-apiserver
+        app.kubernetes.io/name: otel-clickhouse-apiserver
+        app.kubernetes.io/part-of: tps-telemetry
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      containers:
+        - name: otel-clickhouse-apiserver
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "otel-clickhouse-apiserver").url "context" .) }}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3100
+              name: http-log
+              protocol: TCP
+            - containerPort: 3200
+              name: http-trace
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: 3200
+            periodSeconds: 3
+            failureThreshold: 30
+          livenessProbe:
+            failureThreshold: 3
+            periodSeconds: 10
+            successThreshold: 1
+            tcpSocket:
+              port: 3200
+            timeoutSeconds: 1
+          readinessProbe:
+            failureThreshold: 3
+            periodSeconds: 10
+            successThreshold: 1
+            tcpSocket:
+              port: 3200
+            timeoutSeconds: 1
+          resources:
+            limits:
+              cpu: {{ $res.limits.cpu }}
+              memory: {{ $res.limits.memory }}
+            requests:
+              cpu: {{ $res.requests.cpu }}
+              memory: {{ $res.requests.memory }}
+          securityContext:
+            privileged: false
+          volumeMounts:
+            - mountPath: /etc/config
+              name: apiserver-config
+              readOnly: true
+      restartPolicy: Always
+      volumes:
+        - configMap:
+            name: otel-ck-apiserver-config
+          name: apiserver-config
+{{- end }}

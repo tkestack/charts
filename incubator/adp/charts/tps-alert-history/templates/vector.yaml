@@ -1,0 +1,460 @@
+{{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- $grafanaRootPath := .Values.tps.grafana.rootPath }}
+{{- $scheme := ((.Values.global | default dict).scheme) | default "https" }}
+{{- $clb := ((.Values.global | default dict).clb) | default "" }}
+{{- /* TPS 的 ClickHouse 复用外置中间件（global.components.clickhouse，HTTP 8123） */}}
+{{- $ck := (((.Values.global | default dict).components | default dict).clickhouse | default dict) }}
+{{- $ckHost := (first ($ck.hosts | default (list))) | required "启用 TPS 必须配置 global.components.clickhouse.hosts（外置 ClickHouse）" }}
+{{- $ckUser := $ck.user | default "default" }}
+{{- $ckPassword := $ck.password | default "" }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: alert-history-vector
+  namespace: services
+  labels:
+    app.kubernetes.io/name: vector
+    app.kubernetes.io/instance: alert-history
+    app.kubernetes.io/component: Stateless-Aggregator
+    app.kubernetes.io/managed-by: Helm
+automountServiceAccountToken: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alert-history-vector
+  namespace: services
+  labels:
+    app.kubernetes.io/name: vector
+    app.kubernetes.io/instance: alert-history
+    app.kubernetes.io/component: Stateless-Aggregator
+    app.kubernetes.io/managed-by: Helm
+data:
+  vector.yaml: |
+    sources:
+      alerts:
+        decoding:
+          codec: json
+        endpoint: http://tpstelemetry-grafana.opentelemetry:3000/{{ $grafanaRootPath }}/api/alertmanager/grafana/api/v2/alerts
+        headers:
+          Accept:
+            - application/json
+            - text/plain
+        method: GET
+        scrape_interval_secs: 60
+        type: http_client
+        auth:
+          strategy: basic
+          user: ${GRAFANA_USER}
+          password: ${GRAFANA_PASSWORD}
+      silences:
+        decoding:
+          codec: json
+        endpoint: http://tpstelemetry-grafana.opentelemetry:3000/{{ $grafanaRootPath }}/api/alertmanager/grafana/api/v2/silences
+        headers:
+          Accept:
+            - application/json
+            - text/plain
+        method: GET
+        scrape_interval_secs: 60
+        type: http_client
+        auth:
+          strategy: basic
+          user: ${GRAFANA_USER}
+          password: ${GRAFANA_PASSWORD}
+      webhook:
+        address: 0.0.0.0:8888
+        encoding: json
+        headers:
+          - User-Agent
+        method: POST
+        path: /alert_history
+        path_key: path
+        query_parameters:
+          - application
+        strict_path: true
+        type: http_server
+    transforms:
+      silences_filter:
+        condition: .drop == false
+        inputs:
+          - silences_remap
+        type: filter
+      silences_remap:
+        inputs:
+          - silences
+        source: |
+          ts_now = to_unix_timestamp(now(), unit: "milliseconds")
+          .endsAt = parse_timestamp!(.endsAt, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+          .endsAt = to_unix_timestamp(.endsAt, "milliseconds")
+          .startsAt = parse_timestamp!(.startsAt, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+          .startsAt = to_unix_timestamp(.startsAt, "milliseconds")
+          .updatedAt = parse_timestamp!(.updatedAt, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+          .updatedAt = to_unix_timestamp(.updatedAt, "milliseconds")
+
+          .drop = false
+          obj = {}
+          .match = {}
+          for_each(array!(.matchers)) -> |_index, value| {
+              .mid = get!(.matchers, [to_int(_index)])
+              eq = ""
+              reg = ""
+              if to_bool!(.mid.isEqual) {
+                  eq = "="
+              } else {
+                  eq = "!="
+              }
+              if to_bool!(.mid.isRegex) {
+                  reg = "~"
+              }
+              n = .mid.name
+              v, err = eq + reg + .mid.value
+              .match |= object(set!(obj, [.mid.name], v))
+              del(.mid)
+          }
+          del( .matchers )
+          matchers = del(.match )
+          . = flatten(.)
+          .matchers = matchers
+          .matchers_string = encode_key_value(.matchers)
+        type: remap
+      vrl:
+        inputs:
+          - alerts
+        source: |
+          # to split the multiline event to small events
+        type: remap
+      vrl_remap:
+        inputs:
+          - vrl
+        source: |+
+          .timestamp = parse_timestamp!(.timestamp, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+          .timestamp = to_unix_timestamp(.timestamp, "milliseconds")
+          .endsAt = parse_timestamp!(.endsAt, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+          .endsAt = to_unix_timestamp(.endsAt, "milliseconds")
+          .updatedAt = parse_timestamp!(.updatedAt, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+          .updatedAt = to_unix_timestamp(.updatedAt, "milliseconds")
+          .startsAt = parse_timestamp!(.startsAt, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+          .startsAt = to_unix_timestamp(.startsAt, "milliseconds")
+
+          .rec = del(.receivers)
+          .receivers = []
+          for_each(array!(.rec)) -> |_index, r| {
+              .rid = get!(.rec, [to_int(_index)])
+              .receivers = push(.receivers, .rid.name )
+          }
+          del(.rec)
+          del(.rid)
+
+          labelsmap = .labels
+          expr = .annotations.expr
+          if exists(.annotations.query_path) {
+            raw_qp = to_string(.annotations.query_path) ?? ""
+            qp = strip_whitespace(raw_qp)
+            if qp != "" {
+              if !match(qp, r'(?i)^https?://') {
+                sd = "{{ $scheme }}://{{ $clb }}"
+                if starts_with(qp, "/") {
+                  qp = sd + qp
+                } else {
+                  qp = sd + "/" + qp
+                }
+              }
+              .annotations.query_path = qp
+            } else {
+              .annotations.query_path = ""
+            }
+          } else {
+            .annotations.query_path = ""
+          }
+          . = flatten(.)
+          .labelsmap = labelsmap
+          .labelsmap.expr = encode_json(expr)
+          labelsmap_encoded = encode_json(labelsmap)
+          .md5 = md5(labelsmap_encoded)
+
+          if is_empty(array!(."status.silencedBy")) {
+            del(.status.silencedBy)
+            ."status.silencedBy" = ""
+          } else {
+            . = unnest!(."status.silencedBy")
+          }
+
+        type: remap
+      webhook_transform:
+        inputs:
+          - webhook
+        source: |
+          . = unnest!(.alerts)
+          . = map_values(.) -> |v| {
+            value = v.alerts
+            del(v.alerts)
+            value.endsAt = parse_timestamp!(value.endsAt, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+            value.endsAt = to_unix_timestamp(value.endsAt, "milliseconds")
+            value.startsAt = parse_timestamp!(value.startsAt, format: "%Y-%m-%dT%H:%M:%S%.fZ")
+            value.startsAt = to_unix_timestamp(value.startsAt, "milliseconds")
+            if exists(value."User-Agent") {
+              value.user_agent = del(value."User-Agent")
+            }
+            if exists(value.status) {
+               if is_string(value.status) {
+                   value."status.state" = value.status
+               } else {
+                   value."status.state" = value.status.state
+               }
+               del(value.status)
+            }
+
+            value.labelskv = encode_key_value!(value.labels)
+
+            labelsmap = value.labels
+            labelsmap_encoded = encode_json(labelsmap)
+            value.md5 = md5(labelsmap_encoded)
+
+            if exists(value.annotations.query_path) {
+              raw_qp = to_string(value.annotations.query_path) ?? ""
+              qp = strip_whitespace(raw_qp)
+              if qp != "" {
+                if !match(qp, r'(?i)^https?://') {
+                  sd = "{{ $scheme }}://{{ $clb }}"
+                  if starts_with(qp, "/") {
+                    qp = sd + qp
+                  } else {
+                    qp = sd + "/" + qp
+                  }
+                }
+                value.annotations.query_path = qp
+              } else {
+                value.annotations.query_path = ""
+              }
+            } else {
+              value.annotations.query_path = ""
+            }
+            value.source = "webhook"
+            flatten(value)
+          }
+        type: remap
+      webhook_transform_remap:
+        inputs:
+          - webhook_transform
+        source: |
+          .labelsmap = parse_key_value!(.labelskv)
+        type: remap
+    sinks:
+      clickhouse:
+        auth:
+          strategy: basic
+          user: {{ $ckUser | quote }}
+          password: {{ $ckPassword | quote }}
+        batch:
+          timeout_secs: 10
+        compression: gzip
+        database: alert_history
+        endpoint: "http://{{ $ckHost }}:8123"
+        inputs:
+          - vrl_remap
+        table: alerts
+        tls:
+          verify_hostname: false
+        type: clickhouse
+      silences_clickhouse:
+        auth:
+          strategy: basic
+          user: {{ $ckUser | quote }}
+          password: {{ $ckPassword | quote }}
+        batch:
+          timeout_secs: 30
+        compression: gzip
+        database: alert_history
+        endpoint: "http://{{ $ckHost }}:8123"
+        inputs:
+          - silences_filter
+        skip_unknown_fields: true
+        table: silences
+        tls:
+          verify_hostname: false
+        type: clickhouse
+      webhook_clickhouse:
+        auth:
+          strategy: basic
+          user: {{ $ckUser | quote }}
+          password: {{ $ckPassword | quote }}
+        batch:
+          timeout_secs: 10
+        compression: gzip
+        database: alert_history
+        endpoint: "http://{{ $ckHost }}:8123"
+        inputs:
+          - webhook_transform_remap
+        table: notifications
+        tls:
+          verify_hostname: false
+        type: clickhouse
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-history-vector-headless
+  namespace: services
+  labels:
+    app.kubernetes.io/name: vector
+    app.kubernetes.io/instance: alert-history
+    app.kubernetes.io/component: Stateless-Aggregator
+spec:
+  clusterIP: None
+  ports:
+    - name: webhook
+      port: 8888
+      protocol: TCP
+      targetPort: 8888
+  selector:
+    app.kubernetes.io/name: vector
+    app.kubernetes.io/instance: alert-history
+    app.kubernetes.io/component: Stateless-Aggregator
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-history-vector
+  namespace: services
+  labels:
+    app.kubernetes.io/name: vector
+    app.kubernetes.io/instance: alert-history
+    app.kubernetes.io/component: Stateless-Aggregator
+spec:
+  ports:
+    - name: webhook
+      port: 8888
+      protocol: TCP
+      targetPort: 8888
+  selector:
+    app.kubernetes.io/name: vector
+    app.kubernetes.io/instance: alert-history
+    app.kubernetes.io/component: Stateless-Aggregator
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-history-vector
+  namespace: services
+  labels:
+    app: alert-history-vector
+    app.kubernetes.io/name: vector
+    app.kubernetes.io/instance: alert-history
+    app.kubernetes.io/component: Stateless-Aggregator
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    {{- include "reloader.autoAnnotation" . | nindent 4 }}
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alert-history-vector
+  minReadySeconds: 0
+  template:
+    metadata:
+      labels:
+        app: alert-history-vector
+        app.kubernetes.io/name: vector
+        app.kubernetes.io/instance: alert-history
+        app.kubernetes.io/component: Stateless-Aggregator
+        app.kubernetes.io/part-of: tps-telemetry
+        vector.dev/exclude: "true"
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      serviceAccountName: alert-history-vector
+      dnsPolicy: ClusterFirst
+      initContainers:
+        {{- include "tpsDependencyChecker.initContainer" (dict "context" . "namespace" "services") | nindent 8 }}
+      containers:
+        - name: vector
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "alert-history").url "context" .) }}
+          imagePullPolicy: IfNotPresent
+          args:
+            - --config-dir
+            - /etc/vector/
+          env:
+            - name: VECTOR_LOG
+              value: "info"
+            - name: GRAFANA_USER
+              valueFrom:
+                secretKeyRef:
+                  name: alert-history-grafana
+                  key: GRAFANA_USER
+            - name: GRAFANA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: alert-history-grafana
+                  key: GRAFANA_PASSWORD
+          ports:
+            - name: webhook
+              containerPort: 8888
+              protocol: TCP
+          # 镜像为 distroless（无 shell），且未开启 vector api（8686 /health），用 webhook 端口 8888 做 TCP 探活
+          livenessProbe:
+            tcpSocket:
+              port: 8888
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+            successThreshold: 1
+          readinessProbe:
+            tcpSocket:
+              port: 8888
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+            successThreshold: 1
+          startupProbe:
+            tcpSocket:
+              port: 8888
+            periodSeconds: 3
+            timeoutSeconds: 3
+            failureThreshold: 30
+          # vector 仅做 alertmanager 数据采集 + ClickHouse 写入，吞吐很低
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: "/vector-data-dir"
+            - name: config
+              mountPath: "/etc/vector/"
+              readOnly: true
+      terminationGracePeriodSeconds: 0
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: config
+          projected:
+            sources:
+              - configMap:
+                  name: alert-history-vector
+        {{- include "dependencyChecker.volumes" . | nindent 8 }}
+{{- end }}

@@ -1,0 +1,142 @@
+{
+  "FetchPolicy": ["sleep=4&", "", "use_proxy&"],
+  "WhiteListPolicy": {
+    "baike.baidu.com": ["sleep=4&", "", "use_proxy&"],
+    "mbd.baidu.com": ["", "use_proxy&"],
+    "baijiahao.baidu.com": ["", "use_proxy&"],
+    "gov.cn": ["sleep=6&", "", "use_proxy&"],
+    "baidu.com": [""],
+    "www.inanshan.org.cn": ["sleep=4&", "", "use_proxy&"]
+  },
+  "IPProxyConf": {
+    "Biz": "qidian",
+    "SKey": "",
+    "ModelID": "ProxyService",
+    "Version": "v0.0.1",
+    "Path": "/trpc.ipproxy.downloader.http/GetAutoProxy"
+  },
+  "ObjectStorage":{
+    "Type": "${COMPONENTS_OBJECT_STORAGE_MAIN_TYPE}",
+    "CosMap": {
+      "default": {
+        "SecretId": "${INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID}",
+        "SecretKey": "${INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY}",
+        "AppId": "${COMPONENTS_OBJECT_STORAGE_MAIN_APP_ID}",
+        "Region": "${COMPONENTS_OBJECT_STORAGE_MAIN_REGION}",
+        "Bucket": "${INFRA_MIDDLEWARES_S3_COS_BUCKET}",
+        "Domain": "${COMPONENTS_OBJECT_STORAGE_MAIN_COS_DOMAIN}",
+        "ExpireTime": 1800000000000,
+        "CredentialTime": 600000000000,
+        "AssumeRole": {
+          "RoleArn": "${COMPONENTS_OBJECT_STORAGE_MAIN_COS_STS_ROLE_ARN}",
+          "DurationSeconds": 43200,
+          "RefreshAheadSeconds": 300
+        }
+      },
+      "offline": {
+        "SecretId": "${INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID}",
+        "SecretKey": "${INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY}",
+        "AppId": "${COMPONENTS_OBJECT_STORAGE_MAIN_APP_ID}",
+        "Region": "${COMPONENTS_OBJECT_STORAGE_MAIN_REGION}",
+        "Bucket": "${INFRA_MIDDLEWARES_S3_COS_BUCKET}",
+        "Domain": "${COMPONENTS_OBJECT_STORAGE_MAIN_COS_DOMAIN}",
+        "ExpireTime": 1800000000000,
+        "CredentialTime": 600000000000,
+        "AssumeRole": {
+          "RoleArn": "${COMPONENTS_OBJECT_STORAGE_MAIN_COS_STS_ROLE_ARN}",
+          "DurationSeconds": 43200,
+          "RefreshAheadSeconds": 300
+        }
+      },
+      "realtime": {
+        "SecretId": "${INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETID}",
+        "SecretKey": "${INFRA_MIDDLEWARES_CLOUDCREDENTIALS_SECRETKEY}",
+        "AppId": "${COMPONENTS_OBJECT_STORAGE_MAIN_APP_ID}",
+        "Region": "${COMPONENTS_OBJECT_STORAGE_MAIN_REGION}",
+        "Bucket": "${INFRA_MIDDLEWARES_S3_COS_BUCKET}",
+        "Domain": "${COMPONENTS_OBJECT_STORAGE_MAIN_COS_DOMAIN}",
+        "ExpireTime": 1800000000000,
+        "CredentialTime": 600000000000,
+        "AssumeRole": {
+          "RoleArn": "${COMPONENTS_OBJECT_STORAGE_MAIN_COS_STS_ROLE_ARN}",
+          "DurationSeconds": 43200,
+          "RefreshAheadSeconds": 300
+        }
+      }
+    }
+  },
+  "WorkerCount": 1,
+  "TaskScanInterval": 1,
+  "TaskProcessTimeout": 600000000000,
+  "FetchURLTimeout": 15000000000,
+  "ScheduleJobLimit": 1,
+  "MaxFetchURLNum": 500,
+  "CheckUinStatus": false,
+  "EnableSaveImg": false,
+  "EnableUseRobot": false,
+  "HostConfMap": {
+    "default" : {
+      "BatchLimit": 5,
+      "GroupLimit": 5,
+      "MainContentThreshold": 0.3,
+      "ContentBytesThreshold": 200,
+      "FailThreshold": 0.5,
+      "BatchFetchSleep": 4,
+      "CSSSelector": ""
+    },
+    "gov.cn" : {
+      "BatchLimit": 5,
+      "GroupLimit": 5,
+      "MainContentThreshold": 0.3,
+      "ContentBytesThreshold": 200,
+      "FailThreshold": 0.5,
+      "BatchFetchSleep": 10,
+      "CSSSelector": ""
+    },
+     "www.inanshan.org.cn" : {
+      "BatchLimit": 5,
+      "GroupLimit": 5,
+      "MainContentThreshold": 0.3,
+      "ContentBytesThreshold": 200,
+      "FailThreshold": 0.5,
+      "BatchFetchSleep": 8,
+      "CSSSelector": "",
+      "Prefetch": true
+    },
+    "tsinghua.edu.cn" : {
+      "BatchLimit": 3,
+      "GroupLimit": 20,
+      "MainContentThreshold": 0.3,
+      "ContentBytesThreshold": 200,
+      "FailThreshold": 0.5,
+      "BatchFetchSleep": 15,
+      "CSSSelector": "button"
+    },
+    "join.qq.com" : {
+      "BatchLimit": 5,
+      "GroupLimit": 5,
+      "MainContentThreshold": 0.3,
+      "ContentBytesThreshold": 200,
+      "FailThreshold": 0.5,
+      "BatchFetchSleep": 10,
+      "CSSSelector": ".post_box"
+    },
+    "nuaa.91job.org.cn":{
+      "BatchLimit": 5,
+      "GroupLimit": 5,
+      "MainContentThreshold": 0.3,
+      "ContentBytesThreshold": 200,
+      "FailThreshold": 0.5,
+      "BatchFetchSleep": 6,
+      "CSSSelector":"#recruitment-announcement-list > div > div > div > div > div > div > div > table > tbody > tr > td > a"
+    }
+  },
+  "URLWhiteList": {
+    "3009014594":[
+      "lib.tsinghua.edu.cn",
+      "www.tsinghua.edu.cn"
+    ]
+  },
+  "AutoUpdateList": ["1924489468235778112","1788032699535982592","1707741546843766784"],
+  "WhiteCosList": ["${COMPONENTS_OBJECT_STORAGE_MAIN_BUCKET}.cos.${COMPONENTS_OBJECT_STORAGE_MAIN_REGION}.${COMPONENTS_OBJECT_STORAGE_MAIN_COS_DOMAIN}","${PROFILE_ENDPOINT_MAIN_DOMAIN}"]
+}
