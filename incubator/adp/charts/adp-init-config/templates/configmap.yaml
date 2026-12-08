@@ -431,7 +431,7 @@ data:
         # 源 global.weakPasswordList。缺省是字符串 "[]"（消费方按 JSON 文本解析），不是空数组
         weak_password_list: {{ .Values.global.weakPasswordList | default "[]" | toJson }}
         sec_api:
-          # 出站 HTTP 安全过滤（SSRF 防护）开关，源 global.secapi_enable
+          # 出站 HTTP 安全过滤（SSRF 防护）开关，原global.secapi_enable
           enabled: {{ .Values.global.secapi_enable | default false | toJson }}
         # 统一凭证管理：凭证/敏感数据加密密钥池（扁平叶子），源 global.credential.*
         credential:
