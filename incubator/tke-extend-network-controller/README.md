@@ -85,7 +85,7 @@ Kubernetes: `>= 1.26.0-0`
 | concurrency | object | `{"clbNodeBindingController":20,"clbPodBindingController":20,"clbPortPoolController":10,"nodeController":20,"podController":20}` | Concurrency options of the controller, in large-scale rapid expansion scenarios, the concurrency of the first 3 controllers can be appropriately increased (mainly by batch creating clb listeners and binding rs to speed up the process). |
 | environment | string | `"prod"` | Cloud API environment. Supported values are prod and test. prod uses clb.internal.tencentcloudapi.com; test uses clb.internal.test.tencentcloudapi.com. |
 | fullnameOverride | string | `""` |  |
-| image | object | `{"pullPolicy":"IfNotPresent","repository":"imroc/tke-extend-network-controller","tag":""}` | Image of the controller |
+| image | object | `{"pullPolicy":"IfNotPresent","repository":"hyzhou/tke-extend-network-controller","tag":""}` | Image of the controller |
 | image.pullPolicy | string | `"IfNotPresent"` | ImagePullPolicy of the controller |
 | image.repository | string | `"ccr.ccs.tencentyun.com/tke-market/tke-extend-network-controller"` | Image repository of the controller |
 | image.tag | string | `""` | Overrides the image tag whose default is the chart appVersion. |
