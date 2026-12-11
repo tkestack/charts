@@ -1,0 +1,27 @@
+{{- /*
+黑洞 Service：为 Ingress（gateway / gateway-internal）的 /apisix 黑洞规则提供后端。
+selector 不命中任何 Pod，CLB 绑定不到真实服务器、在接入层直接终结请求（空响应），
+实现 apisix 管理路径不对外开放。
+注意：切勿删除本 Service——缺失会让 qcloud Ingress 同步整单失败（E4041 Service not found），
+导致该 Ingress 的所有路由/证书变更不再下发 CLB。
+存量环境若已手工补建同名 Service，lookup 命中后跳过创建，避免 helm upgrade 所有权冲突。
+*/ -}}
+{{- if not (lookup "v1" "Service" .Release.Namespace "ti-gateway-apisix-blocked") }}
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: ti-gateway-apisix-blocked
+    app.cpaas.io/name: ti-gateway-apisix-blocked
+  name: ti-gateway-apisix-blocked
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  selector:
+    app: ti-gateway-apisix-blocked
+  ports:
+    - name: tcp-9080-9080
+      port: 9080
+      protocol: TCP
+      targetPort: 9080
+{{- end }}
