@@ -47,7 +47,7 @@ $ helm install --set accessKey=myaccesskey,secretKey=mysecretkey \
 
 ### Updating MinIO configuration via Helm
 
-[ConfigMap](https://kubernetes.io/docs/user-guide/configmap/) allows injecting containers with configuration data even while a Helm release is deployed.
+[ConfigMap](https://kubernetes.io/docs/concepts/configuration/configmap/) allows injecting containers with configuration data even while a Helm release is deployed.
 
 To update your MinIO server configuration while it is deployed in a release, you need to
 
