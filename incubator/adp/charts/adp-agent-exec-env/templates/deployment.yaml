@@ -174,18 +174,10 @@ spec:
             failureThreshold: 3
           volumeMounts:
             {{- if .Values.global.thirdPartyCA.enabled }}
+            # 供 agent-exec-env 自己的 Go 进程使用；沙箱侧走下面的 egress-ca projected 卷
             - name: third-party-ca
               mountPath: /etc/adp/extra-ca
               readOnly: true
-            {{- /* 第三方 CA 与 egress CA 落在同一层目录：sandboxca.Load 读该目录下所有
-                   *.crt 且不递归，据此零代码进入沙箱信任链（见 04 文档 §3.4.3）。
-                   这里必须用 subPath 逐文件挂载，不能用整卷覆盖。 */}}
-            {{- range .Values.global.thirdPartyCA.certs }}
-            - name: third-party-ca
-              mountPath: /etc/adp/egress-ca/{{ .name }}.crt
-              subPath: {{ .name }}.crt
-              readOnly: true
-            {{- end }}
             {{- end }}
             - mountPath: /app/logs
               name: log
@@ -234,11 +226,26 @@ spec:
             defaultMode: 420
             name: infrastructure
           name: infrastructure
-        # 出口 CA：只取公钥，items 显式排除 tls.key（最小权限，私钥只留在 gateway）
+        # 出口 CA 恒定加载；第三方 CA 仅在开关打开时追加到同一个卷。
+        # sandboxca.Load 读该目录下所有 *.crt（不递归），据此零代码进入沙箱信任链。
+        # 用 projected 而不是 subPath：subPath 的目标若落在另一个卷的挂载点内，
+        # 父目录不存在时 runc 报 "not a directory"，且整卷挂载会覆盖已挂进去的文件。
         - name: egress-ca
-          secret:
-            secretName: adp-egress-ca
+          projected:
             defaultMode: 0440
-            items:
-              - key: tls.crt
-                path: tls.crt
+            sources:
+              # 只取公钥，items 显式排除 tls.key（最小权限，私钥只留在 gateway）
+              - secret:
+                  name: adp-egress-ca
+                  items:
+                    - key: tls.crt
+                      path: tls.crt
+              {{- if .Values.global.thirdPartyCA.enabled }}
+              - secret:
+                  name: adp-third-party-ca
+                  items:
+                    {{- range .Values.global.thirdPartyCA.certs }}
+                    - key: {{ .name }}.crt
+                      path: {{ .name }}.crt
+                    {{- end }}
+              {{- end }}
