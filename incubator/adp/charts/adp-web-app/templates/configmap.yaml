@@ -43,13 +43,14 @@ data:
 
   nginx.conf: |
     user root root;
-    worker_processes 2;
+    worker_processes 4;
     error_log /web/logs/nginx_error.log crit;
     worker_rlimit_nofile 65535;
     events
     {
       use epoll;
       worker_connections 65535;
+      multi_accept on;
     }
     http {
       include mime.types;
@@ -112,7 +113,7 @@ data:
       }
 
       server {
-          listen 30002;
+          listen 30002 backlog=4096;
           access_log on;
           server_name localhost;
           index index.html index.htm index.php;
