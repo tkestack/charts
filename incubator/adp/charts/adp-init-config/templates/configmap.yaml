@@ -553,6 +553,8 @@ data:
             pool_id: {{ .Values.global.agentRuntime.fileVolume.poolId | default "cloud-agentcfs-01" | toJson }}
             # 源 global.agentRuntime.fileVolume.agentCfsId（= AFS s3.bucket = AGS claw 挂载的 AgentCFS）
             agent_cfs_id: {{ .Values.global.agentRuntime.fileVolume.agentCfsId | default "" | toJson }}
+            # 源 global.agentRuntime.fileVolume.prefix（云盘在该 AgentCFS 实例内的目录前缀；留空为历史布局）
+            prefix: {{ .Values.global.agentRuntime.fileVolume.prefix | default "" | toJson }}
             # 源 global.agentRuntime.fileVolume.volumeName（= AGS 沙箱工具挂载名，不能改）
             volume_name: {{ .Values.global.agentRuntime.fileVolume.volumeName | default "file-volumes" | toJson }}
             # 源 global.agentRuntime.fileVolume.endpoint

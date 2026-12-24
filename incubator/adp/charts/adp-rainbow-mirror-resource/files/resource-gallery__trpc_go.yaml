@@ -196,6 +196,9 @@ client:
     protocol: trpc
     target: ${APP_CONFIG_V2_INTERNAL_TARGET}
     timeout: 20000
+  - callee: mysql.db_llm_robot
+    name: mysql.db_llm_robot
+    target: dsn://${ADMIN_DB_USER}:${ADMIN_DB_PASSWORD}@tcp(${ADMIN_DB_HOST}:${ADMIN_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
 global:
   container_name: ${POD_NAME}
   enable_set: ${ENABLE_SET}

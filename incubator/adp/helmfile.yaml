@@ -632,7 +632,10 @@ releases:
     needs:
       - adp-app-config
 
-  - name: adp-agent-portal-web      # Agent Portal 前端
+  # 注：Agent Portal 三件套（本 release + adp-portal-gateway + 文末 adp-agent-portal）
+  # 部署期由 global.portal.deploy 总开关控制（Chart.yaml condition，generate-chart.sh 生成），
+  # 本文件 installed: true 仅表示参与打包，不代表必然部署。
+  - name: adp-agent-portal-web      # Agent Portal 前端（global.portal.deploy 控制部署）
     chart: ./charts/adp-agent-portal-web
     installed: true
     wait: true
@@ -640,7 +643,7 @@ releases:
     needs:
       - adp-app-config
 
-  - name: adp-portal-gateway        # Agent Portal 网关
+  - name: adp-portal-gateway        # Agent Portal 网关（global.portal.deploy 控制部署）
     chart: ./charts/adp-portal-gateway
     installed: true
     wait: true
@@ -761,7 +764,7 @@ releases:
       - adp-agent-config
       - adp-resource-gallery
 
-  - name: adp-agent-portal          # portal
+  - name: adp-agent-portal          # portal 后端（global.portal.deploy 控制部署）
     chart: ./charts/adp-agent-portal
     installed: true
     wait: true

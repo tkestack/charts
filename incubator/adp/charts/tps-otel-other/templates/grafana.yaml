@@ -196,34 +196,8 @@ spec:
     port: 3000
     protocol: TCP
     targetPort: 3000
-  # 网关兼容口：仅供集群内 ti-gateway 的 /grafana/* 路由（upstream_platform.csv 指向
-  # tpstelemetry-grafana.<release-ns>:10040，经下方 ExternalName 桥接命中本端口）。
-  # 对外 CLB 入口 /o11y 已由 grafana-ingress.yaml 的独立 Ingress 直连 3000 端口承担。
-  - name: gateway
-    port: 10040
-    protocol: TCP
-    targetPort: 3000
   selector:
     app: tpstelemetry-grafana
----
-# 跨命名空间桥接：仅供集群内 ti-gateway /grafana/* 路由使用（其 upstream 写死
-# tpstelemetry-grafana.{{ .Release.Namespace }}:10040）。注意 ExternalName 只在 kube-proxy
-# 转发路径下有效，不能作为 CLB 直连（direct-access）Ingress 的后端——对外入口见 grafana-ingress.yaml。
-apiVersion: v1
-kind: Service
-metadata:
-  name: tpstelemetry-grafana
-  namespace: {{ .Release.Namespace }}
-  labels:
-    app: tpstelemetry-grafana
-spec:
-  type: ExternalName
-  externalName: tpstelemetry-grafana.opentelemetry.svc.cluster.local
-  ports:
-  - name: gateway
-    port: 10040
-    protocol: TCP
-    targetPort: 10040
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim

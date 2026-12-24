@@ -36,6 +36,8 @@ data:
       IsGenerateFromDoc: true,
       showTopLanguageSwitch: true,
       proxyCos: {{ if .Values.global.components.s3.enableProxy }}true{{ else }}false{{ end }},
+      // 是否展示 Agent Portal（智能体门户）入口，取自 global.portal.deploy
+      agentPortal: {{ if (.Values.global.portal | default dict).deploy }}true{{ else }}false{{ end }},
       // 源 global.skill.analysisEnable（缺省 true）。不能用 | default true：
       // sprig 的 default 把 false 当空值，部署方显式填的 false 会被吃掉，开关永远关不掉
       analysisEnable: {{ $skill := (.Values.global.skill | default dict) }}{{ if hasKey $skill "analysisEnable" }}{{ if kindIs "invalid" $skill.analysisEnable }}true{{ else }}{{ $skill.analysisEnable | toJson }}{{ end }}{{ else }}true{{ end }}

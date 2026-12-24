@@ -237,6 +237,9 @@ client:
     protocol: trpc
     target: ${KB_CONFIG_V2_INTERNAL_TARGET}
     timeout: 3000
+  - callee: mysql.db_llm_robot
+    name: mysql.db_llm_robot
+    target: dsn://${MYSQL_QBOT_ADMIN_USER}:${MYSQL_QBOT_ADMIN_PASSWORD}@tcp(${MYSQL_QBOT_ADMIN_HOST}:${MYSQL_QBOT_ADMIN_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
   - callee: trpc.adp.app_admin_proxy.Login
     namespace: Production
     protocol: trpc

@@ -88,6 +88,9 @@ client:
     protocol: trpc
     target: ${SERVICE_RESOURCE_GALLERY_ADMIN_TARGET}
     timeout: 20000
+  - callee: mysql.db_llm_robot
+    name: mysql.db_llm_robot
+    target: dsn://${PERMISSION_DB_USER}:${PERMISSION_DB_PASSWORD}@tcp(${PERMISSION_DB_HOST}:${PERMISSION_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
   - callee: trpc.KEP.bot_admin_config_server.Api
     network: tcp
     protocol: trpc

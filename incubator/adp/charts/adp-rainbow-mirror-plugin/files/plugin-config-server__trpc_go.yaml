@@ -186,6 +186,9 @@ client:
   - callee: trpc.adp.platform_authenticator.Authenticator
     target: ${PLATFORM_AUTHENTICATOR_TARGET}
     timeout: 60000
+  - callee: mysql.db_llm_robot
+    name: mysql.db_llm_robot
+    target: dsn://${PLUGIN_DB_USER}:${PLUGIN_DB_PASSWORD}@tcp(${PLUGIN_DB_HOST}:${PLUGIN_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
   - callee: trpc.adp.ai_gateway.Admin
     network: tcp
     protocol: trpc

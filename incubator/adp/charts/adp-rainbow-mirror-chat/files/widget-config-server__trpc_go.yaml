@@ -30,6 +30,9 @@ client:
     protocol: trpc
     target: ${PLATFORM_LOGIN_TARGET}
     timeout: 3000
+  - callee: mysql.db_llm_robot
+    name: mysql.db_llm_robot
+    target: dsn://${WIDGET_DB_USER}:${WIDGET_DB_PASSWORD}@tcp(${WIDGET_DB_HOST}:${WIDGET_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
 global:
   namespace: Production
 plugins:

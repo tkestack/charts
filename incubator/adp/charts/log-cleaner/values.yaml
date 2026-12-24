@@ -43,5 +43,6 @@ updateStrategy:
   rollingUpdate:
     maxUnavailable: 100%
 
-# 镜像拉取凭证
-imagePullSecretName: qcloudregistrykey
+# 镜像拉取凭证：默认空——凭据由平台/节点侧提供，qcloudregistrykey 在部分环境不存在，
+# 引用只会触发 FailedToRetrieveImagePullSecret 噪音。确有需要的环境可在 env values 覆盖。
+imagePullSecretName: ""

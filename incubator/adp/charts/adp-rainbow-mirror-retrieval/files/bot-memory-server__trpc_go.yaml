@@ -107,6 +107,9 @@ client:
     protocol: trpc
     target: ${SERVICE_ADMIN_TARGET}
     timeout: 20000
+  - callee: mysql.db_llm_robot
+    name: mysql.db_llm_robot
+    target: dsn://${MEMORY_DB_USER}:${MEMORY_DB_PASSWORD}@tcp(${MEMORY_DB_HOST}:${MEMORY_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
   - ca_cert: none
     callee: trpc.http.cos.Access
     name: trpc.http.cos.Access

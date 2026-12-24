@@ -231,10 +231,16 @@ APPLICATION_DB_SOURCE:
     type_name: SAP HANA
   - type_id: dm
     type_name: 达梦
+    type_name_i18n:
+      en-US: Dameng
   - type_id: kingbase
     type_name: 人大金仓
+    type_name_i18n:
+      en-US: KingbaseES
   - type_id: transwarp
     type_name: 星环
+    type_name_i18n:
+      en-US: Transwarp
   db_source_decode_key: ${platform.security.platform_rsa.private_key}
   default_select_limit: 500
   dsn_config_mysql: charset=utf8mb4&timeout=10s
@@ -342,8 +348,10 @@ APPLICATION_DOC_PREVIEW:
   xml:
     url: ${platform.profile.endpoint.scheme}://${platform.profile.endpoint.main_domain}/adp/#/preview/md/
 APPLICATION_DOC_QA_ANSWER_REGEXP: 答：
+APPLICATION_DOC_QA_ANSWER_REGEXP_EN_US: 'A:'
 APPLICATION_DOC_QA_QA_CATE_MAX_LENGTH: 50
 APPLICATION_DOC_QA_QUESTION_REGEXP: \d+\.问：
+APPLICATION_DOC_QA_QUESTION_REGEXP_EN_US: \*\*?(?:No\.)?\d+\.\s*Q:\s*
 APPLICATION_DOC_QA_RESUME_BATCH_SIZE: 100
 APPLICATION_DOC_QA_SIMILAR_QUESTION_PROMPT: ' 你是一个优秀的问题改写专家，你擅长根据给定的问答对，给出和原问题问题回答一样的相似问题，可以有一定的省略。我会给你【问答对】，理解问题和答案，并对问题进行相似问改写，给出5到10个相似问。
   注意： 1. 得到的相似问需要和原问题有着一致的目的，问题的答案都可以用当前给的答案解决。 2. 得到的相似问需要遵从原始问题，语义上不能扩展。 以下给你一个例子：
