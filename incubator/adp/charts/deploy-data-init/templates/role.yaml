@@ -24,12 +24,6 @@ rules:
   - apiGroups: [""]
     resources: ["pods/log"]
     verbs: ["get"]
-  # Service 元数据补齐（adopt_legacy_services.sh 需要,
-  # 用于把历史 hook 遗留 Service 过继给当前 Helm release）
-  - apiGroups: [""]
-    resources: ["services"]
-    verbs: ["get", "list", "watch", "patch"]
-
   # baseliner (Phase 3, after_success 阶段): 读取 helm release secret
   # (sh.helm.release.v1.<release>.v<N>, type: helm.sh/release.v1) 拿到当前
   # 已交付的 chart rendered manifest, 上传到 COS 作为下一次升级 3-way merge

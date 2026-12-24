@@ -166,6 +166,12 @@ cross-up 公共环境变量（init / upgrade / post-upgrade 共用）
   value: "{{ .Values.resourcesDir }}"
 - name: S3_ENABLE_PROXY
   value: "{{ .Values.global.components.s3.enableProxy | default false }}"
+# ---------- 对象存储资源域名（post_upgrade 中 S3_RESOURCE_HOST_PLACEHOLDER 的注入值）----------
+# 与 ex.s3_resource_url 同源：COS 时为 bucket.cos.region.domain，
+# 供 v4050_fix_skill_default_icon 等步骤的 replacements 把
+# SQL 中 https://S3_RESOURCE_HOST_PLACEHOLDER/... 的域名替换为当前环境的对象存储资源域名。
+- name: S3_RESOURCE_HOST
+  value: {{ include "ex.s3_icon_domain" . | trim | quote }}
 # ---------- 向量数据库 (VDB) ----------
 {{- $vdbList := dig "vdb" (list) .Values.global.components | default (list) }}
 {{- if gt (len $vdbList) 0 }}
@@ -299,6 +305,18 @@ cross-up 公共环境变量（init / upgrade / post-upgrade 共用）
         {{- else -}}
             https://{{ .Values.global.components.s3.cos.bucket }}.cos.{{ .Values.global.components.s3.cos.region }}.{{.Values.global.components.s3.cos.domain}}
         {{- end -}}
+    {{- else -}}
+        fail "we don not support this type objectstorage"
+    {{- end -}}
+{{- end -}}
+
+{{- define "ex.s3_icon_domain" -}}
+    {{- if eq .Values.global.components.s3.providerType "cos" -}}
+        {{ .Values.global.components.s3.cos.bucket }}.cos.{{ .Values.global.components.s3.cos.region }}.{{ .Values.global.components.s3.cos.domain }}
+    {{- else if eq .Values.global.components.s3.providerType "minio" -}}
+        {{ .Values.global.components.s3.minio.host }}
+    {{- else if eq .Values.global.components.s3.providerType "csp" -}}
+        {{ .Values.global.components.s3.csp.host }}
     {{- else -}}
         fail "we don not support this type objectstorage"
     {{- end -}}

@@ -1,37 +1,79 @@
 {{- if (((.Values.global | default dict).tps | default dict).enabled | default false) }}
+{{- /*
+  2026-12 SA 权限收敛（安全扫描「SA权限过大」整改）：
+  原 cluster-role-admin（apiGroups:[*] resources:[*] verbs:[get,list,watch]）一刀切绑定全部监控 SA，
+  含 kube-system list secrets、get nodes 等越权项。现按组件实际 API 需求拆分为最小权限角色，
+  依据均为实证（prometheus.yaml 的 SD 配置、容器内 /metrics 输出、scrape-gen 的 gen.py 源码）：
+  - tpstelemetry-prometheus → 仅 K8s SD 只读发现（pods/nodes）+ kubelet 抓取（/metrics）
+  - custom-exporter         → 仅 pod_pv_relation 所需的 pods/PVC/PV 只读
+  - opentelemetry-exporter  → 只探测 otel-collector HTTP 端点，不调用 K8s API，不授权
+  - tpstelemetry-scrape-gen → 仅集群范围 list deployments（见 scrape-gen.yaml）
+*/}}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: cluster-role-admin
+  name: tpstelemetry-prometheus
   labels:
     app.kubernetes.io/part-of: tps-telemetry
 rules:
-  - apiGroups: ["*"]
-    resources: ["*"]
+  # prometheus.yaml 的 kubernetes_sd 只用到 role: pod 与 role: node。
+  # role: pod 的 job 中有多个不带 namespaces 过滤（redis/es/mariadb/milvus），须集群级 pods 发现。
+  - apiGroups: [""]
+    resources: ["pods"]
     verbs: ["get", "list", "watch"]
+  # role: node 的 job（_kubelet/_cadvisor）走 informer，list/watch 足够，不给 get（扫描器判定点）。
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["list", "watch"]
+  # kubelet 抓取（https://<node>:10250/metrics[/cadvisor]，bearer token）经 nonResourceURL 鉴权；
+  # 实测 /metrics/cadvisor 的鉴权收敛到 /metrics（原 *:* 角色也只配了 /metrics 一条且采集正常）。
   - nonResourceURLs: ["/metrics"]
     verbs: ["get"]
-
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: cluster-role-admin-binding
+  name: tpstelemetry-prometheus
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+subjects:
+  - kind: ServiceAccount
+    name: tpstelemetry-prometheus
+    namespace: opentelemetry
+roleRef:
+  kind: ClusterRole
+  name: tpstelemetry-prometheus
+  apiGroup: rbac.authorization.k8s.io
+---
+# custom-exporter：实测（4220-test）仅产出 pod_pv_relation{namespace,pod,pv}（遍历 Pod 卷→PVC→PV）
+# 与 license_expired_time（HTTP 探测，无 API 依赖）；sob_info 等 TCE 平台指标在本形态下无数据。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: custom-exporter
+  labels:
+    app.kubernetes.io/part-of: tps-telemetry
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "persistentvolumeclaims", "persistentvolumes"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: custom-exporter
   labels:
     app.kubernetes.io/part-of: tps-telemetry
 subjects:
   - kind: ServiceAccount
     name: custom-exporter
     namespace: opentelemetry
-  - kind: ServiceAccount
-    name: tpstelemetry-prometheus
-    namespace: opentelemetry
-  - kind: ServiceAccount
-    name: opentelemetry-exporter
-    namespace: opentelemetry
 roleRef:
   kind: ClusterRole
-  name: cluster-role-admin
+  name: custom-exporter
   apiGroup: rbac.authorization.k8s.io
+---
+# opentelemetry-exporter：实测仅产出 opentelemetry_available（HTTP 探测 otel-collector），
+# 不调用 K8s API —— 不授予任何 ClusterRole/Role（SA 保留，仅作工作负载标识）。
 {{- end }}

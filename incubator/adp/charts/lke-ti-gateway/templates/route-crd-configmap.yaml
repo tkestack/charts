@@ -507,10 +507,6 @@ data:
         - adp-time-scheduler
         - adp-plugin-exec
         - adp-plugin-gateway
-        - adp-web-app-novnc
-        - adp-atomic
-        - adp-plugin-sandbox-proxy
-        - adp-atomic-api
         - adp-chat-a2a
       web_auth:
         - adp-web-app
@@ -518,8 +514,6 @@ data:
         - fe-virtualman-nginx
         - adp-private-op
       web_no_auth:
-        - minio
-        - tpstelemetry-grafana
         - adp-app-channel-proxy
         - adp-private-op
       icr:
@@ -607,14 +601,6 @@ data:
             X-XSS-Protection: 1
         proxy-rewrite:
           regex_uri: ["^/s/(.*)", "/$1"]
-
-      o11y-proxy:
-        response-rewrite:
-          headers:
-            X-Frame-Options: SAMEORIGIN
-            X-XSS-Protection: 1
-        proxy-rewrite:
-          regex_uri: ["^/o11y/(.*)", "/$1"]
 
       sandbox-proxy:
         response-rewrite:
@@ -744,12 +730,6 @@ data:
           service: [adp-private-op]
           uri: [/adp-op/*]
         template: adp-op-proxy
-
-      - name: grafana o11y 前缀重写
-        when:
-          service: [tpstelemetry-grafana]
-          uri: [/o11y/*]
-        template: o11y-proxy
 
       - name: 沙箱文件系统前缀重写
         when:
@@ -2181,7 +2161,6 @@ data:
     Ti角色权限,Ti角色权限,修改自己的密码,kkerwinwang,adp-platform-account,ModifySelfPassword,2024-01-01,10064,11018,,,,
     Ti角色权限,Ti角色权限,重置密码,kkerwinwang,adp-platform-account,ResetPassword,2024-01-01,10064,11019,,,,
     Ti角色权限,Ti角色权限,查询主账号,kkerwinwang,adp-platform-account,DescribeMainUser,2024-01-01,10064,11020,,,,
-    License服务,TI-License,获取License,kkerwinwang,ti-lke-license,DescribeLicense,2024-01-01,10013,11021,,,,
     Ti角色权限,Ti角色权限,初始化密码,kkerwinwang,adp-platform-account,InitializePassword,2024-01-01,10064,11022,,,,
     Ti角色权限,Ti角色权限,禁用账号,kkerwinwang,adp-platform-account,DisableUser,2024-01-01,10064,11023,,,,
     Ti角色权限,Ti角色权限,启用账号,kkerwinwang,adp-platform-account,EnableUser,2024-01-01,10064,11024,,,,
@@ -2218,12 +2197,10 @@ data:
     ,,,,,,,,,,,
   upstream_platform.csv: |
     接口人,Service,私有化环境访问地址,upstream（网关填写）,预订route（网关填写）,route-id（网关填写）,scheme（网关填写）,
-    kkerwinwang,ti-perm-auth,ti-perm-auth.{{ .Release.Namespace }}.svc.cluster.local:8081,10001,,,,
     simonsheng,adp-apex,adp-apex.{{ .Release.Namespace }}.svc.cluster.local,10006,,,,
     randalchen,adp-web-app,adp-web-app.{{ .Release.Namespace }}.svc.cluster.local:30002,10007,/lke/*,10107,,
     randalchen,adp-web-app,adp-web-app.{{ .Release.Namespace }}.svc.cluster.local:30002,10008,/webim/*,10108,,
     tilin,adp-app-shorturl,adp-app-shorturl.{{ .Release.Namespace }}.svc.cluster.local:8080,10012,/s/*,10112,,
-    fannyan,ti-license,ti-license.{{ .Release.Namespace }}.svc.cluster.local:8081,10013,,,,
     tilin,adp-apex,adp-apex.{{ .Release.Namespace }}.svc.cluster.local,10014,/v1/qbot/chat/*,10114,,
     tilin,adp-apex,adp-apex.{{ .Release.Namespace }}.svc.cluster.local,10015,/v1/*,10115,,
     tilin,adp-private-op,adp-private-op.{{ .Release.Namespace }}.svc.cluster.local:8081,10016,/adp-op/*,10116,,
@@ -2231,8 +2208,6 @@ data:
     fannyan,ti-auth-web,ti-auth-web.{{ .Release.Namespace }}.svc.cluster.local:12000,10020,/portal/*,10120,,
     tilin,adp-web-app,adp-web-app.{{ .Release.Namespace }}.svc.cluster.local:30002,10037,/workflow/*,10137,,
     anfang,adp-web-app,adp-web-app.{{ .Release.Namespace }}.svc.cluster.local:30002,10038,/adp/*,10138,,
-    dick,minio,minio.{{ .Release.Namespace }}.svc.cluster.local,10039,/qbot/*,10139,,
-    bruce,tpstelemetry-grafana,tpstelemetry-grafana.{{ .Release.Namespace }}.svc.cluster.local,10040,/grafana/*,10140,,
     nicholaswei,adp-apex,adp-apex.{{ .Release.Namespace }}.svc.cluster.local,10041,/adp/v2/chat/conn/*,10141,,
     coco,adp-app-channel-proxy,adp-app-channel-proxy.{{ .Release.Namespace }}.svc.cluster.local:8443,10042,/online/channel/callback/*,10142,,
     coco,adp-app-channel-proxy,adp-app-channel-proxy.{{ .Release.Namespace }}.svc.cluster.local:8443,10043,/online/wx/ticket/callback/*,10143,,
@@ -2248,13 +2223,7 @@ data:
     rodneyxiong,adp-time-scheduler,adp-time-scheduler.{{ .Release.Namespace }}.svc.cluster.local:9093,10054,/adp/v2/app/*,10156,,
     phye,adp-plugin-gateway,adp-plugin-gateway.{{ .Release.Namespace }}.svc.cluster.local:8002,10055,/plugin/api/*,10157,,
     phye,adp-plugin-gateway,adp-plugin-gateway.{{ .Release.Namespace }}.svc.cluster.local:8002,10055,/plugin/mcp/*,10158,,
-    yunolluo,adp-web-app-novnc,adp-web-app-novnc.{{ .Release.Namespace }}.svc.cluster.local:6081,10056,/novnc/*,10159,,
-    simonsheng,adp-atomic,adp-atomic.{{ .Release.Namespace }}.svc.cluster.local:9090,10057,/atomic*,10160,,
-    yunolluo,adp-plugin-sandbox-proxy,adp-plugin-sandbox-proxy.{{ .Release.Namespace }}.svc.cluster.local:8001,10059,/websockify/*,10163,,
-    dick,adp-atomic-api,adp-atomic-api.{{ .Release.Namespace }}.svc.cluster.local:9094,10060,/v1/chat/completions*,10164,,
     phye,adp-plugin-exec,adp-plugin-exec.{{ .Release.Namespace }}.svc.cluster.local:8003,10061,/mcp/stateless*,10165,,36
-    dick,adp-atomic-api,adp-atomic-api.{{ .Release.Namespace }}.svc.cluster.local:9094,10062,/v1/rerank*,10166,,
-    dick,adp-atomic-api,adp-atomic-api.{{ .Release.Namespace }}.svc.cluster.local:9094,10063,/v1/embedding*,10167,,
     sodonguo,adp-platform-account,adp-platform-account.{{ .Release.Namespace }}.svc.cluster.local:9096,10064,,,,
     rodneyxiong,adp-chat-a2a,adp-chat-a2a.{{ .Release.Namespace }}.svc.cluster.local:8000,10065,/a2a/*,10175,,
     brucezylin,adp-private-op,adp-private-op.{{ .Release.Namespace }}.svc.cluster.local:8082,10066,/loki-tempo-mcp*,10176,,

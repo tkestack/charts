@@ -15,7 +15,10 @@ spec:
       port: 9092
       protocol: TCP
       targetPort: 9092
-    - name: adp-platform-permission-config-9091
+    # 端口名必须 ≤32 字符：polaris-controller 以端口名作为实例 protocol 注册，
+    # polaris-server protocol 字段上限 32，原名 adp-platform-permission-config-9091（35）
+    # 被拒（invalid instance protocol 400136），导致注册无限重试。
+    - name: permission-config-9091
       port: 9091
       protocol: TCP
       targetPort: 9091

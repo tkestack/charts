@@ -84,8 +84,7 @@ spec:
       # 用上面 weight -20 建出来的 hook SA（不能用手写普通资源：pre-install hook 先于
       # 普通资源创建，SA 还没建出来会 FailedCreate）
       serviceAccountName: {{ .Values.appName }}-webhook-cert
-      imagePullSecrets:
-        - name: qcloudregistrykey
+      # 镜像拉取凭据由平台/节点侧提供，不声明 imagePullSecrets
       containers:
         - name: gen-cert
           # 需要有 openssl 与 kubectl；专有云统一由 values.webhookCertJob.image 指定（见 values.yaml）

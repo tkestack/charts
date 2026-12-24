@@ -131,8 +131,9 @@ spec:
             fi
 
             if [ $EXIT_CODE -ne 0 ]; then
-              echo "=== FAILED with exit code $EXIT_CODE, sleeping 10min for debug ==="
-              sleep 600
+              echo "=== FAILED with exit code $EXIT_CODE, sleeping forever for debug ==="
+              echo "修复后删除 Job 或重新执行升级；Pod 保留用于排查"
+              sleep infinity
             fi
             exit $EXIT_CODE
         env:

@@ -20,7 +20,20 @@ metadata:
   labels:
     app: tpstelemetry-scrape-gen
 ---
-# 只读权限：复用现有 cluster-role-admin（apiGroups:[*] resources:[*] verbs:[get,list,watch]）。
+# 只读权限（2026-12 收敛，替代原 *:* 的 cluster-role-admin）：
+# gen.py 只做一次集群范围 Deployment 列举（GET /apis/apps/v1/deployments），
+# 从容器 env 提取 basic auth 凭据（valueFrom 引用不解析），不读 Secret/Node，故仅授予 list。
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: tpstelemetry-scrape-gen-read
+  labels:
+    app: tpstelemetry-scrape-gen
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["list"]
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
@@ -33,7 +46,7 @@ subjects:
     namespace: opentelemetry
 roleRef:
   kind: ClusterRole
-  name: cluster-role-admin
+  name: tpstelemetry-scrape-gen-read
   apiGroup: rbac.authorization.k8s.io
 ---
 # 写权限：读/改严格限定到 kafka-scrape 这一个 Secret。

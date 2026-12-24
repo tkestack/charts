@@ -73,6 +73,9 @@ client:
     protocol: trpc
     target: ${PLATFORM_MANAGER_INTERNAL_V2_TARGET}
     timeout: 10000
+  - callee: mysql.db_llm_robot
+    name: mysql.db_llm_robot
+    target: dsn://${SKILL_DB_USER}:${SKILL_DB_PASSWORD}@tcp(${SKILL_DB_HOST}:${SKILL_DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
   - ca_cert: none
     callee: trpc.http.cos.Access
     name: trpc.http.cos.Access

@@ -111,7 +111,7 @@ spec:
                 fieldRef:
                   fieldPath: status.podIP
             - name: DEPLOYMENT_ENVIRONMENT
-              value: TCS
+              value: TKE
             - name: NAME_SPACE
               value: default
             - name: ENV
@@ -246,9 +246,9 @@ spec:
               subPathExpr: $(POD_NAME)
             - mountPath: /app/conf/
               name: config
-      imagePullSecrets:
-        - name: qcloudregistrykey
-        - name: lmbkeregistrykey
+      # 镜像拉取凭据由平台/节点侧提供，不声明 imagePullSecrets（仓库先例：
+      # tps-otel-other scrape-gen、ti-qta values.yaml 注释）。qcloudregistrykey/lmbkeregistrykey
+      # 在部分环境不存在，引用只会触发 FailedToRetrieveImagePullSecret 噪音。
       restartPolicy: Always
       terminationGracePeriodSeconds: 30
       volumes:

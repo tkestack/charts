@@ -101,8 +101,11 @@ spec:
               number: 8001
         path: /adp/cos-proxy
         pathType: ImplementationSpecific
+      {{- if (((.Values.global | default dict).portal | default dict).deploy | default false) }}
       # Portal 网关 API 直连 adp-portal-gateway：比 /agentportal SPA 规则更具体，CLB 按最长前缀匹配优先命中。
       # 不经 ti-gateway（TI 鉴权会改写请求），也不经 agent-portal-web 前端 nginx。
+      # 仅在 global.portal.deploy=true 时渲染：portal 服务未部署时规则指向不存在的 Service，
+      # 会导致 qcloud ingress 控制器整单同步失败。
       - backend:
           service:
             name: adp-portal-gateway
@@ -145,6 +148,7 @@ spec:
               number: 8000
         path: /agentportal/portal/v2/
         pathType: ImplementationSpecific
+      {{- end }}
       # OneID 登录回调 / SPI 直连 adp-unified-gateway：比 / 兜底更具体，绕过 ti-gateway 的 TI 鉴权
       - backend:
           service:
@@ -174,6 +178,7 @@ spec:
               number: 8000
         path: /api/v1/oneid/
         pathType: ImplementationSpecific
+      {{- if (((.Values.global | default dict).portal | default dict).deploy | default false) }}
       # Agent Portal 直连 adp-agent-portal-web，不经 ti-gateway：Portal 自有登录体系，ti-gateway 默认 withAuthor 会做 TI 鉴权并改写请求（405）。
       # SPA 页面走 adp-agent-portal-web；/agentportal 下的 API 由上面更具体的规则直连 adp-portal-gateway。
       - backend:
@@ -183,8 +188,9 @@ spec:
               number: 30016
         path: /agentportal
         pathType: ImplementationSpecific
+      {{- end }}
       # 天机阁监控（Grafana）/o11y 入口不在本 Ingress：本 Ingress 开了 CLB 直连（direct-access），
-      # 后端绑定 Service Endpoints，而跨命名空间只能靠 release ns 的 ExternalName 桥接（无 Endpoints），
+      # 后端绑定 Service Endpoints，而 Grafana 在 opentelemetry ns，跨命名空间无 Endpoints 可用，
       # 规则会返回空 200。/o11y 改由 tps-otel-other 在 opentelemetry ns 下发的独立 Ingress 承接
       # （同 CLB，IngressGroup 合并规则），后端直连 tpstelemetry-grafana:3000。
   {{- if eq (default $.Values.global.scheme $.Values.global.clbScheme) "https" }}

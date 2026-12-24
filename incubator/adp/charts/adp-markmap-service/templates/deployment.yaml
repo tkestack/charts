@@ -165,7 +165,6 @@ spec:
             secretName: adp-third-party-ca
             defaultMode: 0444
         {{- end }}
-      imagePullSecrets:
-        - name: qcloudregistrykey
-        - name: lmbkeregistrykey
+      # 镜像拉取凭据由平台/节点侧提供，不声明 imagePullSecrets（仓库先例：
+      # tps-otel-other scrape-gen、ti-qta values.yaml 注释）。
       restartPolicy: Always

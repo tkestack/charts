@@ -34,8 +34,7 @@ spec:
     spec:
       restartPolicy: Never
       serviceAccountName: adp-config-bootstrap
-      imagePullSecrets:
-        - name: qcloudregistrykey
+      # 镜像拉取凭据由平台/节点侧提供，不声明 imagePullSecrets
       containers:
         - name: inject-ca
           # 专有云统一由 values.webhookCertJob.image 指定（见 values.yaml）

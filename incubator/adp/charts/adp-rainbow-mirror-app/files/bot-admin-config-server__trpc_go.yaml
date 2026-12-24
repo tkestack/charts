@@ -2,6 +2,9 @@ client:
   filter:
   - opentelemetry
   service:
+  - callee: mysql.db_llm_robot
+    name: mysql.db_llm_robot
+    target: dsn://${DB_USER}:${DB_PASSWORD}@tcp(${DB_HOST}:${DB_PORT})/db_llm_robot?charset=utf8mb4&timeout=1s&parseTime=true&interpolateParams=true&loc=Local
   - callee: isearch.tdsql.qbot.admin
     name: isearch.tdsql.qbot.admin
     target: dsn://${DB_USER}:${DB_PASSWORD}@tcp(${DB_HOST}:${DB_PORT})/db_llm_robot_isearch?timeout=10s&readTimeout=30s&writeTimeout=30s&parseTime=true&loc=Local

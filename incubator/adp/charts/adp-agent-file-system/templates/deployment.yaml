@@ -143,7 +143,9 @@ spec:
             {{- $tls := ternary $localFv.tlsInsecureSkipVerify true (hasKey $localFv "tlsInsecureSkipVerify") }}
             {{- $s3 := dict "endpoint" ($fv.endpoint | default "https://turbos3.internal.tencentcfs.com") "bucket" $fv.agentCfsId "region" ($fv.region | default "") "access_key" "$(FILE_VOLUME_CFS_SECRET_ID)" "secret_key" "$(FILE_VOLUME_CFS_SECRET_KEY)" "tls_insecure_skip_verify" $tls }}
             {{- $pools := dict }}
-            {{- $_ := set $pools ($fv.poolId | default "cloud-agentcfs-01") (dict "type" "s3" "s3" $s3) }}
+            # prefix 为云盘在该 AgentCFS 实例内的目录前缀（源 global.agentRuntime.fileVolume.prefix，留空为历史布局），
+            # 放在 pool 一级：AFS 把它写入 S3 子配置，所有卷数据落在 <prefix>/volumes/ 下。
+            {{- $_ := set $pools ($fv.poolId | default "cloud-agentcfs-01") (dict "type" "s3" "s3" $s3 "prefix" ($fv.prefix | default "")) }}
             {{- $cfg := dict "environment" ($fv.environment | default "product") "pools" $pools "ticket_keys" (dict $ticketKeyId "$(FILE_VOLUME_TICKET_KEY)") "service_keys" (dict $serviceKeyId "$(FILE_VOLUME_SERVICE_KEY)") "concurrency" ($localFv.concurrency | default 60 | int) "timeout_seconds" ($localFv.timeoutSeconds | default 600 | int) }}
             # ticket/service 密钥与 RG 同源，直接取 global.agentRuntime.fileVolume（上面已 required 校验）
             - name: FILE_VOLUME_TICKET_KEY

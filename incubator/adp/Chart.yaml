@@ -3,7 +3,7 @@ name: adp
 description: Tencent Cloud Agent Development Platform (Tencent Cloud ADP) with RAG, Workflow and Multi-agent collaboration for TKE
 type: application
 version: 1.0.6
-appVersion: "v4.2.2.0-fbd946ec"
+appVersion: "v4.2.2.0-9f58e362"
 icon: https://cloudcache.tencent-cloud.com/qcloud/ui/static/Industry_tke/bd9c98d6-46e2-48ec-a812-7adbbde304b6.jpg
 home: https://cloud.tencent.com/product/adp
 
@@ -35,11 +35,11 @@ dependencies:
   - name: adp-agent-portal-web
     version: "1.0.0"
     repository: "file://charts/adp-agent-portal-web"
-    condition: adp-agent-portal-web.enabled
+    condition: global.portal.deploy
   - name: adp-agent-portal
     version: "1.0.0"
     repository: "file://charts/adp-agent-portal"
-    condition: adp-agent-portal.enabled
+    condition: global.portal.deploy
   - name: adp-agent-sandbox
     version: "1.0.0"
     repository: "file://charts/adp-agent-sandbox"
@@ -195,7 +195,7 @@ dependencies:
   - name: adp-portal-gateway
     version: "1.0.0"
     repository: "file://charts/adp-portal-gateway"
-    condition: adp-portal-gateway.enabled
+    condition: global.portal.deploy
   - name: adp-private-op
     version: "1.0.0"
     repository: "file://charts/adp-private-op"

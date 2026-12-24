@@ -214,9 +214,8 @@ spec:
             optional: true
         {{- end }}
       {{- end }}
-      imagePullSecrets:
-        - name: qcloudregistrykey
-        - name: lmbkeregistrykey
+      # 镜像拉取凭据由平台/节点侧提供，不声明 imagePullSecrets（仓库先例：
+      # tps-otel-other scrape-gen、ti-qta values.yaml 注释）。
       restartPolicy: Always
       # operator 只往 stderr 打日志（cmd/main.go: ctrl.SetLogger(zap.New(...))），没有文件日志，
       # 因此不像业务服务那样挂 /app/logs 的 hostPath（挂了只会在宿主机留下空目录）

@@ -13,22 +13,27 @@
   - [密钥管理配置 (secrets)](#密钥管理配置-secrets)
   - [第三方 CA 注入 (thirdPartyCA)](#第三方-ca-注入-thirdpartyca)
   - [通用加密根密钥 (credential)](#通用加密根密钥-credential)
-  - [模型服务配置](#模型服务配置-modelservices)
 - [基础组件配置 (components)](#基础组件配置-components)
   - [数据库配置](#数据库配置)
   - [Redis 配置](#redis-配置)
   - [Elasticsearch 配置](#elasticsearch-配置)
   - [对象存储配置](#对象存储配置)
   - [Kafka 消息队列配置](#kafka-消息队列配置)
-  - [向量数据库配置](#向量数据库配置)
+  - [ClickHouse 配置](#clickhouse-配置)
 - [Agent Runtime 配置 (agentRuntime)](#agent-runtime-配置-agentruntime)
+  - [共享存储 FileVolume](#共享存储-filevolume)
+  - [敏感凭证代理密钥 (agentSecretVault)](#敏感凭证代理密钥-agentsecretvault)
 - [可观测性配置 (observability)](#可观测性配置-observability)
   - [CLS 日志收集配置](#cls-日志收集配置)
   - [Prometheus 监控配置](#prometheus-监控配置)
   - [APM 链路追踪配置](#apm-链路追踪配置)
   - [天机阁 TPS 可观测栈](#天机阁-tps-可观测栈)
 - [内容安全配置 (contentSecurity)](#内容安全配置-contentsecurity)
+- [微信第三方平台配置 (wechat)](#微信第三方平台配置-wechat)
+- [智能体门户配置 (portal)](#智能体门户配置-portal)
 - [OneID 接入 (oneid)](#oneid-接入-oneid)
+- [业务配置](#业务配置)
+- [自定义注解与标签](#自定义注解与标签)
 - [快速配置清单](#快速配置清单)
 
 ### 第二部分：服务器选型及部署建议
@@ -53,6 +58,8 @@
 | `checkK8sResources` | ✅ 必填 | 是否关闭 k8s 资源检查，使用超级节点时需要设置 false | `true` 或 `false` |
 | `internalClb.enabled` | ✅ 可选 | 是否开启内网clb配置 | `true` 或 `false`，默认保持false即可。适用于 内网用户和公网用户使用同一域名访问 ADP 平台的情况 |
 | `internalClb.clbId` | 条件必填 | 内网CLB 实例 ID | lb-h7m35y1y |
+| `secapi_enable` | ⚪ 选填 | 是否开启 secapi，建议保持默认 `false` | `false` |
+| `imageRegistry` | ⚪ 选填 | 镜像仓库地址（勿动） | `"ccr.ccs.tencentyun.com"` |
 | `channelUin` | ⚪ 选填 | 公有云计费账号 UIN，通过环境变量 `ADP_UIN` 注入需要查询资源消耗明细的服务 | `"100000000000"` |
 
 **购买链接：** https://console.cloud.tencent.com/clb/instance
@@ -616,6 +623,7 @@ Claw 模式下用户文件卷的共享存储。启用后注入 `FILE_SYSTEM_FILE
 | `agentRuntime.fileVolume.environment` | `product` | ⚪ 选填 | 环境标识 |
 | `agentRuntime.fileVolume.poolId` | `cloud-agentcfs-01` | ⚪ 选填 | 存储池 ID |
 | `agentRuntime.fileVolume.agentCfsId` | `""` | 条件必填 | 专用 CFS 实例 ID；未配置独立 CFS 时可复用主 CFS |
+| `agentRuntime.fileVolume.prefix` | `""` | ⚪ 选填 | 云盘在该 AgentCFS 实例内的目录前缀，多套环境共用同一个实例时用于隔离，留空为历史布局（卷直接放在实例根下）。**已有云盘数据的环境不要改这项**；取值仅字母、数字、下划线、连字符，长度 1~32 字节，不能叫 `volumes`，建议 8~16 字节；值请加引号 |
 | `agentRuntime.fileVolume.volumeName` | `file-volumes` | ⚪ 选填 | 卷名 |
 | `agentRuntime.fileVolume.endpoint` | `https://turbos3.internal.tencentcfs.com` | ⚪ 选填 | TurboS3 数据面接入点 |
 | `agentRuntime.fileVolume.region` | `""` | 条件必填 | CFS 地域 |
@@ -633,6 +641,7 @@ global:
       environment: "product"
       poolId: "cloud-agentcfs-01"
       agentCfsId: "cfs-xxxxxxxx"
+      prefix: ""
       volumeName: "file-volumes"
       endpoint: "https://turbos3.internal.tencentcfs.com"
       region: "ap-beijing"
@@ -781,8 +790,8 @@ global:
 |--------|------|------|--------|
 | `contentSecurity.type` | ⚪ 选填 | 审核方式：`sdk`（默认）/ `http` | `sdk` |
 | `contentSecurity.auditSwitch` | ⚪ 选填 | 审核总开关，默认 `true`；不需要审核时设为 `false` | `true` |
-| `contentSecurity.disableContentCheck` | ⚪ 选填 | 是否禁用文本检查 | `true` |
-| `contentSecurity.disableImageCheck` | ⚪ 选填 | 是否禁用图片检查 | `true` |
+| `contentSecurity.disableContentCheck` | ⚪ 选填 | 是否禁用文本检查 | `false` |
+| `contentSecurity.disableImageCheck` | ⚪ 选填 | 是否禁用图片检查 | `false` |
 | `contentSecurity.bizType` | 条件必填 | 业务类型，启用审核时必填 | `ADP_AI_TEXT` |
 | `contentSecurity.region` | ⚪ 选填 | 地域 | `ap-guangzhou` |
 | `contentSecurity.appId` | ⚪ 选填 | 应用 ID | `1234567890` |
@@ -807,6 +816,42 @@ global:
     subUin: "123456789"
     secretId: AKIDxxxx
     secretKey: xxxxx
+```
+
+---
+
+## 微信第三方平台配置 (wechat)
+
+申请微信开放平台账号后，第三方平台信息详情中可获取以下配置。
+
+| 配置项 | 必填 | 说明 | 示例值 |
+|--------|------|------|--------|
+| `wechat.componentAppId` | ⚪ 选填 | 第三方平台 AppID | `<YOUR_WECHAT_THIRD_PLATFORM_APPID>` |
+| `wechat.componentAppSecret` | ⚪ 选填 | 第三方平台 Secret | `<YOUR_WECHAT_THIRD_PLATFORM_SECRET>` |
+| `wechat.componentToken` | ⚪ 选填 | 第三方平台 Token | `<YOUR_WECHAT_THIRD_PLATFORM_TOKEN>` |
+| `wechat.componentAesKey` | ⚪ 选填 | 第三方平台 AesKey | `<YOUR_WECHAT_THIRD_PLATFORM_AES_KEY>` |
+
+```yaml
+global:
+  wechat:
+    componentAppId: "<YOUR_WECHAT_THIRD_PLATFORM_APPID>"
+    componentAppSecret: "<YOUR_WECHAT_THIRD_PLATFORM_SECRET>"
+    componentToken: "<YOUR_WECHAT_THIRD_PLATFORM_TOKEN>"
+    componentAesKey: "<YOUR_WECHAT_THIRD_PLATFORM_AES_KEY>"
+```
+
+---
+
+## 智能体门户配置 (portal)
+
+| 配置项 | 默认值 | 必填 | 说明 |
+|--------|--------|------|------|
+| `portal.deploy` | `false` | ⚪ 选填 | 智能体门户（Agent Portal）总开关。`true` 时部署 `adp-agent-portal`（portal 后端）/ `adp-agent-portal-web`（portal 前端）/ `adp-portal-gateway`（portal 网关），并在 CLB Ingress 上下发 `/agentportal` 系列路由；`false` 时上述服务与 Ingress 规则均不创建 |
+
+```yaml
+global:
+  portal:
+    deploy: false
 ```
 
 ---
@@ -843,6 +888,89 @@ global:
       corp_admin_union_id: "1515012642266152973"
       private_key_jwk: '{"kty":"EC","crv":"P-256",...}'
       webhook_secret_key: "<ACCOUNT_WEBHOOK_SECRET>"
+```
+
+---
+
+## 业务配置
+
+以下配置皆为可选配置，如需使用，请联系技术支持人员。
+
+| 配置项 | 默认值 | 必填 | 说明 |
+|--------|--------|------|------|
+| `finance.disabled` | `true` | ⚪ 选填 | 是否禁用 finance |
+| `finance.search_disabled` | `true` | ⚪ 选填 | 是否禁用 finance 搜索 |
+| `finance.report_disabled` | `false` | ⚪ 选填 | 是否禁用 finance 报表 |
+| `deploy_mode` | `"standard"` | ⚪ 选填 | 部署模式 |
+| `free_preview` | `false` | ⚪ 选填 | 免费预览开关 |
+| `productType` | `"adp"` | ⚪ 选填 | 产品类型 |
+| `weakPasswordList` | `[]` | ⚪ 选填 | 弱密码列表 |
+| `admin.qpm` | `100` | ⚪ 选填 | admin QPM |
+| `admin.tpm` | `100000` | ⚪ 选填 | admin TPM |
+| `delete_data.chat_server_retention_days` | `30` | ⚪ 选填 | chat_server 数据保留天数 |
+| `delete_data.retrieval_server_retention_days` | `30` | ⚪ 选填 | retrieval_server 数据保留天数 |
+| `delete_data.plugin_config_server_retention_minutes` | `1440` | ⚪ 选填 | plugin_config_server 数据保留分钟数 |
+| `retrieval_config.vector_recall_enable` | `true` | ⚪ 选填 | 是否启用向量召回 |
+| `ChatServer.max_concurrence` | `10` | ⚪ 选填 | 最大并发数 |
+| `ChatServer.role_intent_model_name` | `""` | ⚪ 选填 | 角色意图模型名 |
+| `ChatServer.tipwords_opt_hunyuan_version` | `""` | ⚪ 选填 | 提示词优化混元版本 |
+| `ChatServer.widget_optimize_model_name` | `""` | ⚪ 选填 | 组件优化模型名 |
+| `ChatServer.workflow_config_model_name` | `""` | ⚪ 选填 | workflow 配置模型名 |
+| `ChatServer.workflow_intent_model_name` | `""` | ⚪ 选填 | workflow 意图模型名 |
+| `ChatServer.workflow_role_model_name` | `""` | ⚪ 选填 | workflow 角色模型名 |
+| `ChatServer.multi_modal.disabled` | `false` | ⚪ 选填 | 禁用多模态 |
+
+```yaml
+global:
+  finance:
+    disabled: true
+    search_disabled: true
+    report_disabled: false
+  deploy_mode: "standard"
+  free_preview: false
+  productType: "adp"
+  weakPasswordList: []
+  admin:
+    qpm: 100
+    tpm: 100000
+  delete_data:
+    chat_server_retention_days: 30
+    retrieval_server_retention_days: 30
+    plugin_config_server_retention_minutes: 1440
+  retrieval_config:
+    vector_recall_enable: true
+  ChatServer:
+    max_concurrence: 10
+    role_intent_model_name: ""
+    tipwords_opt_hunyuan_version: ""
+    widget_optimize_model_name: ""
+    workflow_config_model_name: ""
+    workflow_intent_model_name: ""
+    workflow_role_model_name: ""
+    multi_modal:
+      disabled: false
+```
+
+---
+
+## 自定义注解与标签
+
+| 配置项 | 默认值 | 必填 | 说明 |
+|--------|--------|------|------|
+| `customAnnotations` | `{}` | ⚪ 选填 | 自定义 annotations，部署时会注入到所有服务的 Deployment/StatefulSet/Job 中 |
+| `customLabels` | `{control-by: "helm"}` | ⚪ 选填 | 自定义 labels，部署时会注入到所有服务的 Deployment/StatefulSet/Job 中 |
+
+```yaml
+global:
+  # 示例:
+  #   Icp-notify.cloud.infra/sync-to-cmdb: "true"
+  #   Icp-notify.cloud.infra/app-name-key: nonstandardAppName
+  customAnnotations: {}
+  # 示例:
+  #   nonstandardAppName: "txadp"
+  #   envType: "PROD"
+  customLabels:
+    control-by: "helm"
 ```
 
 ---
