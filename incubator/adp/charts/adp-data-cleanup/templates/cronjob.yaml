@@ -1,0 +1,211 @@
+{{- if .Values.enabled }}
+# ============================================================
+# adp-data-cleanup CronJob 模板
+#
+# cleanup.jobs 里每一项渲染成一个 CronJob（名字见 cronJobName，缺省 <release>-<job名>）。
+# 一个 CronJob 只负责执行 tasks 里 job 字段等于自己的那批任务（通过 CLEANUP_JOB 传给脚本），
+# 任务清单来自 ConfigMap <release>-tasks（见 configmap.yaml）。
+# 配置项说明见 values.yaml。
+#
+# 与 private-op 的约定（op「运维管理 / 数据清理」页面依赖，修改时同步 op）：
+#   - CronJob / Job / Pod 都带标签 adp-data-cleanup/job=<job名>，op 按此标签查找
+#   - 容器名 data-cleanup；op 手动触发时以 jobTemplate 为模板创建 Job，并覆盖 env TASK_IDS / TRIGGER / OPERATOR
+#   - 任务清单 ConfigMap 挂在名为 tasks 的 volume 上，op 从这里找到 ConfigMap 名读取任务列表
+# ============================================================
+{{- $root := . }}
+{{- $jobs := .Values.cleanup.jobs | default dict }}
+
+{{- /* 校验：任务必须指定存在的 job，否则渲染期直接报错，避免任务悄悄不执行 */ -}}
+{{- range $taskId, $task := .Values.cleanup.tasks }}
+{{- if not $task.job }}
+{{- fail (printf "cleanup.tasks.%s: job is required" $taskId) }}
+{{- end }}
+{{- if not (regexMatch "^[A-Za-z0-9_-]{1,48}$" $taskId) }}
+{{- fail (printf "cleanup.tasks.%s: task id must match ^[A-Za-z0-9_-]{1,48}$" $taskId) }}
+{{- end }}
+{{- if not (hasKey $jobs $task.job) }}
+{{- fail (printf "cleanup.tasks.%s: job %q is not defined in cleanup.jobs" $taskId $task.job) }}
+{{- end }}
+{{- end }}
+
+{{- range $jobName, $jobOverride := $jobs }}
+{{- /* jobDefaults 为底，jobs.<name> 里写了的字段逐项覆盖（用 hasKey 语义，0/false 也能覆盖） */ -}}
+{{- $cfg := deepCopy $root.Values.cleanup.jobDefaults }}
+{{- range $k, $v := ($jobOverride | default dict) }}
+{{- $_ := set $cfg $k $v }}
+{{- end }}
+{{- /* 默认名 <release>-<job名>；需要沿用历史名字时用 cronJobName 覆盖 */ -}}
+{{- $name := $cfg.cronJobName | default (printf "%s-%s" $root.Release.Name $jobName) }}
+{{- /* 只给该 job 实际用到的类型注入额外连接信息（es_* → ES），避免凭据扩散到无关的 Pod；DB 写执行记录要用，始终注入 */ -}}
+{{- $needs := dict }}
+{{- range $taskId, $task := $root.Values.cleanup.tasks }}
+{{- if eq $task.job $jobName }}
+{{- if hasPrefix "es_" (toString $task.type) }}{{ $_ := set $needs "es" true }}{{ end }}
+{{- end }}
+{{- end }}
+{{- if gt (len $name) 52 }}
+{{- fail (printf "cronjob name %q exceeds 52 chars, shorten the job name" $name) }}
+{{- end }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    app: {{ $name }}
+    app.kubernetes.io/name: {{ $root.Release.Name }}
+    release: {{ $root.Release.Name }}
+    heritage: {{ $root.Release.Service }}
+    # op 通过该标签定位属于数据清理的 CronJob
+    adp-data-cleanup/job: {{ $jobName | quote }}
+spec:
+  schedule: {{ $cfg.schedule | quote }}
+  {{- if $cfg.timeZone }}
+  timeZone: {{ $cfg.timeZone | quote }}
+  {{- end }}
+  suspend: {{ $cfg.suspend }}
+  concurrencyPolicy: {{ $cfg.concurrencyPolicy }}
+  startingDeadlineSeconds: {{ $cfg.startingDeadlineSeconds }}
+  successfulJobsHistoryLimit: {{ $cfg.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ $cfg.failedJobsHistoryLimit }}
+  jobTemplate:
+    metadata:
+      labels:
+        adp-data-cleanup/job: {{ $jobName | quote }}
+    spec:
+      backoffLimit: {{ $cfg.backoffLimit }}
+      activeDeadlineSeconds: {{ $cfg.activeDeadlineSeconds }}
+      {{- if $cfg.ttlSecondsAfterFinished }}
+      ttlSecondsAfterFinished: {{ $cfg.ttlSecondsAfterFinished }}
+      {{- end }}
+      template:
+        metadata:
+          labels:
+            app: {{ $name }}
+            release: {{ $root.Release.Name }}
+            adp-data-cleanup/job: {{ $jobName | quote }}
+        spec:
+          serviceAccountName: {{ $root.Release.Name }}-data-cleanup-sa
+          {{- if $root.Values.tolerateAllTaints }}
+          tolerations:
+            - operator: Exists
+          {{- end }}
+          # Never：失败时新建 Pod 重试（受 backoffLimit 限制），每次尝试的日志都保留，便于排查
+          restartPolicy: Never
+          {{- if eq $root.Values.global.secrets.provider "vault" }}
+          # Vault 模式：等待 ESO 异步生成 infra-credentials
+          initContainers:
+            {{- include "waitInfraCredentials.initContainer" $root | nindent 12 }}
+          {{- end }}
+          {{- if $root.Values.imagePullSecretName }}
+          imagePullSecrets:
+            - name: {{ $root.Values.imagePullSecretName }}
+          {{- end }}
+          containers:
+          - name: data-cleanup
+            image: {{ include "resolveImageUrl" (dict "url" (index $root.Values.images "adp-data-cleanup").url "context" $root) }}
+            imagePullPolicy: IfNotPresent
+            workingDir: /app
+            command: ["python3", "/app/script/main.py"]
+            env:
+            - name: CLEANUP_JOB
+              value: {{ $jobName | quote }}
+            - name: TASKS_FILE
+              value: /etc/cleanup/tasks.json
+            # 仅执行指定任务（逗号分隔），为空表示执行该 job 下全部启用的任务；手动触发单个任务时由 op 覆盖
+            - name: TASK_IDS
+              value: ""
+            # 执行记录（db_data_cleanup_adp）：RUN_ID 取 Job 控制器给 Pod 打的 job-name 标签，即 k8s Job 名
+            - name: RUN_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['job-name']
+            - name: CRONJOB_NAME
+              value: {{ $name | quote }}
+            # SCHEDULE / MANUAL；op 手动触发时覆盖 TRIGGER 与 OPERATOR
+            - name: TRIGGER
+              value: SCHEDULE
+            - name: OPERATOR
+              value: ""
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_DB_0_HOST
+                  optional: true
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_DB_0_PORT
+                  optional: true
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_DB_0_USER
+                  optional: true
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_DB_0_PASSWORD
+                  optional: true
+            {{- if hasKey $needs "es" }}
+            - name: ES_HOSTS
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_ES_0_HOSTS
+                  optional: true
+            - name: ES_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_ES_0_PORT
+                  optional: true
+            - name: ES_SCHEME
+              value: {{ ternary "https" "http" ($root.Values.cleanup.es.useHttps | default false) | quote }}
+            - name: ES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_ES_0_USER
+                  optional: true
+            - name: ES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_ES_0_PASSWORD
+                  optional: true
+            {{- end }}
+            # 新增清理类型需要的连接信息（Redis ...）在这里补充 env
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            resources:
+              {{- toYaml $cfg.resources | nindent 14 }}
+            volumeMounts:
+            - mountPath: /etc/localtime
+              name: localtime
+            - mountPath: /etc/cleanup
+              name: tasks
+              readOnly: true
+            - mountPath: /app/logs
+              name: logdata
+              subPathExpr: $(POD_NAME)
+          volumes:
+          - hostPath:
+              path: /etc/localtime
+            name: localtime
+          - configMap:
+              name: {{ $root.Release.Name }}-tasks
+            name: tasks
+          - hostPath:
+              path: /data/ti-platform/log/adp-data-cleanup
+              type: DirectoryOrCreate
+            name: logdata
+{{- end }}
+{{- end }}

@@ -87,7 +87,7 @@
 # │   deploy-data-init-post  cross-up version → post-upgrade               │
 # │                                                                         │
 # │ 独立服务（无 needs，不参与依赖链）                                        │
-# │   common-config-map, log-cleaner                                       │
+# │   common-config-map, log-cleaner, adp-data-cleanup                     │
 # └─────────────────────────────────────────────────────────────────────────┘
 
 # 依赖检查器全局配置（TKE initContainer 使用，check-dependencies.sh 解析）
@@ -826,6 +826,14 @@ releases:
     installed: true
     wait: true
     timeout: 300
+
+  # 数据清理 CronJob（MySQL 过期数据 + ES 日期索引，迁移自私有化 tad.adp 应用 adp-data-cleanup）
+  # 无 needs：只依赖外置 MySQL/ES；执行记录写 db_data_cleanup_adp，供 adp-private-op 展示/手动触发
+  - name: adp-data-cleanup
+    chart: ./charts/adp-data-cleanup
+    installed: true
+    wait: true
+    timeout: 600
 
   #############################################################################
   # Layer TPS：天机阁可观测性（迁移自 tad.adp-inf 极光包 adp-inf-tps-*）
