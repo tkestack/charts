@@ -1,0 +1,117 @@
+{{- if .Values.enabled }}
+# 建库建表：pre-install / pre-upgrade 钩子，在 CronJob 首次调度前执行。
+# 直接执行 chart 内 sql/ 目录（经 ConfigMap 挂载，按文件名排序），幂等可重复执行。
+# 与私有化的差异：复用清理镜像内的 python3 + pymysql（MULTI_STATEMENTS 整文件执行），
+# 不再依赖 adp-job-toolbox 镜像与 chart tgz 包下载。
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-data-cleanup-import-sql
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "adp-data-cleanup.labels" . | nindent 4 }}
+    {{- if .Values.global.customLabels }}
+    {{- range $key, $value := .Values.global.customLabels }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "1"
+    "helm.sh/hook-delete-policy": before-hook-creation
+    {{- if .Values.global.customAnnotations }}
+    {{- range $key, $value := .Values.global.customAnnotations }}
+    {{ $key }}: {{ $value | toString | quote }}
+    {{- end }}
+    {{- end }}
+spec:
+  backoffLimit: 5
+  ttlSecondsAfterFinished: 300
+  template:
+    metadata:
+      labels:
+        {{- include "adp-data-cleanup.labels" . | nindent 8 }}
+        {{- if .Values.global.customLabels }}
+        {{- range $key, $value := .Values.global.customLabels }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
+      {{- if .Values.global.customAnnotations }}
+      annotations:
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}-data-cleanup-sa
+      restartPolicy: Never
+      {{- if eq .Values.global.secrets.provider "vault" }}
+      # Vault 模式：等待 ESO 异步生成 infra-credentials
+      initContainers:
+        {{- include "waitInfraCredentials.initContainer" . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.imagePullSecretName }}
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecretName }}
+      {{- end }}
+      containers:
+        - name: import-sql
+          image: {{ include "resolveImageUrl" (dict "url" (index .Values.images "adp-data-cleanup").url "context" .) }}
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              python3 - <<'PY'
+              import glob, os, pymysql
+              from pymysql.constants import CLIENT
+              conn = pymysql.connect(
+                  host=os.environ["DB_HOST"], port=int(os.environ.get("DB_PORT", "3306")),
+                  user=os.environ["DB_USER"], password=os.environ.get("DB_PASSWORD", ""),
+                  charset="utf8mb4", autocommit=True, connect_timeout=10,
+                  read_timeout=300, write_timeout=300, client_flag=CLIENT.MULTI_STATEMENTS)
+              with conn:
+                  for path in sorted(glob.glob("/etc/cleanup-sql/*.sql")):
+                      print("applying %s ..." % path, flush=True)
+                      with open(path, encoding="utf-8") as f:
+                          sql = f.read()
+                      with conn.cursor() as cur:
+                          cur.execute(sql)
+                          while cur.nextset():
+                              pass
+              print("all sql applied", flush=True)
+              PY
+          env:
+            - name: DB_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_DB_0_HOST
+                  optional: true
+            - name: DB_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_DB_0_PORT
+                  optional: true
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_DB_0_USER
+                  optional: true
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: infra-credentials
+                  key: INFRA_MIDDLEWARES_DB_0_PASSWORD
+                  optional: true
+          volumeMounts:
+            - name: sql
+              mountPath: /etc/cleanup-sql
+              readOnly: true
+      volumes:
+        - name: sql
+          configMap:
+            name: {{ .Release.Name }}-data-cleanup-sql
+{{- end }}

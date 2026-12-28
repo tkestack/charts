@@ -1,0 +1,18 @@
+{{- if .Values.enabled }}
+# 建库建表 SQL（chart 内 sql/ 目录，按文件名排序依次执行）。
+# 必须做成 pre-install/pre-upgrade 钩子（weight 0）：import-sql Job（weight 1）是钩子资源，
+# 先于普通资源创建，普通 ConfigMap 在钩子阶段尚不存在。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-data-cleanup-sql
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "adp-data-cleanup.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-install,pre-upgrade
+    "helm.sh/hook-weight": "0"
+    "helm.sh/hook-delete-policy": before-hook-creation
+data:
+{{ (.Files.Glob "sql/*.sql").AsConfig | indent 2 }}
+{{- end }}

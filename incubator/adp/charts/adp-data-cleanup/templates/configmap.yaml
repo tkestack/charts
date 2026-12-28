@@ -1,0 +1,14 @@
+{{- if .Values.enabled }}
+# 清理任务清单：由 values.yaml 的 cleanup.defaults / cleanup.tasks 渲染，CronJob 挂载到 /etc/cleanup/tasks.json。
+# CronJob 每次执行都会启动新 Pod 重新读取，所以只改任务（保留天数、新增任务等）无需重启任何东西。
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-tasks
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "adp-data-cleanup.labels" . | nindent 4 }}
+data:
+  tasks.json: |
+    {{- dict "defaults" .Values.cleanup.defaults "tasks" .Values.cleanup.tasks | toPrettyJson | nindent 4 }}
+{{- end }}

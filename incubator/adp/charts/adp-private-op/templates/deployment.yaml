@@ -34,6 +34,16 @@ spec:
   strategy : {}
   template:
     metadata:
+      annotations:
+        # 注入后的 configmap.yaml 内容变化时强制重建 Pod。
+        # reloader 偶发漏事件（4220-test 实测 CM 更新后 op 未重启，进程内 tRPC 配置不热加载），
+        # checksum 由 helm 渲染期计算，与 reloader 互为兜底。
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.global.customAnnotations }}
+        {{- range $key, $value := .Values.global.customAnnotations }}
+        {{ $key }}: {{ $value | toString | quote }}
+        {{- end }}
+        {{- end }}
       labels:
         app: adp-private-op
         {{- if .Values.global.customLabels }}
@@ -41,12 +51,6 @@ spec:
         {{ $key }}: {{ $value | toString | quote }}
         {{- end }}
         {{- end }}
-      {{- if .Values.global.customAnnotations }}
-      annotations:
-        {{- range $key, $value := .Values.global.customAnnotations }}
-        {{ $key }}: {{ $value | toString | quote }}
-        {{- end }}
-      {{- end }}
     spec:
       affinity:
         podAntiAffinity:
