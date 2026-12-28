@@ -26,15 +26,18 @@ data:
         }
       }
 
-      # # 需要配置 /portal/login 重定向
-      # location /portal/login {
-      #   if ($args ~* ^(.*)$) {
-      #     set $query_params $1;
-      #   }
-          # {{ .Values.global.scheme }} 或http或https
-      #   return 302 {{ .Values.global.scheme }}://$host/portal/#/login?$query_params;
-      # }
+      # 需要配置 /portal/login 重定向
+      location /portal/login {
+        if ($args ~* ^(.*)$) {
+         set $query_params $1;
+        }
+        # {{ .Values.global.scheme }} 或http或https
+        return 302 {{ .Values.global.scheme }}://$host/portal/#/login?$query_params;
+      }
       location /portal/ {
+        if ($arg_code != "") {
+          return 302 {{ .Values.global.scheme }}://$host/portal/#/login?$args;
+        }
         alias /web/;
         try_files $uri $uri/ /index.html last;
         index  index.html;
