@@ -576,6 +576,12 @@ data:
             # placeholder.yaml 以 ${platform.features.agent.file_volume.*} 取用
             ticket_key: {{ if .Values.global.agentRuntime.fileVolume.enabled }}{{ .Values.global.agentRuntime.fileVolume.ticketKey | default "" | toJson }}{{ else }}""{{ end }}
             service_key: {{ if .Values.global.agentRuntime.fileVolume.enabled }}{{ .Values.global.agentRuntime.fileVolume.serviceKey | default "" | toJson }}{{ else }}""{{ end }}
+            # 【派生】RG 的 CLOUD AFS 地址（overlay 的 FILE_VOLUME_CLOUD_AFS_URL 取此值）：
+            # 与 platform.profile.endpoint 同源拼出 <scheme>://<clb>/sandbox；
+            # 未启用 FileVolume 时输出 ""——RG 以 AFS 地址非空作为启用判据（config/file_volume.go），
+            # 非空会继续校验 ticket/service 密钥、池、配额，导致 enabled=false 且参数未填时
+            # RG 启动失败（New 返回 error → NewServerRegistry → log.Fatal）。
+            cloud_afs_url: {{ if .Values.global.agentRuntime.fileVolume.enabled }}{{ printf "%s://%s/sandbox" (.Values.global.scheme | default "http") (.Values.global.clb | default "") | toJson }}{{ else }}""{{ end }}
           # Agent 敏感凭证代理组件密钥（源 global.agentRuntime.agentSecretVault.*），
           # 与 file_volume.ticket_key 同模式：不经 infra-credentials，直出值供
           # overlay 的 placeholder.yaml 以 ${platform.features.agent.secret_vault.*} 取用；

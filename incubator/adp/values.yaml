@@ -241,6 +241,8 @@ global:
     # ============================
     # 共享存储 FileVolume（AFS 数据面 / RG 控制面 / AGS 沙箱挂载共用这一组值）
     # enabled=false 时不注入 FILE_SYSTEM_FILE_VOLUME_CONFIG，保持旧 envd 链路；
+    # 同时 adp-init-config 的 file_volume.cloud_afs_url 输出 ""，RG 走 FileVolume 禁用分支，
+    # 下方 agentCfsId / ticketKey / serviceKey 等无需填写；
     # 开启前必须填齐 agentCfsId / ticketKey / serviceKey，并与 RG 的
     # FILE_VOLUME_*、agent-exec-env 的 file_volume_pools 保持一致。
     # ============================
@@ -311,6 +313,7 @@ global:
       providerType: tps  # tencent: tps | aws: xray | self: jaeger
       otlp: "pl.ap-beijing.apm.tencentcs.com:4319"
       registry: ""
+      log_level: "info"
       attributes:
         token: "<YOUR_APM_TOKEN>"
 
@@ -473,4 +476,8 @@ global:
   #   envType: "PROD"
   customLabels:
     control-by: "helm"
+
+  # 是否开启 Skill 包 XTI 安全扫描（缺省 true；填 false 关闭），如果不连通外网环境需要置为false
+  skill:
+    analysisEnable: true
   
